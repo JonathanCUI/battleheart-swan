@@ -1,0 +1,51 @@
+# >>> pico-cli managed: do not edit >>>
+/.agents/skills/pico-unity-buildingblocks/
+/.agents/skills/pico-unity-init/
+/.agents/skills/pico-unity-package-manager/
+/.agents/skills/pico-unity-spatial/
+/.agents/skills/spatialadapter-camera-window-api/
+/.agents/skills/spatialadapter-components-api/
+/.agents/skills/spatialadapter-input-api/
+/.agents/skills/spatialadapter-runtime-core-api/
+/.agents/skills/spatialadapter-runtime-overview/
+/.agents/skills/spatialadapter-scene-setup/
+/.agents/skills/spatialadapter-spatial-camera-focus/
+/.agents/skills/spatialml-debugging/
+/.agents/skills/spatialml/
+/.agents/skills/update-pico-unity-sdk/
+/PICO-UNITY-AGENTIC-TOOLS.AGENTS.md
+/.pico-env.json
+/.pico/
+/.pico-setup-resources.*.tmp/
+# <<< pico-cli managed <<<
+
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/UserSettings/
+/[Bb]uilds/
+*.csproj
+*.sln
+
+# Local editor and PICO tooling
+/AGENTS.md
+/.agents/
+/.vs/
+/.idea/
+/ProjectSettings/PackageManager.policy
+/Assets/Editor/SpatialAdapterExporterSettings.asset*
+
+# Restore the licensed PICO SDK locally. It creates these debugger resources on import.
+/Packages/LocalPackages/
+/Assets/Resources/PXR_DebuggerPanel.prefab*
+/Assets/Resources/PXR_PICODebugger.prefab*
+/Assets/Resources/PXR_PICODebuggerActions.inputactions*
+/Assets/Resources/PXR_PicoDebuggerSO.asset*
+
+# Android output and signing credentials
+/[Bb]uild/
+*.apk
+*.aab
+*.keystore
+*.jks
