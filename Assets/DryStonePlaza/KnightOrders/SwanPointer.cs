@@ -23,6 +23,7 @@ namespace Battleheart
     public sealed class SwanPointer : MonoBehaviour
     {
         public Camera view;
+        internal SwanHandVisuals handVisuals;
         public AimSource Source { get; private set; }
         public string SourceLabel => Source == AimSource.Eyes ? "鐪煎姩" : Source == AimSource.Mouse ? "榧犳爣" : "澶村悜";
         readonly HandJointLocations[] joints = new HandJointLocations[2];
@@ -39,6 +40,7 @@ namespace Battleheart
         {
             active=-1;
             for(int i=0;i<2;i++) { pinched[i]=false; armed[i]=false; }
+            if(handVisuals) handVisuals.Hide();
         }
         void Awake()
         {
@@ -79,6 +81,11 @@ namespace Battleheart
                 PXR_Manager.EnableVideoSeeThrough=true;
                 var permission="com.picovr.permission.EYE_TRACKING";
                 eyePermission=UnityEngine.Android.Permission.HasUserAuthorizedPermission(permission);
+                if(!eyePermission && !poseRequested)
+                {
+                    poseRequested=true;
+                    UnityEngine.Android.Permission.RequestUserPermission(permission);
+                }
                 if(eyePermission)
                 {
                     bool tracking=false; EyeTrackingState state=default;
@@ -89,8 +96,6 @@ namespace Battleheart
                         if(PXR_MotionTracking.StartEyeTracking(ref start)==0)startedEye=eyeService=true;
                     }
                 }
-                else if(!poseRequested)
-                {poseRequested=true;UnityEngine.Android.Permission.RequestUserPermission(permission);}
                 InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.EyeTracking,eyes);
                 eye=eyes.Count>0?eyes[0]:default;
             }
@@ -107,14 +112,16 @@ namespace Battleheart
             return new Ray(t.position,t.forward);
         }
 
-        bool Hand(int side,out Vector3 pos,out bool down)
+        bool Hand(int side,out Vector3 pos,out bool down,out bool tracked)
         {
             var type=side==0?HandType.HandLeft:HandType.HandRight;
             HandAimState aim=default;
             bool rays=PXR_HandTracking.GetAimState(type,ref aim) && (aim.aimStatus & HandAimStatus.AimRayValid)!=0;
             pos=Vector3.zero;down=false;
-            if(PXR_HandTracking.GetJointLocations(type,ref joints[side]) && joints[side].isActive!=0 &&
-                joints[side].jointLocations!=null && joints[side].jointCount>(int)HandJoint.JointIndexTip)
+            tracked=PXR_HandTracking.GetJointLocations(type,ref joints[side]) && joints[side].isActive!=0 &&
+                joints[side].jointLocations!=null && joints[side].jointLocations.Length>(int)HandJoint.JointIndexTip &&
+                joints[side].jointCount>(int)HandJoint.JointIndexTip;
+            if(tracked)
             {
                 var a=joints[side].jointLocations[(int)HandJoint.JointThumbTip];
                 var b=joints[side].jointLocations[(int)HandJoint.JointIndexTip];
@@ -147,10 +154,11 @@ namespace Battleheart
             int prior=active;
             for(int i=0;i<2;i++)
             {
-                bool valid=Hand(i,out var pos,out bool down);
+                bool valid=Hand(i,out var pos,out bool down,out bool tracked);
                 bool edge=valid && down && !pinched[i] && armed[i];
                 pinched[i]=valid && down;
                 if(!valid)armed[i]=false;else if(!down)armed[i]=true;
+                if(handVisuals) handVisuals.SetPose(i,tracked,ref joints[i],pinched[i] && armed[i]);
                 if(view.transform.parent) pos=view.transform.parent.TransformPoint(pos);
                 if(i==0)frame.leftHand=pos;else frame.rightHand=pos;
                 if(pinched[i] && armed[i])frame.pinches|=1<<i;

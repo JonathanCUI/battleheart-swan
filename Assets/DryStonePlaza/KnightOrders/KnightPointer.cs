@@ -48,6 +48,7 @@ namespace Battleheart
             view.GetUniversalAdditionalCameraData().allowXRRendering = true;
             view.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             view.gameObject.AddComponent<PXR_Manager>().eyeTracking = true;
+            input.handVisuals = view.gameObject.AddComponent<SwanHandVisuals>();
             orders.Board.localScale = Vector3.one * TableScale;
             PlaceInFront();
             cursor = GameObject.CreatePrimitive(PrimitiveType.Sphere);

@@ -27,11 +27,12 @@ public static class SwanBuild
         pico.highFrequencyHand=true;
         pico.adaptiveHand=true;
         pico.videoSeeThrough=true;
+        pico.environmentDepth=false;
         pico.openMRC=false;
         EditorUtility.SetDirty(pico);
         AssetDatabase.SaveAssets();
-        if (pico.isSpatialAdapter || !pico.handTracking || !pico.eyeTracking || !pico.videoSeeThrough)
-            throw new InvalidOperationException("Swan XR input or passthrough is disabled.");
+        if (pico.isSpatialAdapter || !pico.handTracking || !pico.eyeTracking || !pico.videoSeeThrough || pico.environmentDepth)
+            throw new InvalidOperationException("Swan needs hand and eye tracking, passthrough, and disabled environment depth.");
         PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
