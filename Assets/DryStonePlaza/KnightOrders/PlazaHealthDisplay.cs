@@ -18,6 +18,7 @@ namespace Battleheart
             [NonSerialized] public float ratio, trail, hold, emptyTime;
             [NonSerialized] public Renderer heroFrame;
             [NonSerialized] public Vector3 frameScale;
+            [NonSerialized] public HeroSkillIcon skill;
         }
 
         [SerializeField] Bar[] bars;
@@ -30,6 +31,7 @@ namespace Battleheart
         internal static readonly Color FocusColor = new Color(1f,.83f,.34f);
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         UnitHealth focused;
+        readonly HeroSkillIcon[] touched=new HeroSkillIcon[2];
 
         void Start()
         {
@@ -40,11 +42,59 @@ namespace Battleheart
                 bar.heroFrame=bar.panel.Find("Bar frame").GetComponent<Renderer>();
                 bar.frameScale=bar.heroFrame.transform.localScale;
                 heroes.Add(bar.health,bar);
+                bar.skill=HeroSkillIcon.Create(bar.panel,bar.health);
             }
         }
 
         internal bool CanFocus(UnitHealth unit) => unit && unit.isActiveAndEnabled && unit.Alive &&
             knightOrders.isActiveAndEnabled && !knightOrders.EntryLocked && heroes.ContainsKey(unit);
+
+        internal bool StepSkill(PointerFrame frame,float nearest,bool pinch)
+        {
+            HeroSkillIcon gaze=null;
+            foreach (var bar in heroes.Values)
+            {
+                if (!bar.skill.isActiveAndEnabled || !CanFocus(bar.health)) continue;
+                float depth=bar.skill.RayHitDepth(frame.ray);
+                if (depth>=nearest) continue;
+                nearest=depth;
+                gaze=bar.skill;
+            }
+            foreach (var bar in heroes.Values)
+                if (bar.skill.isActiveAndEnabled) bar.skill.SetGazeFocus(bar.skill==gaze);
+
+            var left=PickPoke(0,(frame.trackedTips&1)!=0,frame.leftIndexTip);
+            var right=PickPoke(1,(frame.trackedTips&2)!=0,frame.rightIndexTip);
+            var pressed=left ? left : right;
+            if (pressed) pressed.Use();
+            else if (gaze && (pinch || frame.pinchEdges!=0)) gaze.Use();
+            return gaze || pressed;
+        }
+        HeroSkillIcon PickPoke(int hand,bool tracked,Vector3 position)
+        {
+            var last=touched[hand];
+            if (last && (!tracked || !last.isActiveAndEnabled || last.Retracted(position))) touched[hand]=null;
+            HeroSkillIcon first=null;
+            float earliest=float.PositiveInfinity;
+            foreach (var bar in heroes.Values)
+            {
+                if (!bar.skill.isActiveAndEnabled || !CanFocus(bar.health)) continue;
+                float contact=bar.skill.PokeFraction(hand,tracked,position);
+                if (contact>=earliest) continue;
+                earliest=contact;
+                first=bar.skill;
+            }
+            // One forward stroke cannot fire another hero behind the first icon.
+            if (touched[hand] || !first) return null;
+            touched[hand]=first;
+            return first;
+        }
+
+        internal void ResetSkillInput()
+        {
+            touched[0]=touched[1]=null;
+            foreach (var bar in heroes.Values) if (bar.skill.isActiveAndEnabled) bar.skill.ResetInput();
+        }
 
         // Test the displayed rectangle without putting UI colliders into navigation or combat queries.
         internal UnitHealth PickHeroBar(Ray ray,float nearest,out Vector3 point)
@@ -146,6 +196,11 @@ namespace Battleheart
             for (int i = 0; i < bars.Length; i++)
             {
                 var bar = bars[i];
+                if (bar.skill)
+                {
+                    bool show=CanFocus(bar.health);
+                    if (show!=bar.skill.gameObject.activeSelf) bar.skill.gameObject.SetActive(show);
+                }
                 if (bar.hourglass)
                 {
                     if (bar.health.isActiveAndEnabled && knightOrders.isActiveAndEnabled && bar.health.Alive)

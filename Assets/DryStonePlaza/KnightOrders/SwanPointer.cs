@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using ByteDance.PICO.XR;
 using UnityEngine;
 using UnityEngine.XR;
@@ -9,12 +10,17 @@ using Mouse = UnityEngine.InputSystem.Mouse;
 namespace Battleheart
 {
     public enum AimSource { Head, Eyes, Mouse }
+    internal enum DragHandSource { PinchMidpoint, Palm, AimPose }
 
     public struct PointerFrame
     {
         public Ray ray;
         public Vector3 hand;
+        internal DragHandSource handSource;
+        internal bool awaitingHand;
         public Vector3 leftHand,rightHand;
+        public Vector3 leftIndexTip,rightIndexTip;
+        public int trackedTips;
         public int pinches,pinchEdges;
         public bool valid, down, mouse;
         public int owner;
@@ -35,7 +41,33 @@ namespace Battleheart
         bool eyeService, startedEye, poseRequested, eyePermission;
         float retry;
         int active=-1;
+        double lastOwnerSample;
+        int originChanged;
+        XRInputSubsystem trackingSpace;
+        InputDevice head;
         public bool HeadReady { get; private set; }
+        internal bool ConsumeOriginChange() => Interlocked.Exchange(ref originChanged,0)!=0;
+        // The PICO loader can deliver the system key notification from native code.
+        void OriginChanged() => Interlocked.Exchange(ref originChanged,1);
+        void OriginChanged(XRInputSubsystem _) => OriginChanged();
+        void WatchTrackingSpace(XRInputSubsystem space)
+        {
+            if (space==trackingSpace) return;
+            if (trackingSpace!=null) trackingSpace.trackingOriginUpdated-=OriginChanged;
+            trackingSpace=space;
+            if (space!=null) space.trackingOriginUpdated+=OriginChanged;
+        }
+
+        internal bool WornForPlacement()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (head.TryGetFeatureValue(CommonUsages.userPresence,out bool worn)) return worn;
+            // Older runtimes can omit the Unity presence feature; a failed sensor query is unknown.
+            return PXR_Plugin.Pxr_GetPSensorState(ref worn)!=0 || worn;
+#else
+            return true;
+#endif
+        }
         public void Clear()
         {
             active=-1;
@@ -48,9 +80,15 @@ namespace Battleheart
             eyeData.eyeDatas=new PerEyeData[(int)PerEyeUsage.EyeCount];
             for(int i=0;i<eyeData.eyeDatas.Length;i++) eyeData.eyeDatas[i].SetVersion(PXR_MotionTracking.PXR_EYE_TRACKING_API_VERSION);
         }
-        void OnEnable(){Application.onBeforeRender+=TrackHead;}
+        void OnEnable()
+        {
+            PXR_Plugin.System.RecenterSuccess+=OriginChanged;
+            Application.onBeforeRender+=TrackHead;
+        }
         void OnDisable()
         {
+            PXR_Plugin.System.RecenterSuccess-=OriginChanged;
+            WatchTrackingSpace(null);
             Application.onBeforeRender-=TrackHead;Clear();
             if(startedEye)
             {EyeTrackingStopInfo stop=default;PXR_MotionTracking.StopEyeTracking(ref stop);startedEye=eyeService=false;}
@@ -61,12 +99,24 @@ namespace Battleheart
         {
             if(!view)return;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            var head=InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
-            HeadReady = head.TryGetFeatureValue(CommonUsages.devicePosition,out Vector3 p)
-                && (!head.TryGetFeatureValue(CommonUsages.isTracked,out bool tracked) || tracked);
-            if(head.TryGetFeatureValue(CommonUsages.deviceRotation,out Quaternion q) && HeadReady)
-                view.transform.SetLocalPositionAndRotation(p,q);
-            else HeadReady=false;
+            head=InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
+            if (!head.isValid) head=InputDevices.GetDeviceAtXRNode(XRNode.Head);
+            HeadReady=false;
+            if (!head.isValid) return;
+            if (trackingSpace==null || !trackingSpace.running) WatchTrackingSpace(head.subsystem);
+            if (head.TryGetFeatureValue(CommonUsages.isTracked,out bool tracked) && !tracked) return;
+            const InputTrackingState required=InputTrackingState.Position | InputTrackingState.Rotation;
+            if (head.TryGetFeatureValue(CommonUsages.trackingState,out InputTrackingState state) && (state & required)!=required) return;
+            if (!head.TryGetFeatureValue(CommonUsages.centerEyePosition,out var p) ||
+                !head.TryGetFeatureValue(CommonUsages.centerEyeRotation,out var q))
+            {
+                if (!head.TryGetFeatureValue(CommonUsages.devicePosition,out p) ||
+                    !head.TryGetFeatureValue(CommonUsages.deviceRotation,out q)) return;
+            }
+            float length=Quaternion.Dot(q,q);
+            if (!float.IsFinite(p.sqrMagnitude) || !(length>.5f && length<1.5f)) return;
+            view.transform.SetLocalPositionAndRotation(p,q.normalized);
+            HeadReady=true;
 #else
             HeadReady=true;
 #endif
@@ -112,12 +162,12 @@ namespace Battleheart
             return new Ray(t.position,t.forward);
         }
 
-        bool Hand(int side,out Vector3 pos,out bool down,out bool tracked)
+        bool Hand(int side,out Vector3 pos,out bool down,out bool tracked,out bool fromAim)
         {
             var type=side==0?HandType.HandLeft:HandType.HandRight;
             HandAimState aim=default;
             bool rays=PXR_HandTracking.GetAimState(type,ref aim) && (aim.aimStatus & HandAimStatus.AimRayValid)!=0;
-            pos=Vector3.zero;down=false;
+            pos=Vector3.zero;down=false;fromAim=false;
             tracked=PXR_HandTracking.GetJointLocations(type,ref joints[side]) && joints[side].isActive!=0 &&
                 joints[side].jointLocations!=null && joints[side].jointLocations.Length>(int)HandJoint.JointIndexTip &&
                 joints[side].jointCount>(int)HandJoint.JointIndexTip;
@@ -134,6 +184,7 @@ namespace Battleheart
                 }
             }
             if(!rays)return false;
+            fromAim=true;
             pos=aim.aimRayPose.Position.ToVector3();
             down=(aim.aimStatus & (HandAimStatus.AimIndexPinching | HandAimStatus.AimRayTouched))!=0;
             return true;
@@ -154,7 +205,25 @@ namespace Battleheart
             int prior=active;
             for(int i=0;i<2;i++)
             {
-                bool valid=Hand(i,out var pos,out bool down,out bool tracked);
+                bool valid=Hand(i,out var pos,out bool down,out bool tracked,out bool fromAim);
+                if (tracked)
+                {
+                    var tip=joints[i].jointLocations[(int)HandJoint.JointIndexTip];
+                    if ((tip.locationStatus & HandLocationStatus.PositionValid)!=0)
+                    {
+                        var world=tip.pose.Position.ToVector3();
+                        if (view.transform.parent) world=view.transform.parent.TransformPoint(world);
+                        frame.trackedTips|=1<<i;
+                        if (i==0) frame.leftIndexTip=world; else frame.rightIndexTip=world;
+                    }
+                }
+                if (!valid && active==i && Time.unscaledTimeAsDouble-lastOwnerSample<.10)
+                {
+                    frame.owner=i;
+                    frame.awaitingHand=true;
+                    if (handVisuals) handVisuals.SetPose(i,tracked,ref joints[i],false);
+                    continue;
+                }
                 bool edge=valid && down && !pinched[i] && armed[i];
                 pinched[i]=valid && down;
                 if(!valid)armed[i]=false;else if(!down)armed[i]=true;
@@ -166,6 +235,18 @@ namespace Battleheart
                 if(active<0 && edge && prior<0)active=i;
                 if(active!=i)continue;
                 frame.owner=i;frame.valid=valid;frame.hand=pos;frame.down=valid && down;
+                frame.handSource=fromAim ? DragHandSource.AimPose : DragHandSource.PinchMidpoint;
+                if (valid) lastOwnerSample=Time.unscaledTimeAsDouble;
+                if (tracked)
+                {
+                    var palm=joints[i].jointLocations[(int)HandJoint.JointPalm];
+                    if ((palm.locationStatus & HandLocationStatus.PositionValid)!=0)
+                    {
+                        var local=palm.pose.Position.ToVector3();
+                        frame.hand=view.transform.parent ? view.transform.parent.TransformPoint(local) : local;
+                        frame.handSource=DragHandSource.Palm;
+                    }
+                }
                 if(!frame.down)active=-1;
             }
 #endif

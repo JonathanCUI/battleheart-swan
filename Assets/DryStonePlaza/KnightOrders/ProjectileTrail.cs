@@ -48,8 +48,8 @@ namespace Battleheart
             if(embers==null) embers=new Ember[sparks.Length];
             for(int i=0;i<embers.Length;i++) embers[i].born=double.NegativeInfinity;
             emitted=0;
-            nextSpark=Time.timeAsDouble+.037;
-            Draw(startTime,Time.timeAsDouble);
+            nextSpark=Time.unscaledTimeAsDouble+.037;
+            Draw(startTime,Time.unscaledTimeAsDouble);
             gameObject.SetActive(true);
         }
         public void Finish()
@@ -85,16 +85,14 @@ namespace Battleheart
             lastIndex=index;last=current;lastTime=now;
         }
 
-        void EmitSparks(double pathTime,double effectTime,bool paused)
+        void EmitSparks(double pathTime,double effectTime)
         {
             double cadence=Magic?.060:.041;
             nextSpark=Math.Max(nextSpark,effectTime-activeLifetime);
             while(nextSpark<=effectTime)
             {
-                // In planning mode, emit along the visible, stationary ribbon.
                 double tail=Math.Max(startTime,pathTime-activeLifetime);
-                double stamp=paused ? tail+(lastTime-tail)*Mathf.Repeat(emitted*.618f,1f)
-                    : Math.Clamp(pathTime-(effectTime-nextSpark),tail,lastTime);
+                double stamp=Math.Clamp(pathTime-(effectTime-nextSpark)*Time.timeScale,tail,lastTime);
                 var sample=Sample(stamp);
                 int slot=emitted++%embers.Length;
                 float angle=phase+emitted*2.40f;
@@ -119,12 +117,11 @@ namespace Battleheart
         }
         void LateUpdate()
         {
-            bool paused=display.Orders.Planning;
-            double pathTime=paused && source ? lastTime : display.Orders.BattleTimeAsDouble;
-            double effectTime=Time.timeAsDouble;
-            if(source && !paused) Record(pathTime);
+            double pathTime=display.Orders.BattleTimeAsDouble;
+            double effectTime=Time.unscaledTimeAsDouble;
+            if(source) Record(pathTime);
             if(!source && pathTime-lastTime>=activeLifetime) {gameObject.SetActive(false);return;}
-            if(source || paused) EmitSparks(pathTime,effectTime,paused);
+            if(source) EmitSparks(pathTime,effectTime);
             Draw(pathTime,effectTime);
         }
         void Draw(double now,double effectTime)

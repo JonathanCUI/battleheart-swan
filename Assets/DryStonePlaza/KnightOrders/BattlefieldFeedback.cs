@@ -15,104 +15,12 @@ namespace Battleheart
             [NonSerialized] public float age;
         }
 
-        [SerializeField] KnightOrders orders;
         [SerializeField] PlazaHealthDisplay display;
-        [SerializeField] Transform knight, beam, skill, skillLight, skillCharge;
-        [SerializeField] Renderer moveConfirmation, attackConfirmation;
+        [SerializeField] Transform skill;
         [SerializeField] Burst[] bursts;
-        Transform aim;
-        Renderer ribbonSkin, ringSkin;
-        Material gold;
-        Renderer activeConfirmation;
-        Material moveInk, attackInk, healInk, activeInk;
-        float confirmationAge;
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         int nextBurst;
 
-        internal bool IsSkill(GameObject target) => target && skill.gameObject.activeInHierarchy && target.transform.IsChildOf(skill);
-
-        internal void Aim(Transform target, Material tint, Transform ring)
-        {
-            if (target)
-            {
-                if (!ribbonSkin)
-                {
-                    ribbonSkin = beam.GetComponentInChildren<MeshRenderer>(true);
-                    ringSkin = ring.GetComponent<MeshRenderer>();
-                    gold = ringSkin.sharedMaterial;
-                }
-                var ink = tint ? tint : gold;
-                if (ringSkin.sharedMaterial != ink) { ringSkin.sharedMaterial = ink; ribbonSkin.sharedMaterial = ink; }
-            }
-            aim = target;
-            PositionBeam();
-        }
-
-        internal void Confirm(Transform endpoint, bool attack, Material healing=null)
-        {
-            StopConfirmation();
-            var cue = attack ? attackConfirmation : moveConfirmation;
-            if (!endpoint || !cue) return;
-            if (attack && !attackInk) attackInk = cue.material;
-            if (!attack && !moveInk) moveInk = cue.material;
-            if (healing && !healInk) healInk = new Material(healing);
-            activeInk = attack ? attackInk : healing ? healInk : moveInk;
-            if (cue.sharedMaterial != activeInk) cue.sharedMaterial = activeInk;
-            activeConfirmation = cue;
-            confirmationAge = 0f;
-            cue.transform.SetPositionAndRotation(endpoint.position, endpoint.rotation);
-            AdvanceConfirmation(0f);
-            cue.gameObject.SetActive(true);
-        }
-
-        void AdvanceConfirmation(float dt)
-        {
-            if (!activeConfirmation) return;
-            bool attack = activeConfirmation == attackConfirmation;
-            confirmationAge += dt;
-            float t = confirmationAge / (attack ? .23f : .26f);
-            if (t >= 1f) { StopConfirmation(); return; }
-            float ease = 1f - (1f - t) * (1f - t);
-            float scale = attack ? Mathf.Lerp(1f, .64f, ease) : Mathf.Lerp(.37f, .82f, ease);
-            activeConfirmation.transform.localScale = Vector3.one * scale;
-            float opacity = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.16f, 1f, t));
-            activeInk.SetColor(BaseColor, new Color(1f, 1f, 1f, opacity));
-        }
-
-        void StopConfirmation()
-        {
-            if (activeConfirmation) activeConfirmation.gameObject.SetActive(false);
-            activeConfirmation = null;
-        }
-
-        internal void ClearOrderFeedback()
-        {
-            ClearBeam();
-            StopConfirmation();
-        }
-
-        internal void ClearBeam()
-        {
-            aim = null;
-            if (beam) beam.gameObject.SetActive(false);
-        }
-
-        void PositionBeam()
-        {
-            if (!aim) { ClearBeam(); return; }
-            var start = transform.InverseTransformPoint(orders.SelectionAnchor);
-            var end = transform.InverseTransformPoint(orders.TargetAnchor);
-            var full = end-start;
-            float distance = full.magnitude;
-            if (distance < .02f) { ClearBeam(); return; }
-            // Connect to the two halos without crossing the figures' feet at close range.
-            var direction = full/distance;
-            float trim = Mathf.Min(1f,distance/1.64f);
-            beam.localPosition = start + direction*(.73f*trim) + Vector3.up*.013f;
-            beam.localRotation = Quaternion.LookRotation(direction, Vector3.up);
-            beam.localScale = new Vector3(1f,1f,distance-1.38f*trim);
-            beam.gameObject.SetActive(true);
-        }
+        void Awake() { if (skill) skill.gameObject.SetActive(false); }
 
         internal void Strike(Transform attacker, Transform victim, Impact kind, Vector3 contact)
         {
@@ -154,46 +62,16 @@ namespace Battleheart
 
         void LateUpdate()
         {
-            if (aim) PositionBeam();
-            AdvanceConfirmation(Time.unscaledDeltaTime);
             foreach (var b in bursts)
                 if (b.root.gameObject.activeSelf) { b.age += Time.deltaTime; DrawBurst(b); }
-            bool selected = orders.Selected;
-            if (skill.gameObject.activeSelf != selected) skill.gameObject.SetActive(selected);
-            if (!selected) return;
-            var view = display.ViewRotation();
-            skill.rotation = view;
-#if UNITY_EDITOR || UNITY_STANDALONE
-            var camera = Camera.main;
-            if (camera && !camera.stereoEnabled)
-            {
-                float depth = camera.nearClipPlane + .45f;
-                skill.position = camera.ViewportToWorldPoint(new Vector3(.052f, .918f, depth));
-                float height = camera.orthographic ? 2f*camera.orthographicSize : 2f*depth*Mathf.Tan(.5f*camera.fieldOfView*Mathf.Deg2Rad);
-                skill.localScale = Vector3.one * (.112f * height / transform.lossyScale.x);
-            }
-#endif
-            float charge = orders.ShieldReadiness;
-            bool available = orders.HasEnemy && charge >= .999f;
-            if (skillLight.gameObject.activeSelf != available) skillLight.gameObject.SetActive(available);
-            skillCharge.gameObject.SetActive(charge < .999f);
-            skillCharge.localScale = new Vector3(.72f * Mathf.Max(.015f, charge), .036f, 1f);
-            skillCharge.localPosition = new Vector3((charge-1f)*.36f,-.48f,-.076f);
         }
 
         void OnDisable()
         {
-            ClearOrderFeedback();
             if (skill) skill.gameObject.SetActive(false);
             if (bursts != null)
                 foreach (var b in bursts) if (b.root) b.root.gameObject.SetActive(false);
         }
 
-        void OnDestroy()
-        {
-            if (moveInk) Destroy(moveInk);
-            if (attackInk) Destroy(attackInk);
-            if (healInk) Destroy(healInk);
-        }
     }
 }

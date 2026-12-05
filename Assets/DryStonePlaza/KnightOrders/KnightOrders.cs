@@ -35,30 +35,28 @@ namespace Battleheart
         float soleOffset;
         SkeletonTarget aimedEnemy, opponent;
         [SerializeField] SupportHero[] companions;
-        [SerializeField] Material healingLine;
         SupportHero commander;
         UnitHealth aimedAlly;
         Transform CommandActor => commander ? commander.transform : knight.transform;
         Vector3 CommandOrigin => board.InverseTransformPoint(CommandActor.position);
-        bool ActorSelected => selected && (commander ? commander.Alive : health && health.Alive);
+        bool ActorAlive => commander ? commander.isActiveAndEnabled && commander.Alive : health && health.isActiveAndEnabled && health.Alive;
         internal Transform Board => board;
         internal event System.Action<Transform,SkeletonTarget,UnitHealth> OrderIssued;
         internal UnitHealth KnightHealth => health;
         internal UnitHealth[] Party { get; private set; }
         internal bool EntryLocked { get; set; }
         internal bool Planning { get; private set; }
-        double pausedAt, totalPaused;
-        internal double BattleTimeAsDouble => (Planning ? pausedAt : Time.timeAsDouble)-totalPaused;
+        const float PlanningSpeed = .2f;
+        float normalTimeScale;
+        internal double BattleTimeAsDouble => Time.timeAsDouble;
         internal float BattleTime => (float)BattleTimeAsDouble;
 
         void SetPlanning(bool value)
         {
             if (Planning==value) return;
-            if (value) pausedAt=Time.timeAsDouble;
-            else totalPaused+=Time.timeAsDouble-pausedAt;
+            if (value) normalTimeScale = Time.timeScale;
+            Time.timeScale = value ? normalTimeScale * PlanningSpeed : normalTimeScale;
             Planning=value;
-            foreach (var unit in crowd)
-                if (unit) unit.PauseAnimation(value);
         }
         Transform Target => aimedAlly ? aimedAlly.transform : aimedEnemy ? aimedEnemy.transform : null;
         internal void Impact(Transform from,Transform to,Vector3 point) =>
@@ -70,28 +68,24 @@ namespace Battleheart
         internal MeleeSurface Body { get; private set; }
         UnitHealth health;
         const float BashCooldownSeconds = 3f;
-        internal float ShieldReadiness => 1f - Mathf.Clamp01(bashCooldown / BashCooldownSeconds);
         bool bashQueued, bashing;
         float bashCooldown;
         static readonly int ShieldBash = Animator.StringToHash("Base Layer.Shield Bash");
         static readonly int ShieldRecoil = Animator.StringToHash("Impact.Flinch");
         const float StandOff = 1.22f, Reach = 1.48f;
         bool previewValid, hasPoint, dragging, travelled, ready;
-        bool selected;
-        internal bool Selected => !commander && ActorSelected;
+        const float TapMaxPress = .4f, TapHold = .5f, TapFade = .18f;
+        double pressBeganAt, tappedAt;
+        internal UnitHealth TapFeedbackHero { get; private set; }
+        Renderer tapRenderer;
+        MaterialPropertyBlock tapProperties;
+        Color tapColor;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        Transform dragDot;
         internal bool DraggingHealer => dragging && commander && commander.Healer;
         internal bool HasEnemy => opponent && opponent.Alive;
-        internal Vector3 SelectionAnchor => selectedRing.position;
-        internal Vector3 TargetAnchor => enemyRing.position;
-        internal float RingHeightAt(Vector3 point, bool destination)
-        {
-            var ring = destination ? destinationRing : selectedRing;
-            var p = board.InverseTransformPoint(ring.position);
-            if (Mathf.Abs(p.y-point.y) > .5f || (new Vector2(p.x-point.x,p.z-point.z)).sqrMagnitude > 1.2f) return point.y;
-            var n = board.InverseTransformDirection(ring.up);
-            return p.y - (n.x*(point.x-p.x) + n.z*(point.z-p.z))/Mathf.Max(.1f,n.y);
-        }
-        internal bool ShowHealthOf(Transform unit) => !feedback || (unit == CommandActor && ActorSelected) || (aimedAlly && aimedAlly.transform == unit) ||
+        internal Vector3 DragAnchor => dragDot.position;
+        internal bool ShowHealthOf(Transform unit) => !feedback || (unit == CommandActor && dragging) || (aimedAlly && aimedAlly.transform == unit) ||
             (aimedEnemy && aimedEnemy.transform == unit) || (opponent && opponent.transform == unit);
         long owner;
         static readonly int Idle = Animator.StringToHash("Base Layer.Idle");
@@ -116,7 +110,20 @@ namespace Battleheart
             var p = Position;
             soleOffset = Surface(p, out var floor) ? p.y - floor.y : 0f;
             selectedRing.gameObject.SetActive(false);
+            tapRenderer=selectedRing.GetComponent<Renderer>();
+            tapColor=tapRenderer.sharedMaterial.GetColor(BaseColor);
+            tapProperties ??= new MaterialPropertyBlock();
+            if (!dragDot)
+            {
+                dragDot=new GameObject("Order line start").transform;
+                dragDot.SetParent(board,false);
+            }
+            dragDot.gameObject.SetActive(false);
+            // The guide draws its own solid endpoints at these anchors.
+            destinationRing.GetComponent<Renderer>().enabled=false;
+            if (enemyRing) enemyRing.GetComponent<Renderer>().enabled=false;
             destinationRing.gameObject.SetActive(false);
+            if (enemyRing) enemyRing.gameObject.SetActive(false);
             ready = true;
         }
 
@@ -124,8 +131,8 @@ namespace Battleheart
         {
             SetPlanning(false);
             ready = false;
-            selected = false;
-            if (feedback) feedback.ClearOrderFeedback();
+            TapFeedbackHero = null;
+            if (dragDot) dragDot.gameObject.SetActive(false);
             dragging = false;
             hasPoint = false;
             route = null;
@@ -136,8 +143,13 @@ namespace Battleheart
             if (enemyRing) enemyRing.gameObject.SetActive(false);
             if (selectedRing) selectedRing.gameObject.SetActive(false);
             if (destinationRing) destinationRing.gameObject.SetActive(false);
-            if (routeLine) routeLine.Clear();
+            if (routeLine) routeLine.ClearAll();
             if (instance.valid) instance.Remove();
+        }
+
+        void OnDestroy()
+        {
+            if (dragDot) Destroy(dragDot.gameObject);
         }
 
         internal bool Surface(Vector3 local, out Vector3 result)
@@ -160,32 +172,20 @@ namespace Battleheart
         public bool Begin(long pointer, GameObject target)
         {
             if(EntryLocked || !target || !target.activeInHierarchy)return false;
-            if (ready && !dragging && feedback && feedback.IsSkill(target))
-            {
-                if (Selected && HasEnemy && !bashing && bashCooldown <= 0f)
-                {
-                    bashQueued = true;
-                    SetPlanning(false);
-                }
-                return false;
-            }
             if (!ready || dragging || !target) return false;
             var member = target.GetComponentInParent<SupportHero>();
             if (member ? (!member.Alive || member.Orders != this) : (!health.Alive || !target.transform.IsChildOf(knight.transform))) return false;
             commander = member;
-            selected = true;
             SetPlanning(true);
-            if (feedback) feedback.ClearOrderFeedback();
             owner = pointer;
             dragging = true;
+            pressBeganAt=Time.unscaledTimeAsDouble;
             hasPoint = previewValid = travelled = false;
             pressedAt = CommandOrigin;
             aimedAlly = null;
             aimedEnemy = null;
-            ShowEnemy(null);
-            Place(selectedRing, CommandOrigin, .055f);
-            selectedRing.gameObject.SetActive(true);
-            destinationRing.gameObject.SetActive(false);
+            TapFeedbackHero=null;
+            RefreshTapFeedback(Time.unscaledTimeAsDouble);
             if (routeLine) routeLine.Clear();
             return true;
         }
@@ -193,6 +193,30 @@ namespace Battleheart
         public void Aim(long pointer, Vector3 world)
         {
             AimAt(pointer, world, null);
+        }
+
+        void ShowDragStart()
+        {
+            Place(dragDot,CommandOrigin,.055f);
+            if (!dragDot.gameObject.activeSelf) dragDot.gameObject.SetActive(true);
+        }
+
+        internal void RefreshTapFeedback(double now)
+        {
+            var hero=TapFeedbackHero;
+            float age=(float)(now-tappedAt);
+            if (!hero || !hero.isActiveAndEnabled || !hero.Alive || EntryLocked || age>=TapHold+TapFade)
+            {
+                TapFeedbackHero=null;
+                if (selectedRing.gameObject.activeSelf) selectedRing.gameObject.SetActive(false);
+                return;
+            }
+            Place(selectedRing,board.InverseTransformPoint(hero.transform.position),.055f);
+            var color=tapColor;
+            color.a*=1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(TapHold,TapHold+TapFade,age));
+            tapProperties.SetColor(BaseColor,color);
+            tapRenderer.SetPropertyBlock(tapProperties);
+            if (!selectedRing.gameObject.activeSelf) selectedRing.gameObject.SetActive(true);
         }
 
         internal void AimSpatial(long pointer, Vector3 world, GameObject hit)
@@ -203,6 +227,7 @@ namespace Battleheart
         internal Transform AimDrag(long pointer, Vector3 world, GameObject hit, Ray? worldRay, float worldDepth, bool floor)
         {
             if (!dragging || owner != pointer) return null;
+            ShowDragStart();
             Ray? localRay=null;
             float depth=float.PositiveInfinity;
             if (worldRay.HasValue)
@@ -226,6 +251,7 @@ namespace Battleheart
         internal void AimAt(long pointer, Vector3 world, SkeletonTarget enemy, UnitHealth ally=null)
         {
             if (!dragging || owner != pointer) return;
+            if (!dragDot.gameObject.activeSelf) ShowDragStart();
             var local = board.InverseTransformPoint(world);
             if (!float.IsFinite(local.x) || !float.IsFinite(local.y) || !float.IsFinite(local.z)) { Miss(pointer); return; }
             if ((enemy && (!enemy.Alive || (commander && commander.Healer))) || (ally && !ally.Alive)) { Miss(pointer); return; }
@@ -234,29 +260,47 @@ namespace Battleheart
             aimedEnemy = enemy;
             lastPoint = local;
             hasPoint = true;
-            travelled |= ally || enemy || new Vector2(local.x - pressedAt.x, local.z - pressedAt.z).sqrMagnitude > .75f * .75f;
+            travelled |= ally || enemy || new Vector2(local.x - pressedAt.x, local.z - pressedAt.z).sqrMagnitude > .1f * .1f;
             RefreshAim();
         }
 
         void RefreshAim()
         {
-            Vector3 end = default;
+            previewOrigin = CommandOrigin;
+            previewTarget = Target ? Target.position : default;
+            Vector3 end=default;
             previewValid = travelled && ResolveOrder(out end);
             if (previewValid)
-            {
-                if (!Target) Place(destinationRing, end, .065f);
-                if (routeLine)
-                {
-                    if (attackFromHere || (feedback && Target)) routeLine.Clear();
-                    else routeLine.Draw(this, CommandOrigin, BoardCorners(), 1);
-                }
-            }
-            else if (routeLine) routeLine.Clear();
-            destinationRing.gameObject.SetActive(previewValid && !Target);
-            ShowEnemy(previewValid ? Target : null);
-            if (feedback) feedback.Aim(previewValid ? Target : null, aimedAlly ? healingLine : null,enemyRing);
+                DrawOrderPreview(end,Target ? null : BoardCorners());
+            else DrawUnsnappedStart();
         }
 
+        void DrawOrderPreview(Vector3 end,Vector3[] path)
+        {
+            var target=Target;
+            var marker=target && enemyRing ? enemyRing : destinationRing;
+            Place(marker,target ? board.InverseTransformPoint(target.position) : end,target ? .077f : .065f);
+            ShowDragEndpoint(marker);
+            if (!routeLine) return;
+            var from=board.InverseTransformPoint(DragAnchor);
+            var to=board.InverseTransformPoint(marker.position);
+            if (target) routeLine.DrawTarget(from,to,healing: aimedAlly != null);
+            else routeLine.DrawGround(from,path,to);
+        }
+
+        void DrawUnsnappedStart()
+        {
+            ShowDragEndpoint(null);
+            if (routeLine && dragDot.gameObject.activeSelf) routeLine.DrawStart(board.InverseTransformPoint(DragAnchor));
+        }
+
+        void ShowDragEndpoint(Transform endpoint)
+        {
+            destinationRing.gameObject.SetActive(endpoint==destinationRing);
+            if (enemyRing) enemyRing.gameObject.SetActive(endpoint==enemyRing);
+        }
+
+        Vector3 previewOrigin, previewTarget;
         bool attackFromHere;
         bool ResolveOrder(out Vector3 end)
         {
@@ -313,14 +357,6 @@ namespace Battleheart
 
         internal bool EnemySlotFree(SkeletonTarget actor,Vector3 point,bool planning=true) => SlotFree(actor.transform,point,planning);
 
-        void ShowEnemy(Transform enemy)
-        {
-            if (!enemyRing) return;
-            bool show = enemy;
-            if (show) Place(enemyRing, board.InverseTransformPoint(enemy.transform.position), .077f);
-            enemyRing.gameObject.SetActive(show);
-        }
-
         internal Vector3[] BoardCorners()
         {
             var corners = previewPath.corners;
@@ -347,45 +383,45 @@ namespace Battleheart
             hasPoint = previewValid = false;
             aimedAlly = null;
             aimedEnemy = null;
-            ShowEnemy(null);
-            if (feedback) feedback.ClearBeam();
-            destinationRing.gameObject.SetActive(false);
-            if (routeLine) routeLine.Clear();
+            DrawUnsnappedStart();
         }
 
-        public void End(long pointer, bool cancel)
+        public void End(long pointer, bool cancel, bool stationaryRelease=false)
         {
             if (!dragging || pointer != owner) return;
             dragging = false;
-            bool committed = false;
-            if (!cancel && hasPoint && previewValid && ResolveOrder(out var end))
+            if (!cancel && ActorAlive && stationaryRelease)
+            {
+                double releasedAt=Time.unscaledTimeAsDouble;
+                if (releasedAt-pressBeganAt<=TapMaxPress)
+                {
+                    TapFeedbackHero=commander ? commander.GetComponent<UnitHealth>() : health;
+                    tappedAt=releasedAt;
+                }
+                SetPlanning(false);
+            }
+            else if (!cancel && ActorAlive && hasPoint && travelled && ResolveOrder(out var end))
             {
                 var corners = attackFromHere ? null : BoardCorners();
                 if (attackFromHere || corners.Length >= 2)
                 {
+                    ShowDragStart();
+                    DrawOrderPreview(end,corners);
                     if (commander) commander.Order(aimedEnemy,aimedAlly,corners);
                     else CommitKnight(corners);
-                    committed = true;
                     SetPlanning(false);
+                    if (routeLine) routeLine.Confirm();
                     OrderIssued?.Invoke(CommandActor,aimedEnemy,aimedAlly);
                     Debug.Log("BATTLEHEART_ORDER " + CommandActor.name + " -> " +
                         (aimedAlly ? "heal " + aimedAlly.name : aimedEnemy ? "attack " + aimedEnemy.name : "move"));
-                    if (feedback)
-                    {
-                        var marker = Target ? enemyRing : destinationRing;
-                        if (!Target) Place(marker,end,.065f);
-                        feedback.Confirm(marker,aimedEnemy != null, aimedAlly ? healingLine : null);
-                    }
                 }
             }
             aimedAlly = null;
             aimedEnemy = null;
-            selectedRing.gameObject.SetActive(ActorSelected && !committed);
-            if(selectedRing.gameObject.activeSelf) Place(selectedRing,CommandOrigin,.055f);
-            destinationRing.gameObject.SetActive(false);
-            ShowEnemy(null);
+            dragDot.gameObject.SetActive(false);
+            ShowDragEndpoint(null);
+            RefreshTapFeedback(Time.unscaledTimeAsDouble);
             if (routeLine) routeLine.Clear();
-            if (feedback) feedback.ClearBeam();
         }
 
         void CommitKnight(Vector3[] corners)
@@ -405,25 +441,13 @@ namespace Battleheart
 
         void Place(Transform ring, Vector3 point, float lift)
         {
-            if (ring.gameObject.activeSelf)
-            {
-                var offset = board.InverseTransformPoint(ring.position) - point;
-                if (offset.x*offset.x + offset.z*offset.z < .000015f) return;
-            }
-            if (Surface(point, out var bottom)) point = bottom;
-            float radius = ring == destinationRing ? .31f : .77f;
-            float Height(Vector3 d) => Surface(point + d*radius,out var p) ? Mathf.Clamp(p.y-point.y,-.25f,.25f) : 0f;
-            float l = Height(Vector3.left), r = Height(Vector3.right);
-            float b = Height(Vector3.back), f = Height(Vector3.forward);
-            var normal = Vector3.RotateTowards(Vector3.up,new Vector3(l-r,2f*radius,b-f).normalized,8f*Mathf.Deg2Rad,0f);
-            float clearance = Mathf.Clamp(Mathf.Max(l+r,b+f)*.5f,0f,.13f);
-            ring.SetPositionAndRotation(board.TransformPoint(point + Vector3.up*(lift+.027f+clearance)),
-                board.rotation * Quaternion.FromToRotation(Vector3.up,normal));
+            if (Surface(point, out var ground)) point.y = ground.y;
+            ring.SetPositionAndRotation(board.TransformPoint(point + Vector3.up*(lift+.027f)),board.rotation);
         }
 
         void Update()
         {
-            if (!Planning) TickCombat(Time.deltaTime);
+            TickCombat(Time.deltaTime);
         }
 
         void TickCombat(float dt)
@@ -454,11 +478,6 @@ namespace Battleheart
             if (enemies != null)
                 foreach (var enemy in enemies)
                     if (enemy) enemy.Tick(this, dt);
-            if (commander && selectedRing.gameObject.activeSelf)
-            {
-                if (commander.Alive) Place(selectedRing,CommandOrigin,.055f);
-                else selectedRing.gameObject.SetActive(false);
-            }
         }
 
         void Advance(float dt)
@@ -469,7 +488,6 @@ namespace Battleheart
                 movingToGround = false;
                 if (!opponent) knight.CrossFadeInFixedTime(Idle, .14f);
             }
-            if (!commander && selectedRing.gameObject.activeSelf) Place(selectedRing,Position,.055f);
         }
 
         internal bool March(Transform actor, Vector3[] route, ref int waypoint, float budget, float dt, float offset)
@@ -549,7 +567,7 @@ namespace Battleheart
 
         void LateUpdate()
         {
-            if (!ready || !Body || Planning) return;
+            if (!ready || !Body) return;
             if (!EntryLocked) SpaceUnits(Time.deltaTime);
             if (health.Alive && !hitIssued && swingTime >= 0f && opponent && opponent.Alive && opponent.Body && CanStrike(Position, opponent, Reach+.28f))
             {
@@ -564,6 +582,22 @@ namespace Battleheart
                 }
             }
             foreach (var enemy in enemies) if (enemy) enemy.CheckBlade(this);
+            if (Planning && !ActorAlive)
+            {
+                if (dragging) End(owner,true);
+                SetPlanning(false);
+            }
+            RefreshTapFeedback(Time.unscaledTimeAsDouble);
+            if (dragging && dragDot.gameObject.activeSelf)
+            {
+                Place(dragDot,CommandOrigin,.055f);
+                if (!hasPoint && routeLine) routeLine.DrawStart(board.InverseTransformPoint(DragAnchor));
+            }
+            if (!dragging || !hasPoint) return;
+            if ((aimedAlly && !aimedAlly.Alive) || (aimedEnemy && !aimedEnemy.Alive))
+                Miss(owner);
+            else if (CommandOrigin != previewOrigin || (Target && Target.position != previewTarget))
+                RefreshAim();
         }
 
         void FinishAttack()
@@ -606,13 +640,11 @@ namespace Battleheart
             if (commander) return;
             aimedEnemy = null;
             aimedAlly = null;
-            selected = false;
-            if (feedback) feedback.ClearOrderFeedback();
             dragging = hasPoint = previewValid = false;
             if (routeLine) routeLine.Clear();
-            ShowEnemy(null);
-            selectedRing.gameObject.SetActive(false);
-            destinationRing.gameObject.SetActive(false);
+            dragDot.gameObject.SetActive(false);
+            ShowDragEndpoint(null);
+            RefreshTapFeedback(Time.unscaledTimeAsDouble);
         }
 
         public bool IsFloor(Collider target) => surfaces.Contains(target);

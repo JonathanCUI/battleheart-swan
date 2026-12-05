@@ -118,7 +118,6 @@ namespace Battleheart
         }
         void Update()
         {
-            if (orders.Planning) return;
             float now=orders.BattleTime;
             if(finished)
             {

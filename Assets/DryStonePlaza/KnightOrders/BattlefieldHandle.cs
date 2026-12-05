@@ -8,6 +8,7 @@ namespace Battleheart
         CapsuleCollider pickArea;
         Material brass,grip;
         int held;
+        internal bool Held => held!=0;
         bool lit;
         float normalScale,previousSpan,mouseDepth;
         Vector3 previousHand,grabLocal;

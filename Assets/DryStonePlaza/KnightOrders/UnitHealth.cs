@@ -18,22 +18,20 @@ namespace Battleheart
         float hurtPeak,hurtDuration,healFrom,revealUntil;
         float hurtAt=float.NegativeInfinity,healAt=float.NegativeInfinity;
         internal bool Reveal => Time.time < revealUntil;
-        int lost;
+        float lost;
+        double shieldUntil;
+        internal bool Shielded => Alive && Time.timeAsDouble < shieldUntil;
+        ShieldWallVisual orbit;
+        internal void RaiseShield()
+        {
+            shieldUntil=Time.timeAsDouble+5.0;
+            if (!orbit) orbit=ShieldWallVisual.Create(this,Battlefield.Board);
+            orbit.Show();
+        }
         bool venomPulse;
         bool gazeFocused;
         internal KnightOrders Battlefield { get; set; }
         internal float BattleTime => Battlefield ? Battlefield.BattleTime : Time.time;
-        internal bool Planning => Battlefield && Battlefield.Planning;
-        Animator motion;
-        float playingSpeed;
-
-        internal void PauseAnimation(bool paused)
-        {
-            if (!motion) motion=GetComponent<Animator>();
-            if (!motion) return;
-            if (paused) playingSpeed=motion.speed;
-            motion.speed=paused ? 0f : playingSpeed;
-        }
 
         void Awake()
         {
@@ -148,22 +146,25 @@ namespace Battleheart
             hurtAt=healAt=float.NegativeInfinity;healFrom=0;
             gazeFocused=false;
             slowedUntil=float.NegativeInfinity;
+            shieldUntil=0;
+            if (orbit) orbit.gameObject.SetActive(false);
             lastStride = float.NaN;
             if(slowShackle)slowShackle.gameObject.SetActive(false);
             if(overlay)overlay.gameObject.SetActive(false);
         }
         void OnDestroy(){if(ink)Destroy(ink);}
 
-        internal bool HealOne()
+        internal bool HealOne() => Heal(1);
+        internal bool Heal(int amount)
         {
             if (!Alive) return false;
             bool gained = lost > 0;
-            if (gained) lost--;
+            if (gained) lost=Mathf.Max(0f,lost-amount);
             Pulse(true);
             return gained;
         }
         public int Maximum => Mathf.Max(1, capacity);
-        public int Current => Mathf.Max(0, Maximum - lost);
+        public float Current => Mathf.Max(0f, Maximum - lost);
         public bool Alive => Current > 0;
 
         const float SlowDuration = 1.7f;
@@ -186,7 +187,7 @@ namespace Battleheart
         internal void TakeDamage(int points,bool venom=false)
         {
             if (!Alive) return;
-            lost=Mathf.Min(Maximum,lost+points);
+            lost=Mathf.Min(Maximum,lost+points*(Shielded ? .5f : 1f));
             venomPulse=venom;
             Pulse(false);
         }

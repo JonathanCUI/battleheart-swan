@@ -33,7 +33,7 @@ namespace Battleheart
             if(ticksLeft==0)return;
             if(!life.Alive || !orders.isActiveAndEnabled){Clear();return;}
             Draw();
-            if(orders.Planning || orders.BattleTime<nextTick)return;
+            if(orders.BattleTime<nextTick)return;
             nextTick+=Interval;
             if(support)support.ReceiveDamage(1,true);
             else orders.ReceiveDamage(1,true);

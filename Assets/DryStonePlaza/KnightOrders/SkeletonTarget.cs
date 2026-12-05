@@ -249,10 +249,10 @@ namespace Battleheart
             }
         }
 
-        internal void Hit(bool shieldBash)
+        internal void Hit(bool shieldBash,int damage=1)
         {
             if (!Alive) return;
-            health.TakeOneHit();
+            health.TakeDamage(damage);
             if (!Alive)
             {
                 ResetAttack();
@@ -276,7 +276,7 @@ namespace Battleheart
         }
         void Update()
         {
-            if(retireAt<=0 || health.Planning || health.BattleTime<retireAt-.55f)return;
+            if(retireAt<=0 || health.BattleTime<retireAt-.55f)return;
             float t=Mathf.InverseLerp(retireAt-.55f,retireAt,health.BattleTime);
             transform.localPosition=fallenPosition+Vector3.down*(1.1f*Mathf.SmoothStep(0,1,t));
             if(t>=1)gameObject.SetActive(false);

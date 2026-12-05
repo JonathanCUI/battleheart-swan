@@ -11,6 +11,13 @@ namespace Battleheart
         [SerializeField] ProjectileTrail trail;
         float age;
 
+        internal void CreateIndependentTrail()
+        {
+            trail=Instantiate(trail,trail.transform.parent,false);
+            trail.name="Aimed Shot trail";
+            trail.gameObject.SetActive(false);
+        }
+
         void OnEnable()
         {
             age = 0f;

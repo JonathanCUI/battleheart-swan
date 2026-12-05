@@ -16,7 +16,6 @@ namespace Battleheart
         Matrix4x4[] bindPoses, skinning;
         Transform[] bones;
         Animator animator;
-        UnitHealth health;
         Vector3[] previous, current;
         float previousPhase = -1f;
         Transform posingLimb, posingRig;
@@ -30,7 +29,6 @@ namespace Battleheart
         void Awake()
         {
             animator = GetComponent<Animator>();
-            health = GetComponent<UnitHealth>();
             int capacity = Mathf.Max(bladeRim?.Length ?? 0, shieldRim?.Length ?? 0);
             previous = new Vector3[capacity];
             current = new Vector3[capacity];
@@ -72,7 +70,7 @@ namespace Battleheart
         void LateUpdate()
         {
             if (poseFrame==Time.frameCount || release<=0f) return;
-            if (!health || !health.Planning) release=Mathf.Max(0f,release-Time.deltaTime);
+            release=Mathf.Max(0f,release-Time.deltaTime);
             if (release>0f) ApplyPose(Mathf.SmoothStep(0f,1f,release/.12f));
         }
 

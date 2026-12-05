@@ -27,23 +27,24 @@ public static class PlazaWalkAreaBaker
         var data = new SerializedObject(orders);
         var board = (Transform)data.FindProperty("board").objectReferenceValue;
         var sources = new List<NavMeshBuildSource>();
-        var floors = new List<Collider>();
+        var floor = (MeshCollider)data.FindProperty("walkable").GetArrayElementAtIndex(0).objectReferenceValue;
+        var floorArt = board.Find("Floor artwork");
+        if (!floor || !floorArt) throw new InvalidOperationException("The plaza needs its flat command surface and floor artwork.");
+        sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = floor.sharedMesh,
+            transform = board.worldToLocalMatrix * floor.transform.localToWorldMatrix, area = 0 });
         foreach (var f in board.GetComponentsInChildren<MeshFilter>())
         {
             var name = f.name.Replace(" ", "");
-            bool ground = f.name == "Demo 原地面" || name.Contains("_Stone_D_") || name.Contains("_Stone_C_") ||
-                name.Contains("_Stairs_") || name.Contains("_Carpet_");
-            if (!ground && (!name.StartsWith("ZMOBA_", StringComparison.Ordinal) || name.Contains("_Grass_"))) continue;
+            if (f.transform.IsChildOf(floorArt) || !name.StartsWith("ZMOBA_", StringComparison.Ordinal) || name.Contains("_Grass_")) continue;
             if (!f.sharedMesh) continue;
             sources.Add(new NavMeshBuildSource { shape = NavMeshBuildSourceShape.Mesh, sourceObject = f.sharedMesh,
-                transform = board.worldToLocalMatrix * f.transform.localToWorldMatrix, area = ground ? 0 : 1 });
+                transform = board.worldToLocalMatrix * f.transform.localToWorldMatrix, area = 1 });
             var collider = f.GetComponent<MeshCollider>();
             if (!collider && !f.GetComponent<Collider>())
             {
                 collider = Undo.AddComponent<MeshCollider>(f.gameObject);
                 collider.sharedMesh = f.sharedMesh;
             }
-            if (ground) floors.Add(f.GetComponent<Collider>());
         }
         // All combatants can move. Baking their spawn positions would imprison
         // the supporting heroes and leave permanent holes after they moved away.
@@ -67,9 +68,6 @@ public static class PlazaWalkAreaBaker
             throw new InvalidOperationException("骑士道路更新失败。");
         EditorUtility.SetDirty(nav);
         data.FindProperty("paths").objectReferenceValue = nav;
-        var field = data.FindProperty("walkable");
-        field.arraySize = floors.Count;
-        for (int i = 0; i < floors.Count; i++) field.GetArrayElementAtIndex(i).objectReferenceValue = floors[i];
         data.ApplyModifiedProperties();
     }
 }

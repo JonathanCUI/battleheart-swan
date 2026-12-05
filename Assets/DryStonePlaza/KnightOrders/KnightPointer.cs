@@ -10,6 +10,7 @@ namespace Battleheart
     public sealed class KnightPointer : MonoBehaviour
     {
         internal const float TableScale = .041f;
+        const float GripForward = .32f, GripBelowEyes = .29f;
         KnightOrders orders;
         PlazaHealthDisplay healthDisplay;
         UnitHealth heldHero;
@@ -18,8 +19,17 @@ namespace Battleheart
         Camera view;
         SwanPointer input;
         int captured = -1;
-        Vector3 pressedPoint, pressedHand;
+        Vector3 pressedPoint, handOrigin, handDelta, pendingDrag;
+        DragHandSource handSource;
+        bool rebaseHand;
+        float peakHeldTravel;
+        float pressedDepth;
+        const float DragThreshold = .022f;
         bool moved, positioned;
+        bool placementPending = true, waitingForFirstView;
+        int sceneMask;
+        double trackedSince = -1;
+        Vector3 lastHeadPosition;
         GameObject cursor;
 
         void Awake()
@@ -50,7 +60,11 @@ namespace Battleheart
             view.gameObject.AddComponent<PXR_Manager>().eyeTracking = true;
             input.handVisuals = view.gameObject.AddComponent<SwanHandVisuals>();
             orders.Board.localScale = Vector3.one * TableScale;
-            PlaceInFront();
+            // Keep passthrough visible while the headset is being put on.
+            sceneMask = view.cullingMask;
+            view.cullingMask = 0;
+            waitingForFirstView = true;
+            if (encounter) encounter.enabled = false;
             cursor = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             cursor.name = "Order cursor";
             cursor.transform.localScale = Vector3.one * .008f;
@@ -60,26 +74,54 @@ namespace Battleheart
 #endif
         }
 
-        void PlaceInFront()
+        internal bool UpdateTablePlacement(bool trackedAndFocused, double now)
         {
-            var forward = Vector3.ProjectOnPlane(view.transform.forward,Vector3.up).normalized;
-            if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
-            orders.Board.SetPositionAndRotation(view.transform.position + forward*.80f - Vector3.up*.48f,
-                Quaternion.LookRotation(forward,Vector3.up));
+            if (input.ConsumeOriginChange())
+            {
+                // The system owns the long press. Wait for poses in its new tracking space.
+                placementPending = true;
+                trackedSince = -1;
+                Cancel();
+                input.Clear();
+            }
+            if (!placementPending) return false;
+            if (!trackedAndFocused || !input.WornForPlacement())
+            {
+                trackedSince = -1;
+                return true;
+            }
+            var head = view.transform;
+            if (trackedSince < 0 || (head.position-lastHeadPosition).sqrMagnitude > .10f*.10f)
+                trackedSince = now;
+            lastHeadPosition = head.position;
+            if (now-trackedSince < .22) return true;
+
+            var forward = Vector3.ProjectOnPlane(head.forward,Vector3.up);
+            if (forward.sqrMagnitude < .001f) forward = Vector3.Cross(head.right,Vector3.up);
+            forward.Normalize();
+            var board = orders.Board;
+            board.rotation = Quaternion.LookRotation(forward,Vector3.up);
+            Vector3 gripHome = head.position + forward*GripForward - Vector3.up*GripBelowEyes;
+            board.position += gripHome - handle.transform.position;
             Physics.SyncTransforms();
+            if (waitingForFirstView)
+            {
+                view.cullingMask = sceneMask;
+                if (encounter) encounter.enabled = true;
+                waitingForFirstView = false;
+            }
+            input.Clear();
+            Debug.Log($"{(positioned ? "BATTLEHEART_SWAN_RECENTERED" : "BATTLEHEART_SWAN_TABLE_READY")} eye={head.position:F3} board={board.position:F3} grip={handle.transform.position:F3}");
+            positioned = true;
+            placementPending = false;
+            return true; // Discard the frame sampled before moving the board.
         }
 
         void Update()
         {
             var frame = input.Read();
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (!positioned && input.HeadReady)
-            {
-                PlaceInFront();
-                positioned = true;
-                Debug.Log("BATTLEHEART_SWAN_TABLE_READY unity=" + Application.unityVersion);
-            }
-            if (!positioned) return;
+            if (UpdateTablePlacement(input.HeadReady && Application.isFocused,Time.unscaledTimeAsDouble)) return;
 #endif
             if (!Application.isFocused && !Application.isEditor) { Cancel(); return; }
             Step(frame);
@@ -87,18 +129,23 @@ namespace Battleheart
 
         internal void Step(PointerFrame frame)
         {
+            if (captured>=0 && frame.owner==captured && frame.awaitingHand)
+            {
+                rebaseHand=true;
+                pendingDrag=Vector3.zero;
+                return;
+            }
             if (captured >= 0 && (!frame.valid || frame.owner != captured))
             {
-                Cancel();
+                Cancel("tracking");
                 return;
             }
             var ray = frame.ray;
             if (captured >= 0 && !frame.mouse)
             {
-                var delta = frame.hand - pressedHand;
-                moved |= delta.sqrMagnitude > .012f*.012f;
+                if (frame.down) UpdateHeldHand(frame);
                 // Anchor the drag to the original hit. Looking around cannot redirect a held order.
-                ray = new Ray(view.transform.position, pressedPoint + delta*2.25f - view.transform.position);
+                ray = new Ray(view.transform.position, pressedPoint + handDelta*2.25f - view.transform.position);
             }
             bool hit = Physics.Raycast(ray,out var h,view.farClipPlane,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide);
             var target = hit ? h.collider.gameObject : null;
@@ -121,8 +168,16 @@ namespace Battleheart
             if (captured<0)
             {
                 float nearest=target ? Vector3.Dot(point-ray.origin,ray.direction) : view.farClipPlane;
+                if (!handle.Held && healthDisplay.StepSkill(frame,nearest,frame.valid && frame.down && !wasDown))
+                {
+                    healthDisplay.SetFocus(null);
+                    if (cursor) cursor.SetActive(false);
+                    wasDown=frame.valid && frame.down;
+                    return;
+                }
                 if (handle.Step(frame,nearest))
                 {
+                    healthDisplay.ResetSkillInput();
                     healthDisplay.SetFocus(null);
                     if (cursor) cursor.SetActive(false);
                     wasDown=frame.valid && frame.down;
@@ -133,8 +188,8 @@ namespace Battleheart
             healthDisplay.SetFocus(captured<0 ? hero : heldHero);
             if (cursor)
             {
-                cursor.SetActive(target);
-                if (target) cursor.transform.position = point - ray.direction*.005f;
+                cursor.SetActive(captured<0 && target);
+                if (cursor.activeSelf) cursor.transform.position = point - ray.direction*.005f;
             }
             if (captured < 0)
             {
@@ -143,9 +198,15 @@ namespace Battleheart
                     orders.Begin(frame.owner,hero ? hero.gameObject : target))
                 {
                     captured = frame.owner;
+                    healthDisplay.ResetSkillInput();
                     heldHero = hero;
                     pressedPoint = point;
-                    pressedHand = frame.hand;
+                    pressedDepth=Vector3.Dot(point-ray.origin,ray.direction);
+                    handOrigin=frame.hand;
+                    handSource=frame.handSource;
+                    handDelta=pendingDrag=Vector3.zero;
+                    rebaseHand=false;
+                    peakHeldTravel=0f;
                     moved = false;
                 }
             }
@@ -153,23 +214,19 @@ namespace Battleheart
             {
                 if (frame.mouse)
                 {
-                    var dragPoint=target ? point : ray.GetPoint(Vector3.Distance(ray.origin,pressedPoint));
-                    moved |= orders.Board.InverseTransformVector(dragPoint-pressedPoint).sqrMagnitude > .16f*.16f;
+                    var offset=ray.GetPoint(pressedDepth)-pressedPoint;
+                    moved |= orders.Board.InverseTransformVector(offset).sqrMagnitude > .16f*.16f;
                 }
-                if (moved)
+                if (moved && (frame.down || frame.mouse))
                 {
                     float depth=target ? Vector3.Dot(point-ray.origin,ray.direction) : view.farClipPlane;
                     bool floor=hit && target==h.collider.gameObject && orders.IsFloor(h.collider);
-                    var snapped=orders.AimDrag(captured,point,target,ray,depth,floor);
-                    if (snapped && cursor)
-                    {
-                        cursor.SetActive(true);
-                        cursor.transform.position=snapped.position+orders.Board.TransformVector(Vector3.up*1.05f)-ray.direction*.005f;
-                    }
+                    orders.AimDrag(captured,point,target,ray,depth,floor);
                 }
                 if (!frame.down)
                 {
-                    orders.End(captured,false);
+                    orders.End(captured,false,!moved);
+                    TraceGesture(moved ? "drag" : orders.TapFeedbackHero ? "tap" : "hold");
                     captured = -1;
                     heldHero = null;
                     healthDisplay.SetFocus(null);
@@ -179,13 +236,44 @@ namespace Battleheart
         }
         bool wasDown;
 
-        void Cancel()
+        void UpdateHeldHand(PointerFrame frame)
+        {
+            // Palm, fingertip midpoint and aim pose have different physical origins.
+            if (rebaseHand || handSource!=frame.handSource)
+            {
+                handOrigin=frame.hand-handDelta;
+                handSource=frame.handSource;
+                pendingDrag=Vector3.zero;
+                rebaseHand=false;
+                return;
+            }
+            handDelta=frame.hand-handOrigin;
+            float distance=handDelta.magnitude;
+            peakHeldTravel=Mathf.Max(peakHeldTravel,distance);
+            if (moved) return;
+            if (distance<DragThreshold) { pendingDrag=Vector3.zero; return; }
+            // Two held samples beyond the dead zone, on the same side of the press.
+            moved=Vector3.Dot(pendingDrag,handDelta)>0;
+            pendingDrag=handDelta;
+        }
+
+        void TraceGesture(string result)
+        {
+            var selected=orders.TapFeedbackHero;
+            Debug.Log($"BATTLEHEART_GESTURE {result} hero={heldHero?.name} selected={selected?.name} source={handSource} heldPeakMm={peakHeldTravel*1000f:F0}");
+        }
+
+        void Cancel(string reason="cancel")
         {
             if (handle) handle.Cancel();
-            if (captured >= 0) orders.End(captured,true);
+            if (captured >= 0)
+            {
+                orders.End(captured,true);
+                TraceGesture(reason);
+            }
             captured = -1;
             heldHero = null;
-            if (healthDisplay) healthDisplay.SetFocus(null);
+            if (healthDisplay) { healthDisplay.SetFocus(null); healthDisplay.ResetSkillInput(); }
             wasDown = false;
             if (cursor) cursor.SetActive(false);
         }

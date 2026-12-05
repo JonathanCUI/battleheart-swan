@@ -164,7 +164,6 @@ GameObject:
   - component: {fileID: 12466285}
   - component: {fileID: 12466288}
   - component: {fileID: 12466287}
-  - component: {fileID: 12466286}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_29 (10)
   m_TagString: Untagged
@@ -181,34 +180,12 @@ Transform:
   m_GameObject: {fileID: 12466284}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 111.788, y: 5.348, z: 130.413}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -5.7660217, y: 0.273, z: -2.5910797}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &12466286
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 12466284}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 3fbeaf4a178e3b1429c16de20e4a5521, type: 3}
 --- !u!23 &12466287
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -317,7 +294,7 @@ Transform:
   m_GameObject: {fileID: 19016167}
   serializedVersion: 2
   m_LocalRotation: {x: 0.421714, y: 0.07097729, z: 0.03924754, w: 0.9030943}
-  m_LocalPosition: {x: 133.3559, y: 6.158488, z: 119.65269}
+  m_LocalPosition: {x: 133.3559, y: 5.0899024, z: 119.652695}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -517,7 +494,6 @@ GameObject:
   - component: {fileID: 24060307}
   - component: {fileID: 24060310}
   - component: {fileID: 24060309}
-  - component: {fileID: 24060308}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_24 (13)
   m_TagString: Untagged
@@ -534,34 +510,12 @@ Transform:
   m_GameObject: {fileID: 24060306}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 126.872, y: 5.2, z: 135.068}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 3.0329819, y: 0.18666649, z: 0.12433624}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &24060308
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 24060306}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e5d96151f365da64db38b95c537791e7, type: 3}
 --- !u!23 &24060309
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1035,7 +989,6 @@ GameObject:
   - component: {fileID: 31366541}
   - component: {fileID: 31366544}
   - component: {fileID: 31366543}
-  - component: {fileID: 31366542}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_29 (9)
   m_TagString: Untagged
@@ -1052,34 +1005,12 @@ Transform:
   m_GameObject: {fileID: 31366540}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 141.78, y: 7.019, z: 136.38}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 11.729309, y: 1.24775, z: 0.88967896}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &31366542
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 31366540}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 3fbeaf4a178e3b1429c16de20e4a5521, type: 3}
 --- !u!23 &31366543
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1823,7 +1754,6 @@ GameObject:
   - component: {fileID: 37816046}
   - component: {fileID: 37816049}
   - component: {fileID: 37816048}
-  - component: {fileID: 37816047}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (11)
   m_TagString: Untagged
@@ -1840,34 +1770,12 @@ Transform:
   m_GameObject: {fileID: 37816045}
   serializedVersion: 2
   m_LocalRotation: {x: 8.409632e-10, y: 0.9992595, z: -0.000000021839753, w: 0.038478214}
-  m_LocalPosition: {x: 118.39452, y: 5.486, z: 147.35963}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -1.9122162, y: 0.4118333, z: 7.294464}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &37816047
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 37816045}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &37816048
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1929,7 +1837,6 @@ GameObject:
   - component: {fileID: 39865435}
   - component: {fileID: 39865438}
   - component: {fileID: 39865437}
-  - component: {fileID: 39865436}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (15)
   m_TagString: Untagged
@@ -1945,35 +1852,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 39865434}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &39865436
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 39865434}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 3874906736573344682, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &39865437
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2137,7 +2022,7 @@ Transform:
   m_GameObject: {fileID: 44463960}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000038005257, y: 0.9847648, z: -0.00000002152272, w: 0.17389177}
-  m_LocalPosition: {x: 148.39, y: 5.468, z: 126.37}
+  m_LocalPosition: {x: 148.39, y: 4.7477865, z: 126.37001}
   m_LocalScale: {x: 1.4066, y: 1.4066, z: 1.4066}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2457,7 +2342,7 @@ Transform:
   m_GameObject: {fileID: 59497285}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.4081416, z: 0}
+  m_LocalPosition: {x: 0, y: 1.3792651, z: -0.00000006028959}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2882,7 +2767,7 @@ Transform:
   m_GameObject: {fileID: 69829787}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9598668, z: -0, w: 0.28045633}
-  m_LocalPosition: {x: 142.33, y: 5.9179997, z: 129.57}
+  m_LocalPosition: {x: 142.33, y: 5.206, z: 129.57}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3136,7 +3021,7 @@ Transform:
   m_GameObject: {fileID: 81672849}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000125283535, y: -0.8193945, z: 0.000000017908471, w: 0.57322997}
-  m_LocalPosition: {x: 124.77, y: 4.65, z: 145.39}
+  m_LocalPosition: {x: 124.77, y: 3.9382482, z: 145.39}
   m_LocalScale: {x: 1.1999999, y: 1.1999999, z: 1.1999999}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3388,7 +3273,7 @@ Transform:
   m_GameObject: {fileID: 92569713}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 147.642, y: 5.307, z: 124.007}
+  m_LocalPosition: {x: 147.642, y: 4.147503, z: 124.007}
   m_LocalScale: {x: 1.2430785, y: 1.2430786, z: 1.2430786}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3455,7 +3340,6 @@ GameObject:
   - component: {fileID: 93333415}
   - component: {fileID: 93333418}
   - component: {fileID: 93333417}
-  - component: {fileID: 93333416}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (24)
   m_TagString: Untagged
@@ -3471,35 +3355,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 93333414}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &93333416
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 93333414}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -6433371161784590148, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &93333417
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3784,7 +3646,6 @@ GameObject:
   - component: {fileID: 113894963}
   - component: {fileID: 113894966}
   - component: {fileID: 113894965}
-  - component: {fileID: 113894964}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_3 (7)
   m_TagString: Untagged
@@ -3800,35 +3661,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 113894962}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &113894964
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 113894962}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 9109703866404275759, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &113894965
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4056,7 +3895,6 @@ Transform:
   m_Children:
   - {fileID: 1179157513}
   - {fileID: 1038924128}
-  - {fileID: 322062395}
   - {fileID: 1613682937}
   - {fileID: 1704104483}
   - {fileID: 1743532532}
@@ -4079,6 +3917,8 @@ Transform:
   - {fileID: 1870030105}
   - {fileID: 1272673898}
   - {fileID: 3628308086049246984}
+  - {fileID: 435603481}
+  - {fileID: 1474410992}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &122647480
@@ -4211,7 +4051,7 @@ Transform:
   m_GameObject: {fileID: 128324939}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.1459413, z: 0}
+  m_LocalPosition: {x: 5.6303154e-16, y: 0.63391715, z: -0.000000027709401}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4634,7 +4474,6 @@ GameObject:
   - component: {fileID: 139031723}
   - component: {fileID: 139031726}
   - component: {fileID: 139031725}
-  - component: {fileID: 139031724}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_01 (31)
   m_TagString: Untagged
@@ -4651,34 +4490,12 @@ Transform:
   m_GameObject: {fileID: 139031722}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 122.862, y: 5.31, z: 129.055}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.6938095, y: 0.25083327, z: -3.3832474}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &139031724
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 139031722}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 5a8d0e31f59c8214da6e305e1abf14dc, type: 3}
 --- !u!23 &139031725
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5252,7 +5069,6 @@ GameObject:
   - component: {fileID: 157508376}
   - component: {fileID: 157508379}
   - component: {fileID: 157508378}
-  - component: {fileID: 157508377}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_29 (18)
   m_TagString: Untagged
@@ -5269,34 +5085,12 @@ Transform:
   m_GameObject: {fileID: 157508375}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 129.81, y: 5.19, z: 130.42}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 4.746811, y: 0.18083334, z: -2.5869904}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &157508377
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 157508375}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 3fbeaf4a178e3b1429c16de20e4a5521, type: 3}
 --- !u!23 &157508378
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5391,7 +5185,6 @@ GameObject:
   - component: {fileID: 161046906}
   - component: {fileID: 161046909}
   - component: {fileID: 161046908}
-  - component: {fileID: 161046907}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_29 (8)
   m_TagString: Untagged
@@ -5408,34 +5201,12 @@ Transform:
   m_GameObject: {fileID: 161046905}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 135.832, y: 6.964, z: 142.408}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 8.259644, y: 1.215667, z: 4.4060135}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &161046907
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 161046905}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 3fbeaf4a178e3b1429c16de20e4a5521, type: 3}
 --- !u!23 &161046908
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5661,7 +5432,7 @@ Transform:
   m_GameObject: {fileID: 163707211}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.7977566, z: 0}
+  m_LocalPosition: {x: -4.98184e-14, y: 1.2193594, z: -0.000000053300035}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6213,7 +5984,7 @@ Transform:
   m_GameObject: {fileID: 175676511}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5333418, z: 0}
+  m_LocalPosition: {x: 0, y: 0.9337157, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6280,7 +6051,6 @@ GameObject:
   - component: {fileID: 177228782}
   - component: {fileID: 177228785}
   - component: {fileID: 177228784}
-  - component: {fileID: 177228783}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_01 (33)
   m_TagString: Untagged
@@ -6297,34 +6067,12 @@ Transform:
   m_GameObject: {fileID: 177228781}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 116.828, y: 5.31, z: 135.08}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -2.8260193, y: 0.25083327, z: 0.13134766}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &177228783
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 177228781}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 5a8d0e31f59c8214da6e305e1abf14dc, type: 3}
 --- !u!23 &177228784
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -6404,7 +6152,7 @@ Transform:
   m_GameObject: {fileID: 177385564}
   serializedVersion: 2
   m_LocalRotation: {x: 0.13874683, y: 0.8044704, z: 0.06040876, w: 0.57439315}
-  m_LocalPosition: {x: 127.2, y: 4.88, z: 141.82}
+  m_LocalPosition: {x: 127.2, y: 4.1597867, z: 141.82}
   m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -7594,7 +7342,6 @@ GameObject:
   - component: {fileID: 238792314}
   - component: {fileID: 238792317}
   - component: {fileID: 238792316}
-  - component: {fileID: 238792315}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_29 (14)
   m_TagString: Untagged
@@ -7611,34 +7358,12 @@ Transform:
   m_GameObject: {fileID: 238792313}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 141.819, y: 5.29, z: 124.43}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 11.75206, y: 0.2391665, z: -6.081154}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &238792315
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 238792313}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 3fbeaf4a178e3b1429c16de20e4a5521, type: 3}
 --- !u!23 &238792316
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -8072,7 +7797,7 @@ Transform:
   m_GameObject: {fileID: 256039019}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000016812155, y: -0.63896734, z: 0.0000000139650815, w: 0.76923394}
-  m_LocalPosition: {x: 144.51, y: 5.79, z: 129.4}
+  m_LocalPosition: {x: 144.51, y: 5.0783324, z: 129.4}
   m_LocalScale: {x: 1.0000005, y: 1, z: 1.0000005}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8238,7 +7963,7 @@ Transform:
   m_GameObject: {fileID: 264909362}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.96346134, z: -0, w: -0.26784748}
-  m_LocalPosition: {x: 103.82, y: 5.77, z: 137.04}
+  m_LocalPosition: {x: 103.82, y: 5.0497866, z: 137.04}
   m_LocalScale: {x: 1.0000002, y: 1, z: 1.0000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8340,7 +8065,6 @@ GameObject:
   - component: {fileID: 270936605}
   - component: {fileID: 270936608}
   - component: {fileID: 270936607}
-  - component: {fileID: 270936606}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_24 (21)
   m_TagString: Untagged
@@ -8357,34 +8081,12 @@ Transform:
   m_GameObject: {fileID: 270936604}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 102.842, y: 5.326, z: 141.072}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -10.98452, y: 0.26016665, z: 3.6266785}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &270936606
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 270936604}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e5d96151f365da64db38b95c537791e7, type: 3}
 --- !u!23 &270936607
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -8799,7 +8501,7 @@ Transform:
   m_GameObject: {fileID: 291925658}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.8443419, z: 0}
+  m_LocalPosition: {x: -9.670087e-15, y: 1.3609433, z: -0.00000005948883}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9254,7 +8956,6 @@ GameObject:
   - component: {fileID: 322062395}
   - component: {fileID: 322062398}
   - component: {fileID: 322062397}
-  - component: {fileID: 322062396}
   m_Layer: 0
   m_Name: "Demo \u539F\u5730\u9762"
   m_TagString: Untagged
@@ -9270,35 +8971,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 322062394}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 120872747}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &322062396
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 322062394}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &322062397
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -9377,7 +9056,7 @@ Transform:
   m_GameObject: {fileID: 322532995}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.4081416, z: 0}
+  m_LocalPosition: {x: -1.7491536e-15, y: 1.9693719, z: -0.00000008608412}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9461,7 +9140,7 @@ Transform:
   m_GameObject: {fileID: 322964039}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000020076651, y: -0.98559994, z: -0.000000008637587, w: 0.16909398}
-  m_LocalPosition: {x: 104.799416, y: 5.41, z: 133.56744}
+  m_LocalPosition: {x: 104.799416, y: 4.6897864, z: 133.56744}
   m_LocalScale: {x: 1.0000002, y: 1, z: 1.0000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9811,7 +9490,6 @@ GameObject:
   - component: {fileID: 337472618}
   - component: {fileID: 337472621}
   - component: {fileID: 337472620}
-  - component: {fileID: 337472619}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (21)
   m_TagString: Untagged
@@ -9827,35 +9505,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 337472617}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &337472619
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 337472617}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 3827810123275287508, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &337472620
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -10407,7 +10063,6 @@ GameObject:
   - component: {fileID: 372081230}
   - component: {fileID: 372081233}
   - component: {fileID: 372081232}
-  - component: {fileID: 372081231}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_26 (9)
   m_TagString: Untagged
@@ -10424,34 +10079,12 @@ Transform:
   m_GameObject: {fileID: 372081229}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 121.69, y: 5.27, z: 142.72}
-  m_LocalScale: {x: 1, y: 1.5, z: 1}
+  m_LocalPosition: {x: 0.010147095, y: 0.22749996, z: 4.5880127}
+  m_LocalScale: {x: 0.5833334, y: 0.87500006, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &372081231
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 372081229}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: c30e0244c605a7c409a60904e07d6f69, type: 3}
 --- !u!23 &372081232
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -11204,7 +10837,7 @@ Transform:
   m_GameObject: {fileID: 391203861}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000021099392, y: -0.2607949, z: 0.000000005699869, w: 0.96539426}
-  m_LocalPosition: {x: 147.62, y: 5.74, z: 121.54}
+  m_LocalPosition: {x: 147.62, y: 5.0197864, z: 121.54}
   m_LocalScale: {x: 1.2612902, y: 1.26129, z: 1.2612902}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11575,7 +11208,7 @@ Transform:
   m_GameObject: {fileID: 397123303}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000018986078, y: -0.49533772, z: 0.000000010825952, w: 0.86870056}
-  m_LocalPosition: {x: 106.028, y: 5.497, z: 131.639}
+  m_LocalPosition: {x: 106.028, y: 4.776787, z: 131.639}
   m_LocalScale: {x: 1.2, y: 1.1999999, z: 1.2}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -12588,7 +12221,7 @@ Transform:
   m_GameObject: {fileID: 425101207}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000021855694, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 124, y: 5.51, z: 147.34}
+  m_LocalPosition: {x: 124, y: 4.7988205, z: 147.34}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -12677,7 +12310,6 @@ GameObject:
   - component: {fileID: 427677469}
   - component: {fileID: 427677472}
   - component: {fileID: 427677471}
-  - component: {fileID: 427677470}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stairs_A_1 (9)
   m_TagString: Untagged
@@ -12693,35 +12325,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 427677468}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.8959522, z: -0, w: -0.4441505}
-  m_LocalPosition: {x: 134.81, y: 5.307, z: 138.44}
-  m_LocalScale: {x: 1.2000002, y: 1.1999999, z: 1.2000002}
+  m_LocalRotation: {x: -0, y: 0.8959522, z: -0, w: -0.4441505}
+  m_LocalPosition: {x: 7.663475, y: 0.30741668, z: 2.0913467}
+  m_LocalScale: {x: 0.7000001, y: 0.7, z: 0.7000001}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &427677470
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 427677468}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: cf0966bab34a6394b9a53a95bc59ac58, type: 3}
 --- !u!23 &427677471
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -12799,7 +12409,7 @@ Transform:
   m_GameObject: {fileID: 430180605}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000019936602, y: -0.40976316, z: 0.000000008955665, w: 0.9121919}
-  m_LocalPosition: {x: 137.1, y: 5.75, z: 131.01}
+  m_LocalPosition: {x: 137.1, y: 5.0297866, z: 131.01}
   m_LocalScale: {x: 0.5999998, y: 0.59999996, z: 0.5999998}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -12947,7 +12557,7 @@ Transform:
   m_GameObject: {fileID: 439423345}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000019936602, y: -0.40976316, z: 0.000000008955665, w: 0.9121919}
-  m_LocalPosition: {x: 108.69, y: 6.02, z: 131.73}
+  m_LocalPosition: {x: 108.69, y: 4.8379283, z: 131.73}
   m_LocalScale: {x: 0.5999998, y: 0.59999996, z: 0.5999998}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -13293,7 +12903,7 @@ Transform:
   m_GameObject: {fileID: 449989108}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.97646135, z: -0, w: -0.21569237}
-  m_LocalPosition: {x: 129.94, y: 5.86, z: 138.64}
+  m_LocalPosition: {x: 129.94, y: 5.1397867, z: 138.64}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14010,7 +13620,6 @@ GameObject:
   - component: {fileID: 469958349}
   - component: {fileID: 469958352}
   - component: {fileID: 469958351}
-  - component: {fileID: 469958350}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_25 (7)
   m_TagString: Untagged
@@ -14027,34 +13636,12 @@ Transform:
   m_GameObject: {fileID: 469958348}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 114.967, y: 5.39, z: 139.595}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -3.9116058, y: 0.2974999, z: 2.765091}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &469958350
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 469958348}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: eec15c7d66355fd4c95a154cd05a69e8, type: 3}
 --- !u!23 &469958351
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -15571,7 +15158,7 @@ Transform:
   m_GameObject: {fileID: 522295637}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000012520626, y: -0.8196421, z: 0.000000017913843, w: 0.5728759}
-  m_LocalPosition: {x: 140.46, y: 5.63, z: 130.97}
+  m_LocalPosition: {x: 140.46, y: 4.9180098, z: 130.97}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15654,7 +15241,7 @@ Transform:
   m_GameObject: {fileID: 524627530}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000019936602, y: -0.40976316, z: 0.000000008955665, w: 0.9121919}
-  m_LocalPosition: {x: 136.19, y: 6.241, z: 119.89}
+  m_LocalPosition: {x: 136.19, y: 5.520787, z: 119.89}
   m_LocalScale: {x: 0.5999998, y: 0.59999996, z: 0.5999998}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -16564,7 +16151,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.0000000125875665, y: -0.81749505, z: 0.000000017867034,
     w: -0.5759357}
-  m_LocalPosition: {x: 145.46, y: 6.17, z: 131.26}
+  m_LocalPosition: {x: 145.46, y: 5.435059, z: 131.26}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -16747,7 +16334,6 @@ GameObject:
   - component: {fileID: 565607959}
   - component: {fileID: 565607962}
   - component: {fileID: 565607961}
-  - component: {fileID: 565607960}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (25)
   m_TagString: Untagged
@@ -16763,35 +16349,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 565607958}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &565607960
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 565607958}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 1526894460729866513, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &565607961
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -16886,7 +16450,6 @@ GameObject:
   - component: {fileID: 569665009}
   - component: {fileID: 569665012}
   - component: {fileID: 569665011}
-  - component: {fileID: 569665010}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_23 (9)
   m_TagString: Untagged
@@ -16903,34 +16466,12 @@ Transform:
   m_GameObject: {fileID: 569665008}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 104.844, y: 5.31, z: 147.077}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -9.816689, y: 0.25083327, z: 7.129593}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &569665010
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 569665008}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e50e8c4640938d74cbc17303e612341d, type: 3}
 --- !u!23 &569665011
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -17280,7 +16821,7 @@ Transform:
   m_GameObject: {fileID: 587672986}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000021855694, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 146.07, y: 5.36, z: 129.62}
+  m_LocalPosition: {x: 146.07, y: 4.648332, z: 129.62}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -17676,7 +17217,6 @@ GameObject:
   - component: {fileID: 594849572}
   - component: {fileID: 594849575}
   - component: {fileID: 594849574}
-  - component: {fileID: 594849573}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_22 (8)
   m_TagString: Untagged
@@ -17693,34 +17233,12 @@ Transform:
   m_GameObject: {fileID: 594849571}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 110.81, y: 5.32, z: 141.11}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -6.336525, y: 0.25666666, z: 3.6488419}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &594849573
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 594849571}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: dd72f2ec3c979b842a71a54579a0ff7c, type: 3}
 --- !u!23 &594849574
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -18089,7 +17607,7 @@ Transform:
   m_GameObject: {fileID: 599503617}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.99741447, z: -0, w: 0.0718636}
-  m_LocalPosition: {x: 144.36, y: 5.89, z: 126.44}
+  m_LocalPosition: {x: 144.36, y: 5.1697865, z: 126.44001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19066,7 +18584,6 @@ GameObject:
   - component: {fileID: 643679604}
   - component: {fileID: 643679607}
   - component: {fileID: 643679606}
-  - component: {fileID: 643679605}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_22 (7)
   m_TagString: Untagged
@@ -19083,34 +18600,12 @@ Transform:
   m_GameObject: {fileID: 643679603}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 110.81, y: 5.285, z: 135.08}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -6.336525, y: 0.23624992, z: 0.13134766}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &643679605
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 643679603}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: dd72f2ec3c979b842a71a54579a0ff7c, type: 3}
 --- !u!23 &643679606
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -20538,7 +20033,6 @@ GameObject:
   - component: {fileID: 664281480}
   - component: {fileID: 664281483}
   - component: {fileID: 664281482}
-  - component: {fileID: 664281481}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_22 (6)
   m_TagString: Untagged
@@ -20555,34 +20049,12 @@ Transform:
   m_GameObject: {fileID: 664281479}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 122.836, y: 5.33, z: 141.025}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0.6786423, y: 0.2624998, z: 3.5992584}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &664281481
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 664281479}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: dd72f2ec3c979b842a71a54579a0ff7c, type: 3}
 --- !u!23 &664281482
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -20727,7 +20199,6 @@ GameObject:
   - component: {fileID: 666114018}
   - component: {fileID: 666114021}
   - component: {fileID: 666114020}
-  - component: {fileID: 666114019}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_01 (27)
   m_TagString: Untagged
@@ -20743,35 +20214,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 666114017}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &666114019
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 666114017}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -1625057342507115302, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &666114020
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -21373,7 +20822,7 @@ Transform:
   m_GameObject: {fileID: 704564089}
   serializedVersion: 2
   m_LocalRotation: {x: -0.0000000052292553, y: -0.9709549, z: 0.000000021220924, w: -0.23926266}
-  m_LocalPosition: {x: 102.37, y: 5.62, z: 136.91}
+  m_LocalPosition: {x: 102.37, y: 4.8997865, z: 136.91}
   m_LocalScale: {x: 1.4898946, y: 1.4898952, z: 1.4898946}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -21610,7 +21059,7 @@ Transform:
   m_GameObject: {fileID: 712533805}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.8443419, z: 0}
+  m_LocalPosition: {x: -2.6520947e-14, y: 1.244164, z: -0.00000005438419}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21922,7 +21371,7 @@ Transform:
   m_GameObject: {fileID: 726084616}
   serializedVersion: 2
   m_LocalRotation: {x: 0.421714, y: 0.07097729, z: 0.03924754, w: 0.9030943}
-  m_LocalPosition: {x: 108.153, y: 5.94, z: 132.208}
+  m_LocalPosition: {x: 108.153, y: 5.2197866, z: 132.208}
   m_LocalScale: {x: 1, y: 1.0000002, z: 1.0000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -22991,7 +22440,7 @@ Transform:
   m_GameObject: {fileID: 737997641}
   serializedVersion: 2
   m_LocalRotation: {x: -0.17129228, y: 0.94295335, z: -0.044658575, w: 0.28196388}
-  m_LocalPosition: {x: 131.66, y: 5.83, z: 142.22}
+  m_LocalPosition: {x: 131.66, y: 4.454424, z: 142.22}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23143,7 +22592,6 @@ GameObject:
   - component: {fileID: 752048585}
   - component: {fileID: 752048588}
   - component: {fileID: 752048587}
-  - component: {fileID: 752048586}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_11 (2)
   m_TagString: Untagged
@@ -23160,34 +22608,12 @@ Transform:
   m_GameObject: {fileID: 752048584}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 109.92, y: 5.31, z: 141.266}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -6.85569, y: 0.25083327, z: 3.7398453}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &752048586
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 752048584}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 7cae236ecefbf954290456d67375de01, type: 3}
 --- !u!23 &752048587
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -23616,7 +23042,7 @@ Transform:
   m_GameObject: {fileID: 782158305}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000019936602, y: -0.40976316, z: 0.000000008955665, w: 0.9121919}
-  m_LocalPosition: {x: 145.06, y: 6.241, z: 127.05}
+  m_LocalPosition: {x: 145.06, y: 5.520787, z: 127.049995}
   m_LocalScale: {x: 0.5999998, y: 0.59999996, z: 0.5999998}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23782,7 +23208,7 @@ Transform:
   m_GameObject: {fileID: 783545076}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.2591884, z: -0, w: 0.9658268}
-  m_LocalPosition: {x: 108.86, y: 5.7, z: 136.49}
+  m_LocalPosition: {x: 108.86, y: 4.9797864, z: 136.49}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -23865,7 +23291,7 @@ Transform:
   m_GameObject: {fileID: 784154760}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.8443419, z: 0}
+  m_LocalPosition: {x: -8.890913e-15, y: 1.2512852, z: -0.000000054695473}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -25227,7 +24653,7 @@ PrefabInstance:
     - target: {fileID: 8856596324309071762, guid: 5c44cd38509277745925ecba55278650,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.57941073
+      value: 0.15928626
       objectReference: {fileID: 0}
     - target: {fileID: 8856596324309071762, guid: 5c44cd38509277745925ecba55278650,
         type: 3}
@@ -25736,7 +25162,6 @@ GameObject:
   - component: {fileID: 808504274}
   - component: {fileID: 808504277}
   - component: {fileID: 808504276}
-  - component: {fileID: 808504275}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_21 (13)
   m_TagString: Untagged
@@ -25753,34 +25178,12 @@ Transform:
   m_GameObject: {fileID: 808504273}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 104.856, y: 5.32, z: 141.07}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -9.809689, y: 0.25666666, z: 3.6255112}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &808504275
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 808504273}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 9173fc95c6ca03248af11be62cf2cdc3, type: 3}
 --- !u!23 &808504276
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -26008,7 +25411,7 @@ Transform:
   m_GameObject: {fileID: 816701157}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000083303435, y: -0.92451197, z: 0.000000020205919, w: 0.38115302}
-  m_LocalPosition: {x: 104.76, y: 5.438, z: 129.93}
+  m_LocalPosition: {x: 104.76, y: 4.916354, z: 129.93}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -26115,7 +25518,7 @@ Transform:
   m_GameObject: {fileID: 819079772}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000021792143, y: 0.07622468, z: -0.0000000016659463, w: 0.9970907}
-  m_LocalPosition: {x: 107.54, y: 5.47, z: 150.1}
+  m_LocalPosition: {x: 107.54, y: 4.7497864, z: 150.1}
   m_LocalScale: {x: 1.6414399, y: 1.6414399, z: 1.6414399}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -26237,7 +25640,7 @@ Transform:
   m_GameObject: {fileID: 822725766}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.7768006, z: 0}
+  m_LocalPosition: {x: 0, y: 1.0144281, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -26575,7 +25978,7 @@ Transform:
   m_GameObject: {fileID: 836610913}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.1716604, z: 0}
+  m_LocalPosition: {x: -1.2181883e-14, y: 0.5714826, z: -0.000000024980324}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -27610,7 +27013,6 @@ GameObject:
   - component: {fileID: 868394370}
   - component: {fileID: 868394373}
   - component: {fileID: 868394372}
-  - component: {fileID: 868394371}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_24 (14)
   m_TagString: Untagged
@@ -27626,35 +27028,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 868394369}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &868394371
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 868394369}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 8115378693789843918, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &868394372
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -27851,7 +27231,7 @@ Transform:
   m_GameObject: {fileID: 875596338}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5333418, z: 0}
+  m_LocalPosition: {x: 0, y: 0.50446576, z: -0.000000022050898}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -27980,7 +27360,6 @@ GameObject:
   - component: {fileID: 884240757}
   - component: {fileID: 884240760}
   - component: {fileID: 884240759}
-  - component: {fileID: 884240758}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_27 (10)
   m_TagString: Untagged
@@ -27997,34 +27376,12 @@ Transform:
   m_GameObject: {fileID: 884240756}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 140.93, y: 5.319, z: 127.448}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 11.233475, y: 0.25608325, z: -4.320656}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &884240758
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 884240756}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e322afff83d58574abb3e6ffde437367, type: 3}
 --- !u!23 &884240759
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -29179,7 +28536,6 @@ GameObject:
   - component: {fileID: 940616560}
   - component: {fileID: 940616563}
   - component: {fileID: 940616562}
-  - component: {fileID: 940616561}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_28 (7)
   m_TagString: Untagged
@@ -29196,34 +28552,12 @@ Transform:
   m_GameObject: {fileID: 940616559}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 131.005, y: 5.335, z: 126.666}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 5.443901, y: 0.26541662, z: -4.776825}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &940616561
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 940616559}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: ec049b9c1d26baa4ea8884ac43af2569, type: 3}
 --- !u!23 &940616562
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -29565,7 +28899,7 @@ Transform:
   m_GameObject: {fileID: 955076190}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000014634834, y: 0.74271333, z: -0.000000016232542, w: -0.66960955}
-  m_LocalPosition: {x: 139.74, y: 5.458, z: 131.834}
+  m_LocalPosition: {x: 139.74, y: 4.747397, z: 131.834}
   m_LocalScale: {x: 1.2301717, y: 1.2301717, z: 1.2301717}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -29703,7 +29037,6 @@ GameObject:
   - component: {fileID: 958116584}
   - component: {fileID: 958116587}
   - component: {fileID: 958116586}
-  - component: {fileID: 958116585}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_26 (10)
   m_TagString: Untagged
@@ -29720,34 +29053,12 @@ Transform:
   m_GameObject: {fileID: 958116583}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 97.71, y: 5.25, z: 142.67}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -13.978188, y: 0.21583319, z: 4.5588455}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &958116585
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 958116583}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: c30e0244c605a7c409a60904e07d6f69, type: 3}
 --- !u!23 &958116586
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -30189,7 +29500,7 @@ Transform:
   m_GameObject: {fileID: 979182017}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.21240573, z: -0, w: -0.9771816}
-  m_LocalPosition: {x: 123.86, y: 6.11, z: 145.06}
+  m_LocalPosition: {x: 123.86, y: 5.3984494, z: 145.06}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -30272,7 +29583,7 @@ Transform:
   m_GameObject: {fileID: 980740156}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.792976, z: 0}
+  m_LocalPosition: {x: 0, y: 2.0306032, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -30707,7 +30018,7 @@ Transform:
   m_GameObject: {fileID: 993991892}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000021855694, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 129.84, y: 5.506, z: 144.58}
+  m_LocalPosition: {x: 129.84, y: 4.7857866, z: 144.58}
   m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -30844,7 +30155,6 @@ GameObject:
   - component: {fileID: 995789528}
   - component: {fileID: 995789531}
   - component: {fileID: 995789530}
-  - component: {fileID: 995789529}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (14)
   m_TagString: Untagged
@@ -30861,34 +30171,12 @@ Transform:
   m_GameObject: {fileID: 995789527}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000014046355, y: 0.9979327, z: -0.000000021810761, w: 0.06426855}
-  m_LocalPosition: {x: 105.04, y: 5.486, z: 147.39}
-  m_LocalScale: {x: 1.0000005, y: 1, z: 1.0000005}
+  m_LocalPosition: {x: -9.702354, y: 0.4118333, z: 7.3121796}
+  m_LocalScale: {x: 0.58333355, y: 0.5833334, z: 0.58333355}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &995789529
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 995789527}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &995789530
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -31938,7 +31226,7 @@ Transform:
   m_GameObject: {fileID: 1022969161}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.1716604, z: 0}
+  m_LocalPosition: {x: -4.8903955e-15, y: 0.68826175, z: -0.00000003008493}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -32235,27 +31523,12 @@ Transform:
   m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 39865435}
-  - {fileID: 113894963}
-  - {fileID: 337472618}
-  - {fileID: 1559097734}
-  - {fileID: 93333415}
-  - {fileID: 565607959}
   - {fileID: 504026720}
   - {fileID: 1182006004}
   - {fileID: 1681397594}
   - {fileID: 247867553}
   - {fileID: 164248936}
   - {fileID: 1198301350}
-  - {fileID: 1828778636}
-  - {fileID: 666114018}
-  - {fileID: 1501752659}
-  - {fileID: 2135597464}
-  - {fileID: 2059802388}
-  - {fileID: 1367730619}
-  - {fileID: 868394370}
-  - {fileID: 1460289661}
-  - {fileID: 1783112726}
   m_Father: {fileID: 120872747}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1041606100
@@ -32399,7 +31672,7 @@ Transform:
   m_GameObject: {fileID: 1046717147}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000020007603, y: 0.4024542, z: -0.0000000087959195, w: 0.91544014}
-  m_LocalPosition: {x: 142.63, y: 6.112, z: 128.82}
+  m_LocalPosition: {x: 142.63, y: 5.4006886, z: 128.82}
   m_LocalScale: {x: 0.59999996, y: 0.59999996, z: 0.59999996}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -32924,7 +32197,7 @@ Transform:
   m_GameObject: {fileID: 1060987905}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000009086293, y: -0.90948296, z: 0.000000019877454, w: 0.41574126}
-  m_LocalPosition: {x: 99.43, y: 5.33, z: 137.27}
+  m_LocalPosition: {x: 99.43001, y: 4.6097865, z: 137.27}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -33452,7 +32725,6 @@ GameObject:
   - component: {fileID: 1094675753}
   - component: {fileID: 1094675756}
   - component: {fileID: 1094675755}
-  - component: {fileID: 1094675754}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (23)
   m_TagString: Untagged
@@ -33469,34 +32741,12 @@ Transform:
   m_GameObject: {fileID: 1094675752}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000021807207, y: 0.06679333, z: -0.000000001459842, w: -0.99776685}
-  m_LocalPosition: {x: 123.05, y: 5.462, z: 123.11}
-  m_LocalScale: {x: 0.9999999, y: 1, z: 0.9999999}
+  m_LocalPosition: {x: 0.80348206, y: 0.3978331, z: -6.851158}
+  m_LocalScale: {x: 0.5833333, y: 0.5833334, z: 0.5833333}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1094675754
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1094675752}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &1094675755
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -33558,7 +32808,6 @@ GameObject:
   - component: {fileID: 1095251247}
   - component: {fileID: 1095251250}
   - component: {fileID: 1095251249}
-  - component: {fileID: 1095251248}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (20)
   m_TagString: Untagged
@@ -33575,34 +32824,12 @@ Transform:
   m_GameObject: {fileID: 1095251246}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000021844718, y: 0.031918038, z: -6.976172e-10, w: -0.9994905}
-  m_LocalPosition: {x: 100.63745, y: 5.497, z: 139.89493}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -12.270508, y: 0.41825008, z: 2.9400482}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1095251248
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1095251246}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &1095251249
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -33979,7 +33206,7 @@ Transform:
   m_GameObject: {fileID: 1119711445}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9598668, z: -0, w: 0.28045633}
-  m_LocalPosition: {x: 105.48, y: 5.95, z: 131.74}
+  m_LocalPosition: {x: 105.48, y: 5.2297864, z: 131.74}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -34702,7 +33929,7 @@ Transform:
   m_GameObject: {fileID: 1151831374}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000015748286, y: 0.6933966, z: -0.000000015154663, w: 0.72055614}
-  m_LocalPosition: {x: 96.85, y: 6.35, z: 148.6}
+  m_LocalPosition: {x: 96.850006, y: 5.779063, z: 148.6}
   m_LocalScale: {x: 0.80000013, y: 0.8, z: 0.80000013}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -35929,7 +35156,6 @@ GameObject:
   - component: {fileID: 1166706926}
   - component: {fileID: 1166706929}
   - component: {fileID: 1166706928}
-  - component: {fileID: 1166706927}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (19)
   m_TagString: Untagged
@@ -35946,34 +35172,12 @@ Transform:
   m_GameObject: {fileID: 1166706925}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000020088708, y: -0.39391962, z: 0.000000008609429, w: -0.9191449}
-  m_LocalPosition: {x: 105.7, y: 5.497, z: 137.88}
-  m_LocalScale: {x: 1.0000005, y: 1, z: 1.0000005}
+  m_LocalPosition: {x: -9.317356, y: 0.41825008, z: 1.764679}
+  m_LocalScale: {x: 0.58333373, y: 0.5833334, z: 0.58333373}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1166706927
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1166706925}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &1166706928
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -36200,7 +35404,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1170897690}
-  m_Mesh: {fileID: -6581626659789180401, guid: b9e536b6273c73b4b98167d1aec1ac04, type: 2}
+  m_Mesh: {fileID: -5909201564534065699, guid: b9e536b6273c73b4b98167d1aec1ac04, type: 2}
 --- !u!1 &1171102307
 GameObject:
   m_ObjectHideFlags: 0
@@ -37127,7 +36331,7 @@ Transform:
   m_GameObject: {fileID: 1204051810}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000019159872, y: 0.48112318, z: -0.000000010515283, w: 0.8766531}
-  m_LocalPosition: {x: 124.21, y: 4.89, z: 143.64}
+  m_LocalPosition: {x: 124.21001, y: 4.1735272, z: 143.64}
   m_LocalScale: {x: 0.8000001, y: 0.79999995, z: 0.8000001}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -37634,7 +36838,7 @@ Transform:
   m_GameObject: {fileID: 1225368971}
   serializedVersion: 2
   m_LocalRotation: {x: -0.1684331, y: 0.925131, z: -0.054458708, w: 0.3358531}
-  m_LocalPosition: {x: 138.22, y: 5.86, z: 134.42}
+  m_LocalPosition: {x: 138.22, y: 4.1425376, z: 134.42}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -37838,7 +37042,6 @@ GameObject:
   - component: {fileID: 1236236309}
   - component: {fileID: 1236236312}
   - component: {fileID: 1236236311}
-  - component: {fileID: 1236236310}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stairs_A_2 (10)
   m_TagString: Untagged
@@ -37855,34 +37058,12 @@ Transform:
   m_GameObject: {fileID: 1236236308}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: -0.7071068}
-  m_LocalPosition: {x: 95.01, y: 3.37, z: 144.93}
-  m_LocalScale: {x: 1.2000004, y: 1.1999999, z: 1.2000004}
+  m_LocalPosition: {x: -15.553188, y: -0.8225002, z: 5.8771744}
+  m_LocalScale: {x: 0.7000002, y: 0.7, z: 0.7000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1236236310
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1236236308}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 09780cfc46de3ba4da4742039de417b3, type: 3}
 --- !u!23 &1236236311
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -38080,7 +37261,7 @@ Transform:
   m_GameObject: {fileID: 1244138655}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000018724833, y: 0.51573473, z: -0.000000011271745, w: 0.85674834}
-  m_LocalPosition: {x: 106.95, y: 5.89, z: 131.71}
+  m_LocalPosition: {x: 106.95, y: 5.1697865, z: 131.71}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -38306,7 +37487,7 @@ Transform:
   m_GameObject: {fileID: 1245013589}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.99741447, z: -0, w: 0.0718636}
-  m_LocalPosition: {x: 115.13, y: 5.82, z: 128.62}
+  m_LocalPosition: {x: 115.130005, y: 5.0997868, z: 128.62}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -38390,38 +37571,7 @@ Transform:
   m_LocalPosition: {x: 0, y: -0.1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 161046906}
-  - {fileID: 31366541}
-  - {fileID: 2042974360}
-  - {fileID: 139031723}
-  - {fileID: 177228782}
-  - {fileID: 24060307}
-  - {fileID: 12466285}
-  - {fileID: 569665009}
-  - {fileID: 469958349}
-  - {fileID: 1335478561}
-  - {fileID: 2096865793}
-  - {fileID: 940616560}
-  - {fileID: 238792314}
-  - {fileID: 2096751883}
-  - {fileID: 1252114893}
-  - {fileID: 752048585}
-  - {fileID: 1930441753}
-  - {fileID: 808504274}
-  - {fileID: 664281480}
-  - {fileID: 1873151838}
-  - {fileID: 1316069958}
-  - {fileID: 884240757}
-  - {fileID: 643679604}
-  - {fileID: 270936605}
-  - {fileID: 372081230}
-  - {fileID: 157508376}
-  - {fileID: 1829464284}
-  - {fileID: 594849572}
-  - {fileID: 1738480088}
-  - {fileID: 958116584}
-  - {fileID: 2024194805}
+  m_Children: []
   m_Father: {fileID: 1179157513}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1245760589
@@ -38665,7 +37815,6 @@ GameObject:
   - component: {fileID: 1252114893}
   - component: {fileID: 1252114896}
   - component: {fileID: 1252114895}
-  - component: {fileID: 1252114894}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_09 (2)
   m_TagString: Untagged
@@ -38682,34 +37831,12 @@ Transform:
   m_GameObject: {fileID: 1252114892}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 108.34, y: 5.31, z: 146.44}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -7.777359, y: 0.25083327, z: 6.758011}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1252114894
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1252114892}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: adf57571f975a7b46bb3bdeee4815842, type: 3}
 --- !u!23 &1252114895
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -38969,7 +38096,6 @@ GameObject:
   - component: {fileID: 1265445406}
   - component: {fileID: 1265445409}
   - component: {fileID: 1265445408}
-  - component: {fileID: 1265445407}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (12)
   m_TagString: Untagged
@@ -38986,34 +38112,12 @@ Transform:
   m_GameObject: {fileID: 1265445405}
   serializedVersion: 2
   m_LocalRotation: {x: -0.00000000499363, y: 0.9735488, z: -0.000000021277824, w: -0.22847915}
-  m_LocalPosition: {x: 125.128044, y: 5.462, z: 141.34544}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 2.0156708, y: 0.3978331, z: 3.7861862}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1265445407
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1265445405}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &1265445408
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -39401,7 +38505,6 @@ GameObject:
   - component: {fileID: 1302962250}
   - component: {fileID: 1302962252}
   - component: {fileID: 1302962251}
-  - component: {fileID: 1302962253}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Carpet_A_1
   m_TagString: Untagged
@@ -39418,11 +38521,11 @@ Transform:
   m_GameObject: {fileID: 1302962249}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.8959522, z: -0, w: -0.4441505}
-  m_LocalPosition: {x: 133.25, y: 5.6, z: 137.471}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 6.753479, y: 0.47833323, z: 1.5260925}
+  m_LocalScale: {x: 0.58333343, y: 0.5833334, z: 0.58333343}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &1302962251
 MeshRenderer:
@@ -39473,28 +38576,6 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1302962249}
-  m_Mesh: {fileID: 4300000, guid: 0dd7b8fa1d7375c468f6d064779cfd0d, type: 3}
---- !u!64 &1302962253
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1302962249}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: 0dd7b8fa1d7375c468f6d064779cfd0d, type: 3}
 --- !u!1 &1310895104
 GameObject:
@@ -39652,7 +38733,6 @@ GameObject:
   - component: {fileID: 1316069958}
   - component: {fileID: 1316069961}
   - component: {fileID: 1316069960}
-  - component: {fileID: 1316069959}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_25 (10)
   m_TagString: Untagged
@@ -39669,34 +38749,12 @@ Transform:
   m_GameObject: {fileID: 1316069957}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 138.933, y: 5.301, z: 121.576}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 10.068565, y: 0.2455833, z: -7.7459946}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1316069959
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1316069957}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: eec15c7d66355fd4c95a154cd05a69e8, type: 3}
 --- !u!23 &1316069960
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -40135,7 +39193,6 @@ GameObject:
   - component: {fileID: 1335478561}
   - component: {fileID: 1335478564}
   - component: {fileID: 1335478563}
-  - component: {fileID: 1335478562}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_26 (5)
   m_TagString: Untagged
@@ -40152,34 +39209,12 @@ Transform:
   m_GameObject: {fileID: 1335478560}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 121.626, y: 5.39, z: 136.728}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -0.027191162, y: 0.2974999, z: 1.0926743}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1335478562
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1335478560}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: c30e0244c605a7c409a60904e07d6f69, type: 3}
 --- !u!23 &1335478563
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -40355,7 +39390,6 @@ GameObject:
   - component: {fileID: 1352874190}
   - component: {fileID: 1352874193}
   - component: {fileID: 1352874192}
-  - component: {fileID: 1352874191}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (16)
   m_TagString: Untagged
@@ -40372,34 +39406,12 @@ Transform:
   m_GameObject: {fileID: 1352874189}
   serializedVersion: 2
   m_LocalRotation: {x: 4.1360618e-10, y: 0.99982095, z: -0.000000021852044, w: 0.01892433}
-  m_LocalPosition: {x: 144.14476, y: 5.462, z: 128.44037}
-  m_LocalScale: {x: 1.0000002, y: 1, z: 1.0000002}
+  m_LocalPosition: {x: 13.108757, y: 0.3978331, z: -3.7417755}
+  m_LocalScale: {x: 0.5833335, y: 0.5833334, z: 0.5833335}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1352874191
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1352874189}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &1352874192
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -40541,7 +39553,7 @@ Transform:
   m_GameObject: {fileID: 1360706457}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000019159872, y: 0.48112318, z: -0.000000010515283, w: 0.8766531}
-  m_LocalPosition: {x: 123.26, y: 4.48, z: 145.67}
+  m_LocalPosition: {x: 123.26, y: 3.7681563, z: 145.67}
   m_LocalScale: {x: 0.8000001, y: 0.79999995, z: 0.8000001}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -40646,7 +39658,7 @@ Transform:
   m_GameObject: {fileID: 1362890606}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9598668, z: -0, w: 0.28045633}
-  m_LocalPosition: {x: 118.67, y: 5.76, z: 127.53}
+  m_LocalPosition: {x: 118.66999, y: 5.039787, z: 127.53}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -40830,7 +39842,6 @@ GameObject:
   - component: {fileID: 1367730619}
   - component: {fileID: 1367730622}
   - component: {fileID: 1367730621}
-  - component: {fileID: 1367730620}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_01 (30)
   m_TagString: Untagged
@@ -40846,35 +39857,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1367730618}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1367730620
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1367730618}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -4895801515387665307, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &1367730621
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -41116,7 +40105,7 @@ Transform:
   m_GameObject: {fileID: 1377977131}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.44325128, z: -0, w: 0.8963975}
-  m_LocalPosition: {x: 137.14, y: 5.94, z: 120.05}
+  m_LocalPosition: {x: 137.14, y: 4.851926, z: 120.05}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -41917,7 +40906,7 @@ Transform:
   m_GameObject: {fileID: 1407812304}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.4081416, z: 0}
+  m_LocalPosition: {x: 0, y: 1.8082248, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -42858,7 +41847,7 @@ Transform:
   m_GameObject: {fileID: 1427885489}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.1459413, z: 0}
+  m_LocalPosition: {x: -2.3163666e-14, y: 0.5669558, z: -0.000000024782493}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -43255,7 +42244,6 @@ GameObject:
   - component: {fileID: 1460289661}
   - component: {fileID: 1460289664}
   - component: {fileID: 1460289663}
-  - component: {fileID: 1460289662}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_23 (12)
   m_TagString: Untagged
@@ -43271,35 +42259,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1460289660}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1460289662
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1460289660}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 1943910068298264726, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &1460289663
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -43961,7 +42927,7 @@ Transform:
   m_GameObject: {fileID: 1478315710}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9598668, z: -0, w: 0.28045633}
-  m_LocalPosition: {x: 107.18, y: 6.17, z: 129.58}
+  m_LocalPosition: {x: 107.18, y: 5.4497867, z: 129.58}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -44158,7 +43124,7 @@ Transform:
   m_GameObject: {fileID: 1482995962}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9598668, z: -0, w: 0.28045633}
-  m_LocalPosition: {x: 132.98, y: 6.17, z: 119.9}
+  m_LocalPosition: {x: 132.98, y: 5.4497867, z: 119.9}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -44357,7 +43323,7 @@ Transform:
   m_GameObject: {fileID: 1489700758}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000019911651, y: -0.41229537, z: 0.000000009011003, w: 0.9110503}
-  m_LocalPosition: {x: 126.08, y: 4.71, z: 143.98}
+  m_LocalPosition: {x: 126.079994, y: 3.9974434, z: 143.98}
   m_LocalScale: {x: 1.2000002, y: 1.1999999, z: 1.2000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -44719,7 +43685,6 @@ GameObject:
   - component: {fileID: 1501752659}
   - component: {fileID: 1501752662}
   - component: {fileID: 1501752661}
-  - component: {fileID: 1501752660}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_01 (28)
   m_TagString: Untagged
@@ -44735,35 +43700,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1501752658}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1501752660
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1501752658}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 1325725731154795649, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &1501752661
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -45345,7 +44288,7 @@ Transform:
   m_GameObject: {fileID: 1530655549}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.99741447, z: -0, w: 0.0718636}
-  m_LocalPosition: {x: 122.62, y: 6.32, z: 144.54}
+  m_LocalPosition: {x: 122.62001, y: 5.6002555, z: 144.54}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -45851,7 +44794,7 @@ Transform:
   m_GameObject: {fileID: 1554902861}
   serializedVersion: 2
   m_LocalRotation: {x: -0.0000000052292553, y: -0.9709549, z: 0.000000021220924, w: -0.23926266}
-  m_LocalPosition: {x: 144.39, y: 5.69, z: 129.4}
+  m_LocalPosition: {x: 144.39, y: 4.978332, z: 129.4}
   m_LocalScale: {x: 1.2000004, y: 1.1999999, z: 1.2000004}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -45957,7 +44900,6 @@ GameObject:
   - component: {fileID: 1559097734}
   - component: {fileID: 1559097737}
   - component: {fileID: 1559097736}
-  - component: {fileID: 1559097735}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (22)
   m_TagString: Untagged
@@ -45973,35 +44915,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1559097733}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1559097735
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1559097733}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -5802958101913388952, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &1559097736
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -46383,7 +45303,6 @@ GameObject:
   - component: {fileID: 1562359444}
   - component: {fileID: 1562359447}
   - component: {fileID: 1562359446}
-  - component: {fileID: 1562359445}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (13)
   m_TagString: Untagged
@@ -46400,34 +45319,12 @@ Transform:
   m_GameObject: {fileID: 1562359443}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000013798964, y: 0.77548814, z: -0.00000001694911, w: -0.6313622}
-  m_LocalPosition: {x: 121.82, y: 5.462, z: 145.63}
-  m_LocalScale: {x: 1.0000012, y: 1, z: 1.0000012}
+  m_LocalPosition: {x: 0.08597565, y: 0.3978331, z: 6.285515}
+  m_LocalScale: {x: 0.58333415, y: 0.5833334, z: 0.58333415}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1562359445
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1562359443}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &1562359446
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -46772,26 +45669,11 @@ Transform:
   m_Children:
   - {fileID: 1933616896}
   - {fileID: 1151831375}
-  - {fileID: 427677469}
   - {fileID: 425101208}
   - {fileID: 1707758407}
   - {fileID: 1639228428}
   - {fileID: 322964040}
   - {fileID: 1865827876}
-  - {fileID: 1302962250}
-  - {fileID: 1839343681}
-  - {fileID: 37816046}
-  - {fileID: 1265445406}
-  - {fileID: 1562359444}
-  - {fileID: 995789528}
-  - {fileID: 1352874190}
-  - {fileID: 1660846943}
-  - {fileID: 1931649080}
-  - {fileID: 1942161957}
-  - {fileID: 1236236309}
-  - {fileID: 1166706926}
-  - {fileID: 1095251247}
-  - {fileID: 1094675753}
   m_Father: {fileID: 1179157513}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1578111070
@@ -47402,7 +46284,7 @@ Transform:
   m_GameObject: {fileID: 1597673126}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.1459413, z: 0}
+  m_LocalPosition: {x: 0, y: 0.43427324, z: -0.000000018982686}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -47485,7 +46367,7 @@ Transform:
   m_GameObject: {fileID: 1601431122}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.7977566, z: 0}
+  m_LocalPosition: {x: 0, y: 1.0860887, z: -0.000000047474444}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -48016,7 +46898,7 @@ Transform:
   m_GameObject: {fileID: 1617541988}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.1716604, z: 0}
+  m_LocalPosition: {x: -4.1112256e-15, y: 0.57860374, z: -0.000000025291602}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -48434,7 +47316,7 @@ Transform:
   m_GameObject: {fileID: 1639228427}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000192086, y: -0.47705168, z: 0.000000010426381, w: 0.8788753}
-  m_LocalPosition: {x: 104.74, y: 5.41, z: 135}
+  m_LocalPosition: {x: 104.74, y: 4.6897864, z: 135}
   m_LocalScale: {x: 1.0000002, y: 1, z: 1.0000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -48800,7 +47682,7 @@ Transform:
   m_GameObject: {fileID: 1652514440}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9998762, z: -0, w: -0.015737714}
-  m_LocalPosition: {x: 134.7, y: 5.79, z: 119.4}
+  m_LocalPosition: {x: 134.7, y: 5.0697865, z: 119.40001}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -48902,7 +47784,6 @@ GameObject:
   - component: {fileID: 1660846943}
   - component: {fileID: 1660846946}
   - component: {fileID: 1660846945}
-  - component: {fileID: 1660846944}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (17)
   m_TagString: Untagged
@@ -48919,34 +47800,12 @@ Transform:
   m_GameObject: {fileID: 1660846942}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000009187803, y: 0.9073465, z: -0.000000019830996, w: -0.4203837}
-  m_LocalPosition: {x: 139.19, y: 5.462, z: 130.62}
-  m_LocalScale: {x: 1.0000002, y: 1, z: 1.0000002}
+  m_LocalPosition: {x: 10.218483, y: 0.3978331, z: -2.4703293}
+  m_LocalScale: {x: 0.5833335, y: 0.5833334, z: 0.5833335}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1660846944
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1660846942}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &1660846945
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -49201,7 +48060,7 @@ Transform:
   m_GameObject: {fileID: 1671928862}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.9998919, z: -0, w: -0.014708069}
-  m_LocalPosition: {x: 117.55, y: 5.77, z: 147.72}
+  m_LocalPosition: {x: 117.55, y: 5.0585127, z: 147.72}
   m_LocalScale: {x: 1.0000007, y: 1, z: 1.0000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -49672,7 +48531,7 @@ Transform:
   m_GameObject: {fileID: 1685980538}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000064720784, y: 0.9551486, z: -0.00000002087554, w: 0.29612708}
-  m_LocalPosition: {x: 129.35, y: 5.54, z: 140.68}
+  m_LocalPosition: {x: 129.35, y: 4.8197865, z: 140.68}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -49778,7 +48637,7 @@ Transform:
   m_GameObject: {fileID: 1692709652}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000020643647, y: -0.9955292, z: 0.000000021758028, w: 0.09445504}
-  m_LocalPosition: {x: 143.53, y: 7.02, z: 135.06}
+  m_LocalPosition: {x: 143.53, y: 4.443543, z: 135.06}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -49946,7 +48805,7 @@ Transform:
   m_GameObject: {fileID: 1696381600}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5333418, z: 0}
+  m_LocalPosition: {x: -9.721757e-16, y: 1.0945725, z: -0.00000004784536}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50093,7 +48952,7 @@ Transform:
   m_GameObject: {fileID: 1699028472}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 126.14, y: 5.864, z: 142.41}
+  m_LocalPosition: {x: 126.14, y: 5.15176, z: 142.41}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50511,7 +49370,7 @@ Transform:
   m_GameObject: {fileID: 1707758406}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000192086, y: -0.47705168, z: 0.000000010426381, w: 0.8788753}
-  m_LocalPosition: {x: 122.5, y: 5.41, z: 146.76}
+  m_LocalPosition: {x: 122.5, y: 4.6980104, z: 146.76}
   m_LocalScale: {x: 1.0000002, y: 1, z: 1.0000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50698,7 +49557,7 @@ Transform:
   m_GameObject: {fileID: 1718652153}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000019569313, y: 0.4452888, z: -0.000000009732098, w: 0.89538705}
-  m_LocalPosition: {x: 107.9, y: 5.454, z: 127}
+  m_LocalPosition: {x: 107.9, y: 4.7624016, z: 127}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50954,7 +49813,7 @@ Transform:
   m_GameObject: {fileID: 1724810459}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.79703164, z: -0, w: 0.6039376}
-  m_LocalPosition: {x: 102.78, y: 5.483, z: 149.16}
+  m_LocalPosition: {x: 102.78, y: 4.7627864, z: 149.16}
   m_LocalScale: {x: 0.9447003, y: 0.94469994, z: 0.9447003}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -51354,7 +50213,6 @@ GameObject:
   - component: {fileID: 1738480088}
   - component: {fileID: 1738480091}
   - component: {fileID: 1738480090}
-  - component: {fileID: 1738480089}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_23 (13)
   m_TagString: Untagged
@@ -51371,34 +50229,12 @@ Transform:
   m_GameObject: {fileID: 1738480087}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 98.857, y: 5.36, z: 147.038}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -13.309105, y: 0.27999997, z: 7.106842}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1738480089
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1738480087}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e50e8c4640938d74cbc17303e612341d, type: 3}
 --- !u!23 &1738480090
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -51577,68 +50413,7 @@ MonoBehaviour:
   knight: {fileID: 1921475329}
   paths: {fileID: 23800000, guid: 7066a73489b7ea841914e22d8879366e, type: 2}
   walkable:
-  - {fileID: 427677470}
-  - {fileID: 1302962253}
-  - {fileID: 1839343682}
-  - {fileID: 37816047}
-  - {fileID: 1265445407}
-  - {fileID: 1562359445}
-  - {fileID: 995789529}
-  - {fileID: 1352874191}
-  - {fileID: 1660846944}
-  - {fileID: 1931649081}
-  - {fileID: 1942161958}
-  - {fileID: 1236236310}
-  - {fileID: 1166706927}
-  - {fileID: 1095251248}
-  - {fileID: 1094675754}
-  - {fileID: 161046907}
-  - {fileID: 31366542}
-  - {fileID: 2042974361}
-  - {fileID: 139031724}
-  - {fileID: 177228783}
-  - {fileID: 24060308}
-  - {fileID: 12466286}
-  - {fileID: 569665010}
-  - {fileID: 469958350}
-  - {fileID: 1335478562}
-  - {fileID: 2096865794}
-  - {fileID: 940616561}
-  - {fileID: 238792315}
-  - {fileID: 2096751884}
-  - {fileID: 1252114894}
-  - {fileID: 752048586}
-  - {fileID: 1930441754}
-  - {fileID: 808504275}
-  - {fileID: 664281481}
-  - {fileID: 1873151839}
-  - {fileID: 1316069959}
-  - {fileID: 884240758}
-  - {fileID: 643679605}
-  - {fileID: 270936606}
-  - {fileID: 372081231}
-  - {fileID: 157508377}
-  - {fileID: 1829464285}
-  - {fileID: 594849573}
-  - {fileID: 1738480089}
-  - {fileID: 958116585}
-  - {fileID: 2024194806}
-  - {fileID: 39865436}
-  - {fileID: 113894964}
-  - {fileID: 337472619}
-  - {fileID: 1559097735}
-  - {fileID: 93333416}
-  - {fileID: 565607960}
-  - {fileID: 1828778637}
-  - {fileID: 666114019}
-  - {fileID: 1501752660}
-  - {fileID: 2135597465}
-  - {fileID: 2059802389}
-  - {fileID: 1367730620}
-  - {fileID: 868394371}
-  - {fileID: 1460289662}
-  - {fileID: 1783112727}
-  - {fileID: 322062396}
+  - {fileID: 1474410993}
   selectedRing: {fileID: 832519383}
   destinationRing: {fileID: 1170897691}
   routeLine: {fileID: 966576739}
@@ -51872,7 +50647,7 @@ Transform:
   m_GameObject: {fileID: 1751520852}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.11915045, z: -0, w: 0.99287623}
-  m_LocalPosition: {x: 107.802444, y: 5.72, z: 129.58234}
+  m_LocalPosition: {x: 107.802444, y: 4.9997864, z: 129.58234}
   m_LocalScale: {x: 1.0000002, y: 1, z: 1.0000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -53212,7 +51987,7 @@ Transform:
   m_GameObject: {fileID: 1776363521}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.99741447, z: -0, w: 0.0718636}
-  m_LocalPosition: {x: 118.23, y: 6.2, z: 148.33}
+  m_LocalPosition: {x: 118.23, y: 5.4891324, z: 148.33}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -53425,7 +52200,6 @@ GameObject:
   - component: {fileID: 1783112726}
   - component: {fileID: 1783112729}
   - component: {fileID: 1783112728}
-  - component: {fileID: 1783112727}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_27 (11)
   m_TagString: Untagged
@@ -53441,35 +52215,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1783112725}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1783112727
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1783112725}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 72505572580598618, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &1783112728
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -54267,7 +53019,7 @@ Transform:
   m_GameObject: {fileID: 1826870456}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7626473, z: -0, w: -0.64681464}
-  m_LocalPosition: {x: 134.72, y: 5.82, z: 132.3}
+  m_LocalPosition: {x: 134.72, y: 5.0997868, z: 132.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -54417,7 +53169,6 @@ GameObject:
   - component: {fileID: 1828778636}
   - component: {fileID: 1828778639}
   - component: {fileID: 1828778638}
-  - component: {fileID: 1828778637}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_01 (26)
   m_TagString: Untagged
@@ -54433,35 +53184,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1828778635}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1828778637
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1828778635}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -8192719005513584150, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &1828778638
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -54607,7 +53336,6 @@ GameObject:
   - component: {fileID: 1829464284}
   - component: {fileID: 1829464287}
   - component: {fileID: 1829464286}
-  - component: {fileID: 1829464285}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_21 (15)
   m_TagString: Untagged
@@ -54624,34 +53352,12 @@ Transform:
   m_GameObject: {fileID: 1829464283}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 98.98, y: 5.32, z: 140.96}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -13.237354, y: 0.25666666, z: 3.561348}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1829464285
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1829464283}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 9173fc95c6ca03248af11be62cf2cdc3, type: 3}
 --- !u!23 &1829464286
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -55062,7 +53768,6 @@ GameObject:
   - component: {fileID: 1839343681}
   - component: {fileID: 1839343684}
   - component: {fileID: 1839343683}
-  - component: {fileID: 1839343682}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_3 (6)
   m_TagString: Untagged
@@ -55079,34 +53784,12 @@ Transform:
   m_GameObject: {fileID: 1839343680}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000021848129, y: 0.026851606, z: -5.8687016e-10, w: 0.99963945}
-  m_LocalPosition: {x: 111.68, y: 5.454, z: 148.37}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -5.8290253, y: 0.39316654, z: 7.8838425}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1839343682
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1839343680}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 3ff52b63409a62a4ebf2cb8c6f566c56, type: 3}
 --- !u!23 &1839343683
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -55413,7 +54096,7 @@ Transform:
   m_GameObject: {fileID: 1852173314}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000018724833, y: 0.51573473, z: -0.000000011271745, w: 0.85674834}
-  m_LocalPosition: {x: 134.45, y: 6.11, z: 119.87}
+  m_LocalPosition: {x: 134.45, y: 5.3897867, z: 119.87}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -55654,7 +54337,7 @@ Transform:
   m_GameObject: {fileID: 1865827875}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000021671235, y: -0.12966032, z: 0.000000002833826, w: -0.9915585}
-  m_LocalPosition: {x: 120.26, y: 5.44, z: 145.91}
+  m_LocalPosition: {x: 120.26, y: 4.725687, z: 145.91}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -55743,7 +54426,6 @@ GameObject:
   - component: {fileID: 1873151838}
   - component: {fileID: 1873151841}
   - component: {fileID: 1873151840}
-  - component: {fileID: 1873151839}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_23 (11)
   m_TagString: Untagged
@@ -55760,34 +54442,12 @@ Transform:
   m_GameObject: {fileID: 1873151837}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 134.837, y: 5.34, z: 129.028}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 7.6792297, y: 0.26833344, z: -3.3989868}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1873151839
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1873151837}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e50e8c4640938d74cbc17303e612341d, type: 3}
 --- !u!23 &1873151840
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -56438,7 +55098,7 @@ Transform:
   m_GameObject: {fileID: 1897877234}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000021668617, y: 0.13057964, z: -0.0000000028539087, w: 0.99143785}
-  m_LocalPosition: {x: 148.56, y: 5.55, z: 125.27}
+  m_LocalPosition: {x: 148.56, y: 4.829787, z: 125.270004}
   m_LocalScale: {x: 1.2612902, y: 1.26129, z: 1.2612902}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -56799,7 +55459,7 @@ PrefabInstance:
     - target: {fileID: 1785074193881694518, guid: 0fb5934bd00d0b0438ebb0adf115fa90,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.5718394
+      value: 0.11209822
       objectReference: {fileID: 0}
     - target: {fileID: 1785074193881694518, guid: 0fb5934bd00d0b0438ebb0adf115fa90,
         type: 3}
@@ -57530,7 +56190,7 @@ Transform:
   m_GameObject: {fileID: 1914131260}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0000000073734885, y: 0.94137204, z: -0.000000020574431, w: 0.33737037}
-  m_LocalPosition: {x: 135.96, y: 5.45, z: 132.21}
+  m_LocalPosition: {x: 135.96, y: 4.7297864, z: 132.21}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -58246,7 +56906,7 @@ PrefabInstance:
     - target: {fileID: 6645921694772358577, guid: d8ab507de49e2234baa614fec9764fe9,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.57514215
+      value: 0.07202721
       objectReference: {fileID: 0}
     - target: {fileID: 6645921694772358577, guid: d8ab507de49e2234baa614fec9764fe9,
         type: 3}
@@ -58840,7 +57500,6 @@ GameObject:
   - component: {fileID: 1930441753}
   - component: {fileID: 1930441756}
   - component: {fileID: 1930441755}
-  - component: {fileID: 1930441754}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_17 (2)
   m_TagString: Untagged
@@ -58857,34 +57516,12 @@ Transform:
   m_GameObject: {fileID: 1930441752}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 111.54, y: 5.43, z: 139.484}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -5.9106903, y: 0.3208332, z: 2.7003403}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1930441754
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1930441752}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300002, guid: b12e7ac5f3b54f4478ffb92c76c2092e, type: 3}
 --- !u!23 &1930441755
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -59029,7 +57666,6 @@ GameObject:
   - component: {fileID: 1931649080}
   - component: {fileID: 1931649083}
   - component: {fileID: 1931649082}
-  - component: {fileID: 1931649081}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_4 (18)
   m_TagString: Untagged
@@ -59046,34 +57682,12 @@ Transform:
   m_GameObject: {fileID: 1931649079}
   serializedVersion: 2
   m_LocalRotation: {x: -0.000000014152486, y: 0.7620374, z: -0.000000016655068, w: -0.64753306}
-  m_LocalPosition: {x: 146.87, y: 5.486, z: 125.8}
-  m_LocalScale: {x: 1.0000005, y: 1, z: 1.0000005}
+  m_LocalPosition: {x: 14.698479, y: 0.4118333, z: -5.28199}
+  m_LocalScale: {x: 0.5833337, y: 0.5833334, z: 0.5833337}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1931649081
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1931649079}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 25aba47d6996bdf4ba625fbf342f27f2, type: 3}
 --- !u!23 &1931649082
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -59152,7 +57766,7 @@ Transform:
   m_GameObject: {fileID: 1933616895}
   serializedVersion: 2
   m_LocalRotation: {x: 0.00000002183475, y: -0.04383163, z: 9.579684e-10, w: 0.999039}
-  m_LocalPosition: {x: 96.84, y: 4.7799997, z: 149.3}
+  m_LocalPosition: {x: 96.84, y: 4.242002, z: 149.3}
   m_LocalScale: {x: 1.000001, y: 1, z: 1.000001}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -59438,7 +58052,6 @@ GameObject:
   - component: {fileID: 1942161957}
   - component: {fileID: 1942161960}
   - component: {fileID: 1942161959}
-  - component: {fileID: 1942161958}
   m_Layer: 0
   m_Name: ZMOBA_Prop_ Stone_C_3 (8)
   m_TagString: Untagged
@@ -59455,34 +58068,12 @@ Transform:
   m_GameObject: {fileID: 1942161956}
   serializedVersion: 2
   m_LocalRotation: {x: 0.000000015983453, y: 0.6820426, z: -0.000000014906552, w: 0.7313125}
-  m_LocalPosition: {x: 108.290565, y: 5.497, z: 131.57584}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -7.8061905, y: 0.41825008, z: -1.9127502}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1577581888}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &1942161958
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1942161956}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 3ff52b63409a62a4ebf2cb8c6f566c56, type: 3}
 --- !u!23 &1942161959
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -59799,7 +58390,7 @@ Transform:
   m_GameObject: {fileID: 1949416336}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.4081416, z: 0}
+  m_LocalPosition: {x: -0.26344103, y: 1.5491049, z: 0.055994466}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -61267,7 +59858,7 @@ Transform:
   m_GameObject: {fileID: 2012956529}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.6389326, z: -0, w: 0.76926273}
-  m_LocalPosition: {x: 133.02, y: 6.914, z: 144.52}
+  m_LocalPosition: {x: 133.02, y: 4.15083, z: 144.52}
   m_LocalScale: {x: 1.2, y: 1.2, z: 1.2}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -61519,7 +60110,7 @@ Transform:
   m_GameObject: {fileID: 2016709431}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.7977566, z: 0}
+  m_LocalPosition: {x: 1.1419598e-15, y: 1.2857324, z: -0.000000056201156}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -61924,7 +60515,6 @@ GameObject:
   - component: {fileID: 2024194805}
   - component: {fileID: 2024194808}
   - component: {fileID: 2024194807}
-  - component: {fileID: 2024194806}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_27 (12)
   m_TagString: Untagged
@@ -61941,34 +60531,12 @@ Transform:
   m_GameObject: {fileID: 2024194804}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 110.924, y: 5.373, z: 145.441}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -6.2700195, y: 0.28758335, z: 6.175255}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &2024194806
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2024194804}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e322afff83d58574abb3e6ffde437367, type: 3}
 --- !u!23 &2024194807
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -62048,7 +60616,7 @@ Transform:
   m_GameObject: {fileID: 2027448796}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 128.63, y: 5.37, z: 146.61}
+  m_LocalPosition: {x: 128.63, y: 4.6582303, z: 146.61}
   m_LocalScale: {x: 1.186927, y: 1.1869261, z: 1.186927}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -62651,7 +61219,6 @@ GameObject:
   - component: {fileID: 2042974360}
   - component: {fileID: 2042974363}
   - component: {fileID: 2042974362}
-  - component: {fileID: 2042974361}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_24 (12)
   m_TagString: Untagged
@@ -62668,34 +61235,12 @@ Transform:
   m_GameObject: {fileID: 2042974359}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 144.875, y: 5.29, z: 123.087}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 13.534729, y: 0.2391665, z: -6.8645782}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &2042974361
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2042974359}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e5d96151f365da64db38b95c537791e7, type: 3}
 --- !u!23 &2042974362
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -63122,7 +61667,6 @@ GameObject:
   - component: {fileID: 2059802388}
   - component: {fileID: 2059802391}
   - component: {fileID: 2059802390}
-  - component: {fileID: 2059802389}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_24 (11)
   m_TagString: Untagged
@@ -63138,35 +61682,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2059802387}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &2059802389
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2059802387}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -5839341939906364388, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &2059802390
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -63823,7 +62345,7 @@ Transform:
   m_GameObject: {fileID: 2075307095}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 137.62, y: 5.85, z: 119.55}
+  m_LocalPosition: {x: 137.62, y: 5.1297865, z: 119.549995}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -64349,7 +62871,6 @@ GameObject:
   - component: {fileID: 2096751883}
   - component: {fileID: 2096751886}
   - component: {fileID: 2096751885}
-  - component: {fileID: 2096751884}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_08 (2)
   m_TagString: Untagged
@@ -64366,34 +62887,12 @@ Transform:
   m_GameObject: {fileID: 2096751882}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 110.588, y: 5.371, z: 142.466}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -6.4660263, y: 0.28641653, z: 4.439842}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &2096751884
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2096751882}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: 5f83fa2c82d8f8a47802ed98674b1786, type: 3}
 --- !u!23 &2096751885
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -64455,7 +62954,6 @@ GameObject:
   - component: {fileID: 2096865793}
   - component: {fileID: 2096865796}
   - component: {fileID: 2096865795}
-  - component: {fileID: 2096865794}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_27 (7)
   m_TagString: Untagged
@@ -64472,34 +62970,12 @@ Transform:
   m_GameObject: {fileID: 2096865792}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: 116.927, y: 5.39, z: 145.439}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -2.7682724, y: 0.2974999, z: 6.1740875}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1245096133}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &2096865794
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2096865792}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 4300000, guid: e322afff83d58574abb3e6ffde437367, type: 3}
 --- !u!23 &2096865795
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -65487,7 +63963,6 @@ GameObject:
   - component: {fileID: 2135597464}
   - component: {fileID: 2135597467}
   - component: {fileID: 2135597466}
-  - component: {fileID: 2135597465}
   m_Layer: 0
   m_Name: ZMOBA_Prop_Stone_D_24 (10)
   m_TagString: Untagged
@@ -65503,35 +63978,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2135597463}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.5833334, y: 0.5833334, z: 0.5833334}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1038924128}
+  m_Father: {fileID: 435603481}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &2135597465
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2135597463}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 6452671710246200397, guid: 923a482c370942f4ad8fdc681f2980e4, type: 2}
 --- !u!23 &2135597466
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -66057,7 +64510,7 @@ Transform:
   m_GameObject: {fileID: 2146780174}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.5333418, z: 0}
+  m_LocalPosition: {x: -0.26344836, y: 0.67430854, z: 0.056007095}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -67743,6 +66196,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 120872747}
     m_Modifications:
+    - target: {fileID: 611769341753446206, guid: cbc949e23e9d874498c56eccb73afb6e,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6765947501845129557, guid: cbc949e23e9d874498c56eccb73afb6e,
         type: 3}
       propertyPath: m_LocalScale.x
@@ -67834,6 +66292,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1584209868069565709, guid: 4d52b7a0ae18c9142827a408b0e06f5f,
         type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1584209868069565709, guid: 4d52b7a0ae18c9142827a408b0e06f5f,
+        type: 3}
       propertyPath: m_Name
       value: KayKit Showcase
       objectReference: {fileID: 0}
@@ -67898,6 +66361,153 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 3628308086049246983}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &435603480
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 435603481}
+  m_Layer: 0
+  m_Name: Floor artwork
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &435603481
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 435603480}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.018, z: 0}
+  m_LocalScale: {x: 1, y: 0.006, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 427677469}
+  - {fileID: 1302962250}
+  - {fileID: 1839343681}
+  - {fileID: 37816046}
+  - {fileID: 1265445406}
+  - {fileID: 1562359444}
+  - {fileID: 995789528}
+  - {fileID: 1352874190}
+  - {fileID: 1660846943}
+  - {fileID: 1931649080}
+  - {fileID: 1942161957}
+  - {fileID: 1236236309}
+  - {fileID: 1166706926}
+  - {fileID: 1095251247}
+  - {fileID: 1094675753}
+  - {fileID: 161046906}
+  - {fileID: 31366541}
+  - {fileID: 2042974360}
+  - {fileID: 139031723}
+  - {fileID: 177228782}
+  - {fileID: 24060307}
+  - {fileID: 12466285}
+  - {fileID: 569665009}
+  - {fileID: 469958349}
+  - {fileID: 1335478561}
+  - {fileID: 2096865793}
+  - {fileID: 940616560}
+  - {fileID: 238792314}
+  - {fileID: 2096751883}
+  - {fileID: 1252114893}
+  - {fileID: 752048585}
+  - {fileID: 1930441753}
+  - {fileID: 808504274}
+  - {fileID: 664281480}
+  - {fileID: 1873151838}
+  - {fileID: 1316069958}
+  - {fileID: 884240757}
+  - {fileID: 643679604}
+  - {fileID: 270936605}
+  - {fileID: 372081230}
+  - {fileID: 157508376}
+  - {fileID: 1829464284}
+  - {fileID: 594849572}
+  - {fileID: 1738480088}
+  - {fileID: 958116584}
+  - {fileID: 2024194805}
+  - {fileID: 39865435}
+  - {fileID: 113894963}
+  - {fileID: 337472618}
+  - {fileID: 1559097734}
+  - {fileID: 93333415}
+  - {fileID: 565607959}
+  - {fileID: 1828778636}
+  - {fileID: 666114018}
+  - {fileID: 1501752659}
+  - {fileID: 2135597464}
+  - {fileID: 2059802388}
+  - {fileID: 1367730619}
+  - {fileID: 868394370}
+  - {fileID: 1460289661}
+  - {fileID: 1783112726}
+  - {fileID: 322062395}
+  m_Father: {fileID: 120872747}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1474410991
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1474410992}
+  - component: {fileID: 1474410993}
+  m_Layer: 0
+  m_Name: Command surface
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1474410992
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1474410991}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 120872747}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!64 &1474410993
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1474410991}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: a14f724017784df4287a39bbd9c00b91, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

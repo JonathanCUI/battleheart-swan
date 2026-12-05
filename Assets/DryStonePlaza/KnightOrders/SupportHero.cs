@@ -22,9 +22,52 @@ namespace Battleheart
         float soleOffset, cooldown, castTime = -1f, nextPath;
         bool released, walkingToGround, autoHealing;
         float nextAssist;
+        const int NormalArrowDamage=1, NormalHeal=1;
+        Transform powerArrow;
+        SkeletonTarget powerTarget;
         internal KnightOrders Orders => orders;
         internal bool Alive => life && life.Alive;
         internal bool Healer => healer;
+        internal bool CanUseAimedShot => !healer && Alive && !powerTarget && assignment && assignment.isActiveAndEnabled &&
+            assignment.Alive && InRange(assignment.transform);
+
+        internal bool TryAimedShot()
+        {
+            if (!CanUseAimedShot || !assignment.TryGetComponent<SkeletonTarget>(out var enemy) || !enemy.Alive) return false;
+            powerTarget=enemy;
+            powerArrow.localPosition=Local(muzzle);
+            var direction=Chest(assignment)-powerArrow.localPosition;
+            if (direction.sqrMagnitude>.000001f) powerArrow.localRotation=Quaternion.LookRotation(direction);
+            powerArrow.gameObject.SetActive(true);
+            return true;
+        }
+        void FlyAimedShot(float dt)
+        {
+            if (!powerArrow || !powerArrow.gameObject.activeSelf) return;
+            if (powerTarget && powerTarget.Alive)
+            {
+                var start=powerArrow.localPosition;
+                var end=Local(powerTarget.transform)+Vector3.up*1.02f;
+                var next=Vector3.MoveTowards(start,end,30f*dt);
+                if (orders.SegmentClear(orders.Board.TransformPoint(start),orders.Board.TransformPoint(next),transform,powerTarget.transform))
+                {
+                    var step=next-start;
+                    if (step.sqrMagnitude>1e-8f) powerArrow.localRotation=Quaternion.LookRotation(step);
+                    powerArrow.localPosition=next;
+                    if (next!=end) return;
+                    powerTarget.Hit(false,3*NormalArrowDamage);
+                    orders.Impact(transform,powerTarget.transform,powerArrow.position);
+                    powerTarget.Provoke(this);
+                }
+            }
+            powerArrow.gameObject.SetActive(false);
+            powerTarget=null;
+        }
+        internal void HealParty()
+        {
+            foreach (var member in orders.Party)
+                if (member && member.isActiveAndEnabled && member.Alive) member.Heal(3*NormalHeal);
+        }
         internal void DelayAutoAssist(float until) => nextAssist = Mathf.Max(nextAssist,until);
         Vector3 Local(Transform t) => orders.Board.InverseTransformPoint(t.position);
         void Awake()
@@ -38,6 +81,13 @@ namespace Battleheart
         {
             var p = Local(transform);
             if (orders.Surface(p,out var floor)) soleOffset = p.y-floor.y;
+            if (!healer)
+            {
+                powerArrow=Instantiate(projectile,projectile.parent,false);
+                powerArrow.name="Aimed Shot";
+                powerArrow.localScale=Vector3.Scale(projectile.localScale,new Vector3(2.6f,2.6f,1.8f));
+                powerArrow.GetComponent<ProjectileFlightArt>().CreateIndependentTrail();
+            }
         }
         internal bool InRange(Transform target)
         {
@@ -88,9 +138,10 @@ namespace Battleheart
         }
         void Update()
         {
-            if (!orders || orders.Planning) return;
+            if (!orders) return;
             float dt=Time.deltaTime;
             Fly(dt);
+            FlyAimedShot(dt);
             if (!Alive) return;
             if (!orders.isActiveAndEnabled || orders.EntryLocked) return;
             cooldown=Mathf.Max(0f,cooldown-dt);
@@ -162,7 +213,7 @@ namespace Battleheart
         }
         void LateUpdate()
         {
-            if (!healer || castTime<0f || !orders || orders.Planning || orders.EntryLocked || !Alive) return;
+            if (!healer || castTime<0f || !orders || orders.EntryLocked || !Alive) return;
             var pose=animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0);
             if (pose.fullPathHash!=ActionState || pose.normalizedTime<releasePhase) return;
             if (casting && casting.isActiveAndEnabled && casting.Alive && InRange(casting.transform)) Launch(casting);
@@ -205,7 +256,7 @@ namespace Battleheart
                 projectile.localPosition=closest;
                 if (healer)
                 {
-                    inFlight.HealOne();
+                    inFlight.Heal(NormalHeal);
                     if (recovery) recovery.Play(inFlight);
                 }
                 else
@@ -216,7 +267,7 @@ namespace Battleheart
                         orders.Deflection(transform,enemy.transform,point);
                     else
                     {
-                        enemy.Hit(false);
+                        enemy.Hit(false,NormalArrowDamage);
                         orders.Impact(transform,enemy.transform,point);
                     }
                     enemy.Provoke(this);
@@ -249,6 +300,11 @@ namespace Battleheart
                 animator.CrossFadeInFixedTime("Base Layer.Death",.06f);
             }
         }
-        void OnDisable() { if (projectile) EndFlight(); }
+        void OnDisable()
+        {
+            if (projectile) EndFlight();
+            if (powerArrow) powerArrow.gameObject.SetActive(false);
+            powerTarget=null;
+        }
     }
 }
