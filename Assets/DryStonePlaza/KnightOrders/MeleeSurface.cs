@@ -26,6 +26,31 @@ namespace Battleheart
         internal Material HitTint => white;
         internal SkinnedMeshRenderer Skin => skin;
 
+        internal bool TryGetShieldContact(out Vector3 contact)
+        {
+            contact = default;
+            if (!shield || !weapon || shieldRim == null || shieldRim.Length == 0 ||
+                bladeRim == null || bladeRim.Length == 0) return false;
+            Vector3 center = Vector3.zero;
+            foreach (var vertex in shieldRim) center += vertex;
+            center = shield.TransformPoint(center / shieldRim.Length);
+            // The blade crosses the shield face. Locate the nearest point along its posed edge.
+            float best = float.PositiveInfinity;
+            Vector3 from = weapon.TransformPoint(bladeRim[bladeRim.Length - 1]);
+            foreach (var vertex in bladeRim)
+            {
+                Vector3 to = weapon.TransformPoint(vertex);
+                Vector3 edge = to - from;
+                float t = Mathf.Clamp01(Vector3.Dot(center - from, edge) / Mathf.Max(edge.sqrMagnitude, 1e-12f));
+                Vector3 point = from + t * edge;
+                float distance = (point - center).sqrMagnitude;
+                if (distance < best) { best = distance; contact = point; }
+                from = to;
+            }
+            contact = Vector3.Lerp(center, contact, .5f);
+            return true;
+        }
+
         void Awake()
         {
             animator = GetComponent<Animator>();

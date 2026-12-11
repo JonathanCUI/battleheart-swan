@@ -1,0 +1,465 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.UI;
+
+namespace Battleheart
+{
+    internal enum PlayerSpell { Ward, Flame, Rally }
+
+    public sealed partial class KnightOrders
+    {
+        internal bool SpellGround(Ray ray, float maxDistance, out Vector3 local)
+        {
+            local = default;
+            bool found = false;
+            foreach (var surface in surfaces)
+            {
+                if (!surface.enabled || !surface.gameObject.activeInHierarchy ||
+                    !surface.Raycast(ray, out var hit, maxDistance) || Vector3.Dot(hit.normal, board.up) < .42f) continue;
+                local = board.InverseTransformPoint(hit.point);
+                maxDistance = hit.distance;
+                found = true;
+            }
+            return found;
+        }
+
+        internal void FindSpellTargets(PlayerSpell spell, Vector3 center, List<UnitHealth> result)
+        {
+            result.Clear();
+            float radiusSquared = PlayerSpellBook.Radius * PlayerSpellBook.Radius;
+            if (spell == PlayerSpell.Flame)
+            {
+                foreach (var enemy in enemies)
+                    if (enemy && enemy.Alive && FlatSquare(LocalPosition(enemy.transform) - center) <= radiusSquared)
+                        result.Add(enemy.GetComponent<UnitHealth>());
+                return;
+            }
+            foreach (var hero in Party)
+            {
+                if (!hero || !hero.isActiveAndEnabled || !hero.Alive || FlatSquare(LocalPosition(hero.transform) - center) > radiusSquared) continue;
+                result.Add(hero);
+            }
+        }
+
+        internal float SpellFootRadius(UnitHealth unit) => radii[unit.transform] + .23f;
+    }
+
+    // World-space menus use metres at the hand. Ground markers use the board's local game units.
+    internal sealed class PlayerSpellBook : MonoBehaviour
+    {
+        internal const float Radius = 4f;
+        const float Cooldown = 10f, HandButtonSize = .046f;
+        const float DesktopHoverHeight = Radius * 2f;
+        static readonly Color[] Inks = { new Color(.30f,.78f,1f), new Color(1f,.51f,.16f), new Color(1f,.77f,.30f) };
+        readonly Sprite[] art = new Sprite[4];
+        readonly Image[] buttons = new Image[3];
+        readonly Text[] timers = new Text[3];
+        readonly double[] ready = new double[3];
+        readonly List<UnitHealth> targets = new List<UnitHealth>();
+        readonly List<Image> footprints = new List<Image>();
+        readonly string[] seconds = {"","1","2","3","4","5","6","7","8","9","10"};
+        KnightOrders orders;
+        Camera eye;
+        Transform menu;
+        Image area, pulse, carried;
+        MeshRenderer tether;
+        Mesh tetherMesh;
+        readonly Vector3[] ribbon = new Vector3[4];
+        readonly Color32[] ribbonColors = new Color32[4];
+        Material areaMaterial, tetherMaterial, footprintMaterial;
+        SpellEffect fire;
+        readonly List<UnitHealth> fireTargets = new List<UnitHealth>();
+        double fireLandsAt;
+        int held = -1;
+        Vector3 pressPoint;
+        bool moved, mouseDrag, waitForRelease;
+        double openSince = -1, pulseStarted;
+        Color pulseColor;
+
+        internal static Sprite Art(int slot)
+        {
+            var texture = Resources.Load<Texture2D>("PlayerSpellIcons");
+            return Sprite.Create(texture, new Rect(slot * 128, 0, 128, 128), Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+        }
+
+        static Image Picture(Transform parent, string label, Sprite sprite)
+        {
+            var go = new GameObject(label, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var image = go.GetComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            image.rectTransform.sizeDelta = Vector2.one;
+            return image;
+        }
+
+        static Transform CanvasAt(Transform parent, string label)
+        {
+            var go = new GameObject(label, typeof(RectTransform), typeof(Canvas));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            return go.transform;
+        }
+
+        internal void Initialize(KnightOrders battlefield, Camera camera)
+        {
+            orders = battlefield;
+            eye = camera;
+            menu = CanvasAt(eye.transform, "Palm spells");
+            for (int i = 0; i < art.Length; i++) art[i] = Art(i);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                var button = buttons[i] = Picture(menu, ((PlayerSpell)i).ToString(), art[i]);
+                button.transform.localPosition = new Vector3((i-1)*1.35f, i==1 ? .77f : 0, 0);
+                var label = new GameObject("Cooldown", typeof(RectTransform), typeof(Text));
+                label.transform.SetParent(button.transform, false);
+                var text = timers[i] = label.GetComponent<Text>();
+                text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                text.fontSize = 54;
+                text.fontStyle = FontStyle.Bold;
+                text.alignment = TextAnchor.MiddleCenter;
+                text.rectTransform.sizeDelta = Vector2.one * 100;
+                text.transform.localScale = Vector3.one * .01f;
+                text.raycastTarget = false;
+            }
+            menu.gameObject.SetActive(false);
+            carried = Picture(CanvasAt(eye.transform,"Held player spell"),"Spell",art[0]);
+            carried.enabled = false;
+            var ground = CanvasAt(orders.Board, "Player spell ground");
+            ground.localRotation = Quaternion.Euler(90, 0, 0);
+            var guideShader = Resources.Load<Shader>("PlayerSpellGuide");
+            areaMaterial = new Material(guideShader) { renderQueue = 2995 };
+            tetherMaterial = new Material(guideShader) { renderQueue = 2997 };
+            footprintMaterial = new Material(guideShader) { renderQueue = 2996 };
+            tetherMaterial.SetFloat("_Part", 1);
+            footprintMaterial.SetFloat("_Part", 2);
+            area = Picture(ground, "Aim radius", null);
+            area.material = areaMaterial;
+            area.rectTransform.sizeDelta = Vector2.one * (Radius * 2 / .9f);
+            pulse = Picture(ground, "Cast confirmation", art[3]);
+            pulse.rectTransform.sizeDelta = Vector2.one * 1.1f;
+            area.enabled = pulse.enabled = false;
+
+            var cord = new GameObject("Spell tether", typeof(MeshFilter), typeof(MeshRenderer));
+            cord.transform.SetParent(ground, false);
+            tether = cord.GetComponent<MeshRenderer>();
+            tether.sharedMaterial = tetherMaterial;
+            tetherMesh = new Mesh { name = "Spell tether ribbon" };
+            tetherMesh.MarkDynamic();
+            tetherMesh.vertices = ribbon;
+            tetherMesh.uv = new[] { Vector2.zero, Vector2.up, Vector2.right, Vector2.one };
+            tetherMesh.triangles = new[] { 0, 1, 2, 2, 1, 3 };
+            cord.GetComponent<MeshFilter>().sharedMesh = tetherMesh;
+            tether.shadowCastingMode = ShadowCastingMode.Off;
+            tether.receiveShadows = false;
+            tether.enabled = false;
+        }
+
+        void PositionMenu(PointerFrame frame)
+        {
+            float size;
+            Vector3 center;
+            if (frame.mouse)
+            {
+                float depth = eye.nearClipPlane + .08f;
+                center = eye.ViewportToWorldPoint(new Vector3(.22f,.19f,depth));
+                size = Vector3.Distance(center, eye.ViewportToWorldPoint(new Vector3(.22f,.275f,depth)));
+            }
+            else
+            {
+                center = frame.spellPalm + Vector3.up * .076f;
+                size = HandButtonSize;
+                if (menu.gameObject.activeSelf)
+                    center = Vector3.Lerp(menu.position, center, 1f-Mathf.Exp(-24f*Time.unscaledDeltaTime));
+            }
+            menu.SetPositionAndRotation(center, eye.transform.rotation);
+            menu.localScale = Vector3.one * size;
+            menu.gameObject.SetActive(true);
+        }
+
+        int Pick(PointerFrame frame)
+        {
+            Vector3 p;
+            if (frame.mouse)
+            {
+                var plane = new Plane(menu.forward,menu.position);
+                if (!plane.Raycast(frame.ray,out var t)) return -1;
+                p = frame.ray.GetPoint(t);
+            }
+            else
+            {
+                if (!frame.rightPinchTracked) return -1;
+                p = frame.rightHand;
+            }
+            var local = menu.InverseTransformPoint(p);
+            if (Mathf.Abs(local.z) > .75f) return -1;
+            float best = .60f*.60f;
+            int slot = -1;
+            for (int i=0; i<buttons.Length; i++)
+            {
+                float dist = ((Vector2)(local-buttons[i].transform.localPosition)).sqrMagnitude;
+                if (dist<best) { best=dist; slot=i; }
+            }
+            return slot;
+        }
+
+        void PaintMenu(int hover)
+        {
+            for (int i=0; i<buttons.Length; i++)
+            {
+                int left = Mathf.Clamp(Mathf.CeilToInt((float)(ready[i]-Time.timeAsDouble)),0,10);
+                buttons[i].enabled = timers[i].enabled = held != i;
+                Color tint = left>0 ? new Color(.36f,.36f,.36f,.9f) : Color.white;
+                if (held >= 0) tint.a = .45f;
+                buttons[i].color = tint;
+                timers[i].color = new Color(1, 1, 1, tint.a);
+                buttons[i].transform.localScale = Vector3.one * (i==hover && left==0 ? 1.13f : 1f);
+                timers[i].text = seconds[left];
+            }
+        }
+
+        internal bool Step(PointerFrame frame, bool available)
+        {
+            if (waitForRelease)
+            {
+                waitForRelease = frame.down || frame.awaitingHand;
+                return true;
+            }
+            if (!available || !orders.isActiveAndEnabled || orders.EntryLocked || frame.cancelSpell)
+            {
+                bool consumed = held >= 0;
+                Cancel();
+                waitForRelease = consumed && frame.down;
+                return consumed;
+            }
+            if (held >= 0) return Drag(frame);
+            if (!frame.palmMenu)
+            {
+                HideMenu();
+                return false;
+            }
+            if (openSince < 0) openSince = Time.unscaledTimeAsDouble;
+            if (!frame.mouse && Time.unscaledTimeAsDouble-openSince < .12) return false;
+            PositionMenu(frame);
+            int hover = Pick(frame);
+            PaintMenu(hover);
+            if (hover < 0) return false;
+            int hand = frame.mouse ? 2 : 1;
+            if (frame.valid && frame.owner==hand && (frame.pinchEdges & (1<<hand))!=0)
+            {
+                if (ready[hover] > Time.timeAsDouble) { HideMenu(); waitForRelease=true; return true; }
+                held = hover;
+                mouseDrag = frame.mouse;
+                pressPoint = mouseDrag ? eye.WorldToScreenPoint(frame.ray.GetPoint(1f)) : frame.rightHand;
+                carried.sprite = art[hover];
+                Color32 lineColor = Color.Lerp(Inks[hover], Color.white, .48f);
+                for (int i = 0; i < ribbonColors.Length; i++) ribbonColors[i] = lineColor;
+                tetherMesh.colors32 = ribbonColors;
+                carried.transform.parent.localScale = menu.localScale * .70f;
+                FollowPointer(frame);
+                carried.enabled = true;
+                moved = false;
+                PaintMenu(-1);
+            }
+            return true;
+        }
+
+        void FollowPointer(PointerFrame frame)
+        {
+            var point = frame.rightHand + orders.Board.up * (.20f * carried.transform.parent.lossyScale.x);
+            if (mouseDrag)
+            {
+                var screen = eye.WorldToScreenPoint(frame.ray.GetPoint(1f));
+                screen.z = eye.nearClipPlane + .08f;
+                point = eye.ScreenToWorldPoint(screen);
+            }
+            carried.rectTransform.sizeDelta = Vector2.one;
+            carried.transform.position = point;
+        }
+
+        float WorldPerPixel(Vector3 point)
+        {
+            float halfHeight = eye.orthographic ? eye.orthographicSize :
+                Mathf.Max(eye.nearClipPlane, eye.WorldToViewportPoint(point).z) * Mathf.Tan(eye.fieldOfView * .5f * Mathf.Deg2Rad);
+            return 2f * halfHeight / Mathf.Max(1, eye.pixelHeight);
+        }
+
+        void ShowAim(Vector3 local)
+        {
+            var board = orders.Board;
+            Color ink = Inks[held];
+            var center = board.TransformPoint(local + Vector3.up * .055f);
+            area.transform.position = center;
+            area.color = ink;
+            Vector3 up = board.up;
+            if (mouseDrag)
+            {
+                // The mouse supplies the ground position in lieu of a tracked hand.
+                float height = board.TransformVector(Vector3.up * DesktopHoverHeight).magnitude;
+                Ray upperRay = eye.ViewportPointToRay(new Vector3(.5f, .95f, 0));
+                Plane margin = new Plane(Vector3.Cross(upperRay.direction, eye.transform.right), upperRay.origin);
+                float rise = Vector3.Dot(margin.normal, up);
+                if (rise > .001f)
+                    height = Mathf.Clamp(-margin.GetDistanceToPoint(center) / rise, 0f, height);
+                var hover = center + up * height;
+                carried.transform.position = hover;
+                float diameter = WorldPerPixel(hover) * eye.pixelHeight * .08f;
+                carried.rectTransform.sizeDelta = Vector2.one * (diameter / carried.transform.parent.lossyScale.x);
+            }
+            var badge = carried.transform.position;
+            // Shorten along the board normal to the visible edge of the round badge.
+            // In perspective, a fraction of screen length is not the same fraction in world space.
+            var badgeScreen = eye.WorldToScreenPoint(badge);
+            var centerScreen = eye.WorldToScreenPoint(center);
+            float radiusPixels = carried.rectTransform.rect.width * carried.transform.lossyScale.x * .47f / WorldPerPixel(badge);
+            float span = Vector2.Distance(badgeScreen, centerScreen);
+            float clip = Mathf.Clamp01(radiusPixels / Mathf.Max(1f, span));
+            if (!eye.orthographic)
+                clip = clip * badgeScreen.z / Mathf.Max(.0001f, Mathf.Lerp(centerScreen.z, badgeScreen.z, clip));
+            var start = Vector3.Lerp(badge, center, clip);
+            Vector3 view = eye.orthographic ? eye.transform.forward : (badge - eye.transform.position).normalized;
+            var across = Vector3.Cross(up, view).normalized;
+            Vector3 top = across * (1.9f * WorldPerPixel(start));
+            Vector3 bottom = across * (1.9f * WorldPerPixel(center));
+            Transform space = tether.transform;
+            ribbon[0] = space.InverseTransformPoint(start - top);
+            ribbon[1] = space.InverseTransformPoint(start + top);
+            ribbon[2] = space.InverseTransformPoint(center - bottom);
+            ribbon[3] = space.InverseTransformPoint(center + bottom);
+            tetherMesh.vertices = ribbon;
+            tetherMesh.RecalculateBounds();
+            Color light = Color.Lerp(ink, Color.white, .40f);
+
+            orders.FindSpellTargets((PlayerSpell)held, local, targets);
+            for (int i = 0; i < targets.Count; i++)
+            {
+                if (i == footprints.Count)
+                {
+                    var mark = Picture(area.transform.parent, "Affected unit", null);
+                    mark.material = footprintMaterial;
+                    footprints.Add(mark);
+                }
+                var foot = footprints[i];
+                var where = board.InverseTransformPoint(targets[i].transform.position);
+                where.y = local.y + .085f;
+                foot.transform.position = board.TransformPoint(where);
+                foot.rectTransform.sizeDelta = Vector2.one * (orders.SpellFootRadius(targets[i]) * 2 / .9f);
+                foot.color = light;
+                foot.enabled = true;
+            }
+            HideFootprintsFrom(targets.Count);
+        }
+
+        void HideFootprintsFrom(int index)
+        {
+            for (int i = index; i < footprints.Count; i++) footprints[i].enabled = false;
+        }
+
+        bool Drag(PointerFrame frame)
+        {
+            if (!frame.valid || frame.awaitingHand || frame.owner != (mouseDrag?2:1) ||
+                frame.mouse != mouseDrag || (!mouseDrag && !frame.rightPinchTracked))
+            {
+                Cancel();
+                waitForRelease=frame.down || frame.awaitingHand;
+                return true;
+            }
+            // Drop straight from the pinch onto the board, regardless of head pose.
+            Ray aim = mouseDrag ? frame.ray : new Ray(frame.rightHand, -orders.Board.up);
+            if (mouseDrag)
+            {
+                Vector2 delta = eye.WorldToScreenPoint(aim.GetPoint(1f))-pressPoint;
+                moved |= delta.sqrMagnitude > 64f;
+            }
+            else moved |= (frame.rightHand-pressPoint).sqrMagnitude > .025f*.025f;
+            Vector3 local = default;
+            bool valid = moved && orders.SpellGround(aim,eye.farClipPlane,out local);
+            if (frame.palmMenu)
+            {
+                PositionMenu(frame);
+                PaintMenu(-1);
+            }
+            else HideMenu();
+            if (!mouseDrag || !valid) FollowPointer(frame);
+            area.enabled = tether.enabled = valid;
+            if (valid) ShowAim(local);
+            else HideFootprintsFrom(0);
+            if (!frame.down)
+            {
+                if (valid) Cast();
+                Cancel();
+            }
+            return true;
+        }
+
+        void Cast()
+        {
+            ready[held]=Time.timeAsDouble+Cooldown;
+            pulse.transform.position=area.transform.position;
+            pulseStarted=Time.unscaledTimeAsDouble;
+            pulseColor=Inks[held];
+            pulse.transform.localScale=Vector3.one*.55f;
+            pulse.color=pulseColor;
+            pulse.enabled=true;
+            if ((PlayerSpell)held==PlayerSpell.Flame)
+            {
+                if (!fire) fire=SpellEffect.Create(orders.Board, "HCFX_Meteor_03_Area", "Player meteor rain", Radius / 8f);
+                fire.PlayMeteorRain(area.transform.position);
+                fireTargets.Clear();
+                fireTargets.AddRange(targets);
+                // The first stone falls 20 prefab units at 50 units/s, independent of tabletop scale.
+                fireLandsAt = Time.timeAsDouble + .40;
+            }
+            else
+            {
+                foreach (var unit in targets)
+                    if ((PlayerSpell)held == PlayerSpell.Ward) unit.RaiseShield();
+                    else unit.Inspire();
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (fireTargets.Count > 0 && Time.timeAsDouble >= fireLandsAt)
+            {
+                foreach (var unit in fireTargets)
+                    if (unit && unit.isActiveAndEnabled && unit.Alive) unit.GetComponent<SkeletonTarget>().Hit(false, 2);
+                fireTargets.Clear();
+            }
+            if (!pulse || !pulse.enabled) return;
+            float t=(float)(Time.unscaledTimeAsDouble-pulseStarted)/.20f;
+            if (t>=1f) {pulse.enabled=false;return;}
+            pulse.transform.localScale=Vector3.one*Mathf.Lerp(.55f,1f,Mathf.SmoothStep(0,1,t));
+            var c=pulseColor;c.a=1f-t;pulse.color=c;
+        }
+        void HideMenu()
+        {
+            openSince=-1;
+            menu.gameObject.SetActive(false);
+        }
+        internal void Cancel()
+        {
+            held=-1;
+            waitForRelease=false;
+            if (area) area.enabled=false;
+            if (tether) tether.enabled=false;
+            if (carried) carried.enabled=false;
+            HideFootprintsFrom(0);
+            targets.Clear();
+            if (menu) HideMenu();
+        }
+        void OnDestroy()
+        {
+            if (menu) Destroy(menu.gameObject);
+            if (carried) Destroy(carried.transform.parent.gameObject);
+            if (area) Destroy(area.transform.parent.gameObject);
+            if (fire) Destroy(fire.gameObject);
+            if (areaMaterial) Destroy(areaMaterial);
+            if (tetherMaterial) Destroy(tetherMaterial);
+            if (tetherMesh) Destroy(tetherMesh);
+            if (footprintMaterial) Destroy(footprintMaterial);
+            foreach (var sprite in art) if (sprite) Destroy(sprite);
+        }
+    }
+}

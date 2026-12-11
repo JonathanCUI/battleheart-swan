@@ -2,6 +2,12 @@
 
 使用 Unity **6000.3.29f1** 打开此工程。入口场景是 `Assets/DryStonePlaza/DryStonePlaza.unity`。工程使用 URP、PICO XR 和 Android ARM64，应用标识为 `com.picovibe.battleheart.swan6`。
 
+## 当前丛林战场
+
+在 Unity 的 Project 窗口打开 `Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity`，点击 Play 即可进入近期迭代的四人战斗。队伍由剑盾骑士、女弩手、老法师和骑鹿治疗者组成。玩家可通过掌上菜单拖放范围减伤、攻击强化和火雨。场景包含六波敌人，以及林缘营地、符文石碑和断墙。
+
+构建这个场景请使用 **Battleheart → Build Flat Jungle PICO APK**。输出为 `Builds/Battleheart-FlatJungle-PICO.apk`。
+
 ## 首次打开
 
 1. 在 Unity Hub 安装 **6000.3.29f1**，勾选 Android Build Support 及其 SDK、NDK 和 OpenJDK 模块。
@@ -20,7 +26,7 @@
 
 | 英雄 | 技能 | 效果 |
 | --- | --- | --- |
-| 战士 | 盾墙 | 三面小盾绕身 5 秒，期间受到的每次伤害降低 50%。 |
+| 战士 | 群体嘲讽 | 战士周围 12 米内的所有存活敌人转而追击他，持续 5 秒。冷却 10 秒，范围内没有敌人时保留技能。 |
 | 弓箭手 | 瞄准射击 | 向当前攻击目标射出强化箭，命中造成三倍普攻伤害。有射程内的有效目标时可用。 |
 | 牧师 | 群体治疗 | 包括牧师自己在内，每名存活的队员立即恢复三倍普通治疗量，最高回满。 |
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.XR;
 
 namespace Battleheart
@@ -19,6 +20,10 @@ namespace Battleheart
             [NonSerialized] public Renderer heroFrame;
             [NonSerialized] public Vector3 frameScale;
             [NonSerialized] public HeroSkillIcon skill;
+            [NonSerialized] public VenomStatus venom;
+            [NonSerialized] public SkeletonTarget enemy;
+            [NonSerialized] public Image[] statusIcons;
+            [NonSerialized] public int statusMask;
         }
 
         [SerializeField] Bar[] bars;
@@ -31,19 +36,74 @@ namespace Battleheart
         internal static readonly Color FocusColor = new Color(1f,.83f,.34f);
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         UnitHealth focused;
+        readonly Sprite[] statusSprites = new Sprite[5];
         readonly HeroSkillIcon[] touched=new HeroSkillIcon[2];
 
         void Start()
         {
             frameColor=new MaterialPropertyBlock();
+            var atlas = Resources.Load<Texture2D>("BattleStatusRunes");
+            for (int i = 0; i < 4; i++)
+                statusSprites[i] = Sprite.Create(atlas, new Rect(i % 2 * 256, (1 - i / 2) * 256, 256, 256),
+                    Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
+            statusSprites[4] = PlayerSpellBook.Art((int)PlayerSpell.Rally);
             foreach (var bar in bars)
             {
+                bar.venom = bar.health.GetComponent<VenomStatus>();
+                bar.enemy = bar.health.GetComponent<SkeletonTarget>();
                 if (Array.IndexOf(knightOrders.Party,bar.health)<0) continue;
                 bar.heroFrame=bar.panel.Find("Bar frame").GetComponent<Renderer>();
                 bar.frameScale=bar.heroFrame.transform.localScale;
                 heroes.Add(bar.health,bar);
                 bar.skill=HeroSkillIcon.Create(bar.panel,bar.health);
             }
+        }
+
+        void RefreshStatus(Bar bar)
+        {
+            int mask = 0;
+            if (bar.health.isActiveAndEnabled && bar.health.Alive && knightOrders.isActiveAndEnabled && !knightOrders.EntryLocked)
+            {
+                if (bar.venom && bar.venom.Poisoned) mask |= 1;
+                if (bar.health.MovementMultiplier < 1f) mask |= 2;
+                if (bar.enemy && bar.enemy.ShowHeavyChop) mask |= 4;
+                if (bar.enemy && bar.enemy.ShowFlailCombo) mask |= 8;
+                if (bar.health.Inspired) mask |= 16;
+            }
+            if (mask == bar.statusMask) return;
+            bar.statusMask = mask;
+            if (bar.statusIcons == null)
+            {
+                var root = new GameObject("Battle status", typeof(RectTransform), typeof(Canvas));
+                root.transform.SetParent(bar.panel, false);
+                root.transform.localPosition = new Vector3(.91f, .02f, -.025f);
+                root.transform.localScale = Vector3.one * .01f;
+                root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+                bar.statusIcons = new Image[statusSprites.Length];
+                for (int i = 0; i < bar.statusIcons.Length; i++)
+                {
+                    var icon = new GameObject("Status", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                    icon.rectTransform.SetParent(root.transform, false);
+                    icon.rectTransform.sizeDelta = Vector2.one * 66f;
+                    icon.rectTransform.anchoredPosition = new Vector2(i * 68f, 0f);
+                    icon.raycastTarget = false;
+                    bar.statusIcons[i] = icon;
+                }
+            }
+            int slot = 0;
+            for (int i = 0; i < statusSprites.Length; i++)
+            {
+                if ((mask & (1 << i)) == 0) continue;
+                var image = bar.statusIcons[slot++];
+                image.sprite = statusSprites[i];
+                image.enabled = true;
+            }
+            for (; slot < bar.statusIcons.Length; slot++) bar.statusIcons[slot].enabled = false;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var sprite in statusSprites) if (sprite) Destroy(sprite);
         }
 
         internal bool CanFocus(UnitHealth unit) => unit && unit.isActiveAndEnabled && unit.Alive &&
@@ -201,6 +261,7 @@ namespace Battleheart
                     bool show=CanFocus(bar.health);
                     if (show!=bar.skill.gameObject.activeSelf) bar.skill.gameObject.SetActive(show);
                 }
+                RefreshStatus(bar);
                 if (bar.hourglass)
                 {
                     if (bar.health.isActiveAndEnabled && knightOrders.isActiveAndEnabled && bar.health.Alive)
@@ -219,7 +280,7 @@ namespace Battleheart
                     SetWidth(bar.recent, bar.trail);
                 }
                 bar.emptyTime = value <= 0f ? bar.emptyTime + dt : 0f;
-                bool visible = bar.emptyTime < .38f && (bar.heroFrame || value < 1f || bar.health.Reveal || bar.ClockVisible || knightOrders.ShowHealthOf(bar.health.transform));
+                bool visible = bar.emptyTime < .38f && (bar.heroFrame || value < 1f || bar.health.Reveal || bar.ClockVisible || bar.statusMask != 0 || knightOrders.ShowHealthOf(bar.health.transform));
                 if (bar.panel.gameObject.activeSelf != visible) bar.panel.gameObject.SetActive(visible);
                 if (!visible) continue;
                 float height=transform.TransformVector(Vector3.up*(bar.height+.12f)).magnitude;

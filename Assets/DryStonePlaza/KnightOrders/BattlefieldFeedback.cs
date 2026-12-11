@@ -22,6 +22,20 @@ namespace Battleheart
 
         void Awake() { if (skill) skill.gameObject.SetActive(false); }
 
+        TauntStrokes taunt;
+
+        internal void ShieldTap(Transform board, MeleeSurface shield, bool accent)
+        {
+            taunt ??= new TauntStrokes(board);
+            taunt.Tap(shield, accent);
+        }
+
+        internal void TauntMark(Transform board, SkeletonTarget enemy)
+        {
+            taunt ??= new TauntStrokes(board);
+            taunt.Mark(enemy);
+        }
+
         internal void Strike(Transform attacker, Transform victim, Impact kind, Vector3 contact)
         {
             var burst = bursts[nextBurst];
@@ -62,13 +76,17 @@ namespace Battleheart
 
         void LateUpdate()
         {
+            if (taunt != null) taunt.Draw(display.ViewRotation());
             foreach (var b in bursts)
                 if (b.root.gameObject.activeSelf) { b.age += Time.deltaTime; DrawBurst(b); }
         }
 
+        void OnDestroy() => taunt?.Dispose();
+
         void OnDisable()
         {
             if (skill) skill.gameObject.SetActive(false);
+            taunt?.Hide();
             if (bursts != null)
                 foreach (var b in bursts) if (b.root) b.root.gameObject.SetActive(false);
         }

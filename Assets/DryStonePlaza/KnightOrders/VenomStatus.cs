@@ -10,6 +10,7 @@ namespace Battleheart
         UnitHealth life;
         SupportHero support;
         int ticksLeft;
+        internal bool Poisoned => ticksLeft > 0;
         float nextTick;
         const float Interval=1.30f;
 

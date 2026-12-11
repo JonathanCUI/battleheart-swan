@@ -13,7 +13,43 @@ public static class SwanBuild
 {
     public const string Scene = "Assets/DryStonePlaza/DryStonePlaza.unity";
     [MenuItem("Battleheart/Build Swan APK")]
-    public static void Android()
+    public static void Android() => Build(Scene, "Builds/Battleheart-Swan-Unity6.apk");
+
+    [MenuItem("Battleheart/Build Flat Jungle PICO APK")]
+    public static void FlatJungle()
+    {
+        const string scene = "Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity";
+        var target = NamedBuildTarget.Android;
+        string previousId = PlayerSettings.GetApplicationIdentifier(target);
+        string previousName = PlayerSettings.productName;
+        // Older Unity installations can point at a different Android SDK on the same computer.
+        string modules = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "AndroidPlayer");
+        string[] toolFlags = Directory.Exists(Path.Combine(modules, "OpenJDK", "bin")) &&
+            Directory.Exists(Path.Combine(modules, "SDK", "platform-tools")) &&
+            File.Exists(Path.Combine(modules, "NDK", "source.properties"))
+            ? new[] { "JdkUseEmbedded", "SdkUseEmbedded", "NdkUseEmbedded", "GradleUseEmbedded" }
+            : Array.Empty<string>();
+        var previousTools = toolFlags.ToDictionary(key => key, key => EditorPrefs.HasKey(key) ? (bool?)EditorPrefs.GetBool(key) : null);
+        try
+        {
+            foreach (var key in toolFlags) EditorPrefs.SetBool(key, true);
+            PlayerSettings.SetApplicationIdentifier(target, "com.picovibe.battleheart.flatjungle");
+            PlayerSettings.productName = "Battleheart Flat Jungle";
+            Build(scene, "Builds/Battleheart-FlatJungle-PICO.apk");
+        }
+        finally
+        {
+            PlayerSettings.SetApplicationIdentifier(target, previousId);
+            PlayerSettings.productName = previousName;
+            foreach (var setting in previousTools)
+            {
+                if (setting.Value.HasValue) EditorPrefs.SetBool(setting.Key, setting.Value.Value);
+                else EditorPrefs.DeleteKey(setting.Key);
+            }
+        }
+    }
+
+    static void Build(string scene, string destination)
     {
         if (Application.unityVersion != "6000.3.29f1") throw new InvalidOperationException("Open with Unity 6000.3.29f1.");
         var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
@@ -38,10 +74,10 @@ public static class SwanBuild
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[]{ GraphicsDeviceType.OpenGLES3 });
         EditorUserBuildSettings.buildAppBundle=false;
-        EditorBuildSettings.scenes = new[]{ new EditorBuildSettingsScene(Scene,true) };
+        if (scene == Scene) EditorBuildSettings.scenes = new[]{ new EditorBuildSettingsScene(Scene,true) };
         Directory.CreateDirectory("Builds");
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-            scenes = new[]{ Scene }, locationPathName = "Builds/Battleheart-Swan-Unity6.apk",
+            scenes = new[]{ scene }, locationPathName = destination,
             target = BuildTarget.Android, options = BuildOptions.None
         });
         if (report.summary.result != BuildResult.Succeeded) throw new BuildFailedException(report.summary.result.ToString());

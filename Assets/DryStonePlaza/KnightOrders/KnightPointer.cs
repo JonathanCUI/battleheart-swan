@@ -16,6 +16,7 @@ namespace Battleheart
         UnitHealth heldHero;
         PlazaEncounter encounter;
         BattlefieldHandle handle;
+        PlayerSpellBook spellBook;
         Camera view;
         SwanPointer input;
         int captured = -1;
@@ -41,6 +42,8 @@ namespace Battleheart
             view = Camera.main;
             input = view.gameObject.AddComponent<SwanPointer>();
             input.view = view;
+            spellBook = gameObject.AddComponent<PlayerSpellBook>();
+            spellBook.Initialize(orders, view);
             // This miniature has no baked light probes. Supply diffuse fill for the textured stone and foliage.
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.60f,.62f,.65f);
@@ -129,6 +132,14 @@ namespace Battleheart
 
         internal void Step(PointerFrame frame)
         {
+            if (spellBook.Step(frame, captured < 0 && !handle.Held))
+            {
+                healthDisplay.ResetSkillInput();
+                healthDisplay.SetFocus(null);
+                if (cursor) cursor.SetActive(false);
+                wasDown = frame.valid && frame.down;
+                return;
+            }
             if (captured>=0 && frame.owner==captured && frame.awaitingHand)
             {
                 rebaseHand=true;
@@ -265,6 +276,7 @@ namespace Battleheart
 
         void Cancel(string reason="cancel")
         {
+            if (spellBook) spellBook.Cancel();
             if (handle) handle.Cancel();
             if (captured >= 0)
             {

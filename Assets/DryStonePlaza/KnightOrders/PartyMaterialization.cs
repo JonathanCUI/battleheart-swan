@@ -14,6 +14,20 @@ namespace Battleheart
         Color[] tints;
         Material shadowInk;
         Color shadowColor;
+        [SerializeField] SkinnedMeshRenderer[] mountedParts;
+        [SerializeField] Material[] mountedReveal;
+        Material[][] resting;
+        MaterialPropertyBlock revealProperties;
+        void DrawMounted(float phase)
+        {
+            if (revealProperties==null) revealProperties=new MaterialPropertyBlock();
+            Vector3 up=transform.up;
+            float inverseHeight=1f/(height*transform.parent.TransformVector(Vector3.up).magnitude);
+            revealProperties.SetVector("_RisePlane",new Vector4(up.x,up.y,up.z,-Vector3.Dot(up,transform.position))*inverseHeight);
+            revealProperties.SetFloat("_Progress",phase);
+            foreach(var part in mountedParts) part.SetPropertyBlock(revealProperties);
+        }
+        bool Mounted => mountedParts!=null && mountedParts.Length>0;
         bool complete;
 
         internal float Height => height;
@@ -25,6 +39,14 @@ namespace Battleheart
 
         internal void Begin()
         {
+            if (Mounted)
+            {
+                complete=false;
+                resting=new Material[mountedParts.Length][];
+                for(int i=0;i<mountedParts.Length;i++){resting[i]=mountedParts[i].sharedMaterials;mountedParts[i].sharedMaterial=mountedReveal[i];}
+                DrawMounted(-.13f);
+                return;
+            }
             if (phases == null)
             {
                 apparition.shadowCastingMode = body.shadowCastingMode;
@@ -47,6 +69,7 @@ namespace Battleheart
             if (complete) return;
             if (t >= .94f) { Finish(); return; }
             float front = Front(t);
+            if (Mounted) { DrawMounted(front); return; }
             for (int i = 0; i < phases.Length; i++)
             {
                 // The three colored sections share a continuous height/noise field with
@@ -64,6 +87,12 @@ namespace Battleheart
         internal void Finish()
         {
             if (complete) return;
+            if (Mounted)
+            {
+                for(int i=0;i<mountedParts.Length;i++){mountedParts[i].sharedMaterials=resting[i];mountedParts[i].SetPropertyBlock(null);}
+                complete=true;
+                return;
+            }
             body.gameObject.SetActive(true);
             apparition.gameObject.SetActive(false);
             contactShadow.gameObject.SetActive(true);

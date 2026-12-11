@@ -47,16 +47,44 @@ namespace Battleheart
         internal bool EntryLocked { get; set; }
         internal bool Planning { get; private set; }
         const float PlanningSpeed = .2f;
-        float normalTimeScale;
+        const float CastStopHold = .18f;
+        const float CastStopRecovery = .09f;
+        float normalTimeScale = 1f;
+        float castStopAge = -1f;
+        int castStopFrame;
+        // Capture has a fixed frame step even when a frame takes longer to render offscreen.
+        internal static float PresentationStep => Time.captureDeltaTime > 0f
+            ? Time.captureDeltaTime : Mathf.Min(Time.unscaledDeltaTime, .05f);
         internal double BattleTimeAsDouble => Time.timeAsDouble;
         internal float BattleTime => (float)BattleTimeAsDouble;
 
         void SetPlanning(bool value)
         {
             if (Planning==value) return;
-            if (value) normalTimeScale = Time.timeScale;
-            Time.timeScale = value ? normalTimeScale * PlanningSpeed : normalTimeScale;
-            Planning=value;
+            if (value && castStopAge < 0f) normalTimeScale = Time.timeScale;
+            Planning = value;
+            ApplyBattleSpeed();
+        }
+
+        internal void EmphasizeSkillRelease()
+        {
+            if (!ready || !isActiveAndEnabled || castStopAge >= 0f || Time.timeScale == 0f) return;
+            if (!Planning) normalTimeScale = Time.timeScale;
+            castStopAge = 0f;
+            castStopFrame = Time.frameCount;
+            ApplyBattleSpeed();
+        }
+
+        // One owner composes the drag slow-down and the skill beat, in either order.
+        void ApplyBattleSpeed()
+        {
+            float factor = 1f;
+            if (castStopAge >= 0f)
+            {
+                factor = Mathf.SmoothStep(0f, 1f, (castStopAge - CastStopHold) / CastStopRecovery);
+                if (castStopAge >= CastStopHold + CastStopRecovery) castStopAge = -1f;
+            }
+            Time.timeScale = normalTimeScale * (Planning ? PlanningSpeed : 1f) * factor;
         }
         Transform Target => aimedAlly ? aimedAlly.transform : aimedEnemy ? aimedEnemy.transform : null;
         internal void Impact(Transform from,Transform to,Vector3 point) =>
@@ -129,7 +157,12 @@ namespace Battleheart
 
         void OnDisable()
         {
-            SetPlanning(false);
+            if (Planning || castStopAge >= 0f)
+            {
+                castStopAge = -1f;
+                Planning = false;
+                ApplyBattleSpeed();
+            }
             ready = false;
             TapFeedbackHero = null;
             if (dragDot) dragDot.gameObject.SetActive(false);
@@ -139,6 +172,7 @@ namespace Battleheart
             movingToGround = false;
             aimedEnemy = opponent = null;
             swingTime = -1f;
+            tauntTime = -1f;
             bashQueued = bashing = false;
             if (enemyRing) enemyRing.gameObject.SetActive(false);
             if (selectedRing) selectedRing.gameObject.SetActive(false);
@@ -436,7 +470,7 @@ namespace Battleheart
             route = corners;
             movingToGround = corners!=null && !aimedEnemy;
             waypoint = 1;
-            if (route != null && !wasMoving) knight.CrossFadeInFixedTime(Walk, .12f);
+            if (route != null && !wasMoving && tauntTime < 0f) knight.CrossFadeInFixedTime(Walk, .12f);
         }
 
         void Place(Transform ring, Vector3 point, float lift)
@@ -447,12 +481,26 @@ namespace Battleheart
 
         void Update()
         {
+            if (castStopAge >= 0f && Time.frameCount != castStopFrame)
+            {
+                castStopAge += PresentationStep;
+                ApplyBattleSpeed();
+            }
             TickCombat(Time.deltaTime);
         }
 
         void TickCombat(float dt)
         {
             bashCooldown = Mathf.Max(0f, bashCooldown - dt);
+            if (tauntTime >= 0f && health.Alive) TickGroupTaunt(dt);
+            else TickKnight(dt);
+            if (enemies != null)
+                foreach (var enemy in enemies)
+                    if (enemy) enemy.Tick(this, dt);
+        }
+
+        void TickKnight(float dt)
+        {
             if (!EntryLocked && health.Alive)
             {
                 if (opponent && !opponent.Alive && (route != null || swingTime < 0f))
@@ -475,9 +523,6 @@ namespace Battleheart
             }
             if (route != null) Advance(dt);
             if (opponent && route == null) Fight(dt);
-            if (enemies != null)
-                foreach (var enemy in enemies)
-                    if (enemy) enemy.Tick(this, dt);
         }
 
         void Advance(float dt)
@@ -577,7 +622,7 @@ namespace Battleheart
                     bashing ? .24f : .48f, bashing ? .45f : .74f, out var point))
                 {
                     hitIssued = true;
-                    opponent.Hit(bashing);
+                    opponent.Hit(bashing, health.AttackDamage(1));
                     if (feedback) feedback.Strike(knight.transform, opponent.transform, bashing ? BattlefieldFeedback.Impact.Bash : BattlefieldFeedback.Impact.Cut, point);
                 }
             }
@@ -628,12 +673,13 @@ namespace Battleheart
             health.TakeDamage(damage,venom);
             if (health.Alive)
             {
-                if(!venom)knight.Play(ShieldRecoil, 1, 0f);
+                if(!venom && tauntTime < 0f)knight.Play(ShieldRecoil, 1, 0f);
                 return;
             }
             route = null;
             opponent = null;
             swingTime = -1f;
+            tauntTime = -1f;
             bashQueued = bashing = false;
             knight.SetLayerWeight(1, 0f);
             knight.CrossFadeInFixedTime("Base Layer.Death", .07f, 0, 0f);

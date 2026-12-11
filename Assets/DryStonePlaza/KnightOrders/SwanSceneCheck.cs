@@ -42,6 +42,7 @@ public static class SwanSceneCheck
     static double deadline,capturedAt;
     static Vector3 leftEdge,rightEdge;
     static SkeletonTarget rangeEnemy;
+    static bool sawAimedRelease;
     static SkeletonTarget nearEnemy;
     static float nearHp;
     static float waitUntil;
@@ -54,6 +55,14 @@ public static class SwanSceneCheck
         EditorSceneManager.OpenScene("Assets/DryStonePlaza/DryStonePlaza.unity");
         CheckStaffSwing();
         SessionState.SetBool(Key,true);
+        EditorApplication.EnterPlaymode();
+    }
+
+    public static void RunGroupTaunt()
+    {
+        EditorSceneManager.OpenScene("Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity");
+        SessionState.SetBool(Key + ".Taunt", true);
+        SessionState.SetBool(Key, true);
         EditorApplication.EnterPlaymode();
     }
 
@@ -114,6 +123,7 @@ public static class SwanSceneCheck
                 Physics.SyncTransforms();
             }
             if (orders.EntryLocked) return;
+            if (SessionState.GetBool(Key + ".Taunt", false)) { CheckJungleTaunt(); return; }
             if (phase==0)
             {
                 Expect(orders.Party.Length==3,"Partner party should contain three heroes");
@@ -598,6 +608,84 @@ public static class SwanSceneCheck
     }
     static HeroSkillIcon wall,healIcon,shotIcon;
     static double wallAt;
+    static SkeletonTarget tauntNear, tauntEdge, tauntOutside;
+
+    static SkeletonTarget PlaceTauntEnemy(float distance, int preferred)
+    {
+        var unit = UnusedEnemy();
+        var board = orders.Board;
+        var center = board.InverseTransformPoint(knight.transform.position);
+        unit.transform.position = board.TransformPoint(center + Vector3.right * distance);
+        unit.gameObject.SetActive(true);
+        unit.EnterBattle(preferred);
+        unit.Tick(orders, 0f);
+        Expect(unit.AttackTarget(orders) == orders.Party[preferred].transform, "Enemy must start on its assigned ally");
+        return unit;
+    }
+
+    static void CheckJungleTaunt()
+    {
+        if (phase == 0)
+        {
+            orders.GetComponent<PlazaEncounter>().enabled = false;
+            knight = orders.KnightHealth;
+            display = orders.Board.GetComponentInChildren<PlazaHealthDisplay>();
+            display.Refresh(0);
+            wall = Panel(knight).GetComponentInChildren<HeroSkillIcon>();
+            wall.Use();
+            Expect(wall.Remaining == 0, "An empty cast preserves the cooldown");
+            tauntNear = PlaceTauntEnemy(2f, 1);
+            tauntEdge = PlaceTauntEnemy(KnightOrders.TauntRadius - .01f, 2);
+            tauntOutside = PlaceTauntEnemy(KnightOrders.TauntRadius + .01f, 1);
+            PinchIcon(wall);
+            wallAt = Time.timeAsDouble;
+            Expect(wall.Remaining == 10 && tauntNear.Taunted && tauntEdge.Taunted, "Pinch taunts all living enemies through the radius");
+            Expect(tauntNear.AttackTarget(orders) == knight.transform && tauntEdge.AttackTarget(orders) == knight.transform &&
+                !tauntOutside.Taunted && tauntOutside.AttackTarget(orders) == orders.Party[1].transform, "Only eligible targets switch");
+            tauntOutside.transform.position = tauntNear.transform.position;
+            wall.Use();
+            Expect(!tauntOutside.Taunted, "The cast is a snapshot and the cooldown prevents immediate reapplication");
+            tauntOutside.gameObject.SetActive(false);
+            float hp = knight.Current;
+            knight.TakeOneHit();
+            Expect(knight.Current == hp - 1f, "Taunt no longer grants shield wall damage reduction");
+            var caster = orders.Party.Select(p => p.GetComponent<SupportHero>()).Single(s => s && s.FireMage);
+            Expect(Panel(caster.GetComponent<UnitHealth>()).GetComponentInChildren<HeroSkillIcon>() &&
+                Resources.Load<Texture2D>("FireburstSkill"), "Jungle mage has his live skill and fireball art");
+            // Other heroes' autonomous damage must not kill the witnesses during the timing checks.
+            foreach (var member in orders.Party)
+                if (member.TryGetComponent<SupportHero>(out var support)) support.enabled = false;
+            tauntNear.gameObject.SetActive(false);
+            phase = 1;
+        }
+        else if (phase == 1 && Time.timeAsDouble > wallAt + 1.0)
+        {
+            var ally = orders.Party[1].GetComponent<SupportHero>();
+            tauntEdge.Provoke(ally);
+            Expect(tauntEdge.Taunted && tauntEdge.AttackTarget(orders) == knight.transform, "Ally attacks cannot steal a taunted enemy");
+            tauntEdge.transform.position = knight.transform.position + orders.Board.TransformVector(new Vector3(65f, 0f, 0f));
+            Expect(tauntEdge.Taunted, "Leaving the cast radius does not break the existing taunt");
+            phase = 2;
+        }
+        else if (phase == 2 && Time.timeAsDouble > wallAt + KnightOrders.TauntDuration + .1)
+        {
+            Expect(!tauntEdge.Taunted && wall.Remaining > 0, "Taunt expires independently of the ten-second cooldown");
+            phase = 3;
+        }
+        else if (phase == 3 && wall.Remaining == 0)
+        {
+            tauntEdge.transform.position = orders.Party[1].transform.position = ReachableOffset(knight.transform, 4f);
+            wall.Use();
+            Expect(tauntEdge.Taunted, "Taunt can be used again");
+            knight.TakeDamage(knight.Maximum);
+            tauntEdge.Tick(orders, 0f);
+            Expect(!tauntEdge.Taunted && tauntEdge.AttackTarget(orders) == orders.Party[1].transform,
+                "When the warrior dies, enemies immediately reacquire a living ally");
+            Debug.Log("BATTLEHEART_GROUP_TAUNT_OK FlatJungle: 2m, 11.99m and 12.01m; snapshot, retarget, duration, cooldown, death, mage icon");
+            Finish(0);
+        }
+    }
+
     static void CheckSkills()
     {
         if (phase==30)
@@ -627,15 +715,17 @@ public static class SwanSceneCheck
             healIcon.transform.position=original;
             int before=received;
             Look(wall.transform.position);
-            Expect(wall.Remaining==0 && !knight.Shielded,"Gaze alone must not activate a skill");
+            var witness = PlaceTauntEnemy(4f, 1);
+            Expect(wall.Remaining==0 && !witness.Taunted,"Gaze alone must not activate a skill");
             PinchIcon(wall);
             wallAt=Time.timeAsDouble;
-            Expect(!orders.TapFeedbackHero && knight.Shielded && wall.Remaining==10 && received==before,
-                "Direct gaze-pinch casts shield before selecting any hero");
+            Expect(!orders.TapFeedbackHero && witness.Taunted && wall.Remaining==10 && received==before,
+                "Direct gaze-pinch taunts before selecting any hero");
+            witness.gameObject.SetActive(false);
             Tap(knight,true);
             float hp=knight.Current;
             knight.TakeOneHit();
-            Expect(knight.Current==hp-.5f,"One damage under Shield Wall costs half a hit point");
+            Expect(knight.Current==hp-1f,"The shout does not reduce incoming damage");
             var ring=(Transform)new SerializedObject(orders).FindProperty("selectedRing").objectReferenceValue;
             var ringRenderer=ring.GetComponent<Renderer>();
             var properties=new MaterialPropertyBlock();
@@ -687,8 +777,7 @@ public static class SwanSceneCheck
             PinchIcon(healIcon);
             Expect(healer.GetComponent<UnitHealth>().Current==hp-1 && received==before,"Resting finger and cooldown pinch cannot heal twice");
             Tap(healer.GetComponent<UnitHealth>());
-            Expect(wall.isActiveAndEnabled && orders.Board.Find("Shield wall orbit").gameObject.activeInHierarchy,
-                "Changing selection preserves the knight's icon and shield orbit");
+            Expect(wall.isActiveAndEnabled && wall.Remaining>0, "Changing selection preserves the taunt cooldown");
             Debug.Log("BATTLEHEART_SWAN_TAP_OK body and bar, held jitter, release jump, tracking gap, selected ring, icon and gaze description");
             PinchIcon(shotIcon);
             Expect(shotIcon.Remaining==0,"No enemy target spends no aimed-shot cooldown");
@@ -700,21 +789,33 @@ public static class SwanSceneCheck
             display.Refresh(0);
             enemyHp=rangeEnemy.GetComponent<UnitHealth>().Current;
             PinchIcon(shotIcon);
-            var arrow=orders.Board.GetComponentsInChildren<ProjectileFlightArt>().SingleOrDefault(a=>a.name=="Aimed Shot");
-            Expect(arrow && shotIcon.Remaining==10 && !orders.TapFeedbackHero &&
-                rangeEnemy.GetComponent<UnitHealth>().Current==enemyHp,"Aimed shot launches without creating a tap flash");
+            var arrow=orders.Board.Find("Aimed Shot");
+            sawAimedRelease = false;
+            Expect(arrow && !arrow.gameObject.activeSelf && shotIcon.Remaining==10 && !orders.TapFeedbackHero &&
+                rangeEnemy.GetComponent<UnitHealth>().Current==enemyHp,"Press reserves the aimed shot before the crossbow releases");
             Tap(archer.GetComponent<UnitHealth>());
             phase=31;
         }
-        else if (phase==31 && rangeEnemy.GetComponent<UnitHealth>().Current!=enemyHp)
+        else if (phase==31)
         {
+            var arrow=orders.Board.Find("Aimed Shot");
+            if (!sawAimedRelease && arrow.gameObject.activeSelf)
+            {
+                var anim=archer.GetComponent<Animator>();
+                var pose=anim.IsInTransition(0) ? anim.GetNextAnimatorStateInfo(0) : anim.GetCurrentAnimatorStateInfo(0);
+                var release=new SerializedObject(archer).FindProperty("releasePhase").floatValue;
+                Expect(pose.IsName("Base Layer.Action") && pose.normalizedTime>=release,"Skill arrow waits for the release pose");
+                sawAimedRelease=true;
+            }
+            if (rangeEnemy.GetComponent<UnitHealth>().Current==enemyHp) return;
+            Expect(sawAimedRelease && orders.Board.Find("Hit_light(Clone)").GetComponent<ParticleSystem>().isPlaying,
+                "The aimed shot flashes at impact in the same frame as damage");
             Expect(rangeEnemy.GetComponent<UnitHealth>().Current==Mathf.Max(0,enemyHp-3),"Aimed projectile deals three normal hits in one impact");
             phase=32;
         }
         else if (phase==32 && Time.timeAsDouble>wallAt+5.1)
         {
-            Expect(!knight.Shielded && !orders.Board.Find("Shield wall orbit").gameObject.activeSelf && wall.Remaining>0,
-                "Shield protection and orbit expire five seconds before the cooldown");
+            Expect(wall.Remaining>0 && wall.Remaining<5, "The taunt cooldown continues after five seconds");
             phase=33;
         }
         else if (phase==33 && wall.Remaining==0 && shotIcon.Remaining==0 && healIcon.Remaining==0)
@@ -789,7 +890,7 @@ public static class SwanSceneCheck
             Debug.Log("BATTLEHEART_ENDPOINT_OK solid round ground and target caps, tracking, release and cancel, quick tap only");
             Debug.Log("BATTLEHEART_GUIDE_OK muted red attack, bright green heal, pale green on detachment, 200ms receipt");
             Debug.Log("BATTLEHEART_ALWAYS_ON_SKILLS_OK three visible, direct casts, nearest hover, hide on death");
-            Debug.Log("BATTLEHEART_SKILLS_OK tap/drag, gaze pinch, fingertip poke, shield orbit and half damage, triple arrow and party heal, three 10s cooldowns");
+            Debug.Log("BATTLEHEART_SKILLS_OK tap/drag, gaze pinch, fingertip poke, group taunt, triple arrow and party heal, three 10s cooldowns");
             Finish(0);
         }
     }
@@ -1124,6 +1225,7 @@ public static class SwanSceneCheck
     static void Finish(int code)
     {
         SessionState.SetBool(Key,false);
+        SessionState.SetBool(Key + ".Taunt",false);
         EditorApplication.update-=Poll;
         EditorApplication.Exit(code);
     }

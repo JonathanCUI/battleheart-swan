@@ -36,6 +36,65 @@ namespace Battleheart
         static float FlatSquare(Vector3 offset) => offset.x * offset.x + offset.z * offset.z;
         Vector3 LocalPosition(Transform unit) => board.InverseTransformPoint(unit.position);
 
+        internal const float TauntRadius = 12f;
+        internal const float TauntDuration = 5f;
+        // Source preview frames 65–102 at 24 fps. The two contacts are at 74 and 90.
+        const float TauntFramesPerSecond = 24f * 1.18f;
+        const float FirstShieldTap = 9f / TauntFramesPerSecond;
+        const float SecondShieldTap = 25f / TauntFramesPerSecond;
+        const float TauntRecovery = 37f / TauntFramesPerSecond;
+        static readonly int GroupTaunt = Animator.StringToHash("Base Layer.Group Taunt");
+        float tauntTime = -1f;
+
+        internal bool TryGroupTaunt()
+        {
+            if (!ready || EntryLocked || !health.isActiveAndEnabled || !health.Alive || enemies == null)
+                return false;
+
+            var center = Position;
+            double until = BattleTimeAsDouble + TauntDuration;
+            bool hit = false;
+            foreach (var enemy in enemies)
+            {
+                if (!enemy || !enemy.Alive || FlatSquare(LocalPosition(enemy.transform) - center) > TauntRadius * TauntRadius)
+                    continue;
+
+                enemy.Taunt(health, until);
+                hit = true;
+            }
+            if (hit)
+            {
+                swingTime = -1f;
+                bashing = false;
+                hitIssued = true;
+                if (Body) Body.ResetStroke();
+                tauntTime = 0f;
+                knight.CrossFadeInFixedTime(GroupTaunt, .10f, 0, 0f);
+            }
+            return hit;
+        }
+
+        void TickGroupTaunt(float dt)
+        {
+            float previous = tauntTime;
+            tauntTime += dt;
+            if (previous < FirstShieldTap) health.PlaySkillBurst(Mathf.Max(0f, FirstShieldTap - tauntTime));
+            if (feedback)
+            {
+                if (previous < FirstShieldTap && tauntTime >= FirstShieldTap)
+                {
+                    feedback.ShieldTap(board, Body, false);
+                    foreach (var enemy in enemies)
+                        if (enemy && enemy.Alive && enemy.Taunted) feedback.TauntMark(board, enemy);
+                }
+                if (previous < SecondShieldTap && tauntTime >= SecondShieldTap)
+                    feedback.ShieldTap(board, Body, true);
+            }
+            if (tauntTime < TauntRecovery) return;
+            tauntTime = -1f;
+            knight.CrossFadeInFixedTime(route != null ? Walk : Idle, .10f);
+        }
+
         internal int ClosestParty(Vector3 from)
         {
             int result = -1;
@@ -222,6 +281,7 @@ namespace Battleheart
 
         void Separate(Transform unit, Vector3 from, Vector3 step)
         {
+            if (unit.TryGetComponent<SkeletonTarget>(out var enemy) && enemy.MovementLocked) return;
             if (!NavMesh.SamplePosition(NavOrigin+from,out var start,.5f,WalkMask)) return;
             var goal=from+step;
             if (NavMesh.Raycast(start.position,NavOrigin+goal,out _,WalkMask) || !Surface(goal,out var floor)) return;

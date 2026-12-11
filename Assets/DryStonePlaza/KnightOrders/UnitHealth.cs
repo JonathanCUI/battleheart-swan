@@ -13,6 +13,8 @@ namespace Battleheart
         [SerializeField] SlowShackle slowShackle;
         static readonly int BaseColor=Shader.PropertyToID("_BaseColor");
         const float HealRise=.085f, HealDuration=.52f;
+        [SerializeField] SkinnedMeshRenderer mountSkin;
+        SkinnedMeshRenderer mountTint;
         Material ink;
         Color hurtColor,healColor;
         float hurtPeak,hurtDuration,healFrom,revealUntil;
@@ -21,12 +23,38 @@ namespace Battleheart
         float lost;
         double shieldUntil;
         internal bool Shielded => Alive && Time.timeAsDouble < shieldUntil;
-        ShieldWallVisual orbit;
+        double rallyUntil;
+        SpellEffect rallyLight;
+        internal bool Inspired => Alive && Time.timeAsDouble < rallyUntil;
+        internal void Inspire()
+        {
+            if (!Alive || !isActiveAndEnabled) return;
+            rallyUntil = Time.timeAsDouble + 5.0;
+            if (!Battlefield) return;
+            if (!rallyLight) rallyLight = SpellEffect.CreateAttached(Battlefield.Board, transform, "Fog_speedFast", .46f, .20f);
+            if (!rallyLight.gameObject.activeSelf) rallyLight.Play(.22f);
+        }
+        internal int AttackDamage(int baseDamage) => Inspired ? baseDamage + 1 : baseDamage;
+        ShieldWallVisual ward;
+        HeroSkillBurst skillBurst;
+        internal void PlaySkillBurst(float secondsToRelease = 0f)
+        {
+            if (secondsToRelease > HeroSkillBurst.ApproachTime || !Battlefield || !Alive || !isActiveAndEnabled) return;
+            if (!skillBurst) skillBurst = HeroSkillBurst.Create(transform, Battlefield.Board, skin);
+            if (secondsToRelease > 0f) skillBurst.Prepare(secondsToRelease);
+            else
+            {
+                Battlefield.EmphasizeSkillRelease();
+                skillBurst.Play();
+            }
+        }
         internal void RaiseShield()
         {
+            if (!Alive || !isActiveAndEnabled) return;
             shieldUntil=Time.timeAsDouble+5.0;
-            if (!orbit) orbit=ShieldWallVisual.Create(this,Battlefield.Board);
-            orbit.Show();
+            if (!Battlefield) return;
+            if (!ward) ward=ShieldWallVisual.Create(this,Battlefield.Board);
+            ward.gameObject.SetActive(true);
         }
         bool venomPulse;
         bool gazeFocused;
@@ -101,6 +129,7 @@ namespace Battleheart
                     for(int i=0;i<slots.Length;i++)slots[i]=ink;
                     overlay.sharedMaterials=slots;
                 }
+                if (mountSkin) mountTint=CreateTintOverlay(mountSkin,ink);
             }
         }
         internal void SetGazeFocus(bool value)
@@ -129,10 +158,13 @@ namespace Battleheart
             float focus=gazeFocused ? .075f*(1f-weight) : 0f;
             color=Color.Lerp(color,PlazaHealthDisplay.FocusColor,focus/Mathf.Max(.001f,focus+weight));
             color.a=focus+weight;ink.SetColor(BaseColor,color);
-            if(!gazeFocused && now-hurtAt>=hurtDuration && now-healAt>=HealDuration)overlay.gameObject.SetActive(false);
+            bool visible=gazeFocused || now-hurtAt<hurtDuration || now-healAt<HealDuration;
+            if (mountTint && mountTint.gameObject.activeSelf!=visible) mountTint.gameObject.SetActive(visible);
+            if (!visible) overlay.gameObject.SetActive(false);
         }
         void LateUpdate()
         {
+            if (rallyLight && rallyLight.gameObject.activeSelf && !Inspired) rallyLight.gameObject.SetActive(false);
             if (ink && overlay.gameObject.activeSelf) Draw(Time.time);
             float stride = MovementMultiplier;
             if (strideAnimator && lastStride != stride && strideAnimator.isInitialized)
@@ -147,13 +179,17 @@ namespace Battleheart
             gazeFocused=false;
             slowedUntil=float.NegativeInfinity;
             shieldUntil=0;
-            if (orbit) orbit.gameObject.SetActive(false);
+            rallyUntil=0;
+            if (rallyLight) rallyLight.gameObject.SetActive(false);
+            if (ward) ward.gameObject.SetActive(false);
             lastStride = float.NaN;
             if(slowShackle)slowShackle.gameObject.SetActive(false);
             if(overlay)overlay.gameObject.SetActive(false);
+            if(mountTint)mountTint.gameObject.SetActive(false);
         }
         void OnDestroy(){if(ink)Destroy(ink);}
 
+        ParticleSystem recoveryLight;
         internal bool HealOne() => Heal(1);
         internal bool Heal(int amount)
         {
@@ -161,6 +197,18 @@ namespace Battleheart
             bool gained = lost > 0;
             if (gained) lost=Mathf.Max(0f,lost-amount);
             Pulse(true);
+            if (Battlefield)
+            {
+                if (!recoveryLight)
+                {
+                    recoveryLight = Instantiate(Resources.Load<GameObject>("CombatVfx/Regeneration_health").GetComponent<ParticleSystem>(), Battlefield.Board, false);
+                    recoveryLight.transform.SetPositionAndRotation(transform.position, Battlefield.Board.rotation);
+                    recoveryLight.transform.localScale = Vector3.one * .78f;
+                    recoveryLight.transform.SetParent(transform, true);
+                }
+                recoveryLight.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                recoveryLight.Play(true);
+            }
             return gained;
         }
         public int Maximum => Mathf.Max(1, capacity);
@@ -188,6 +236,7 @@ namespace Battleheart
         {
             if (!Alive) return;
             lost=Mathf.Min(Maximum,lost+points*(Shielded ? .5f : 1f));
+            if (!Alive && recoveryLight) recoveryLight.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             venomPulse=venom;
             Pulse(false);
         }

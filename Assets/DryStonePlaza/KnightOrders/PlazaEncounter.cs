@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,17 +21,15 @@ namespace Battleheart
         [SerializeField] KnightOrders orders;
         [SerializeField] Transform[] heroes;
         [SerializeField] Wave[] waves;
-        [SerializeField] Transform portal, circle, rays, result;
-        [SerializeField] MeshRenderer circleSurface,raySurface;
-        [SerializeField] Material partyLight,enemyLight;
+        [SerializeField] Transform portal, result;
         [SerializeField] GameObject victory,defeat;
         [SerializeField] PlazaHealthDisplay display;
         [SerializeField] PartyArrivalGate partyGate;
         [SerializeField] PartyArrivalGate[] additionalGates;
         PartyMaterialization[] reveals;
-        PartyArrivalGate[] gates;
+        readonly List<SpellEffect> arrivals = new List<SpellEffect>();
+        readonly List<SpellEffect> enemyArrivals = new List<SpellEffect>();
         int startedHeroes, finishedHeroes, wave, entry;
-        float startInterval;
         float since,arrivalAt,waveAt,clearAt=-1,finishAt;
         bool arriving,playing,finished,won,reloading;
         const float MaterializeTime=1.17f, HeroStartInterval=.30f, Warning=.48f;
@@ -38,20 +37,15 @@ namespace Battleheart
         {
             orders.EntryLocked=true;
             reveals = new PartyMaterialization[heroes.Length];
-            gates = new PartyArrivalGate[heroes.Length];
-            startInterval = HeroStartInterval;
+            if (partyGate) partyGate.Close();
+            if (additionalGates != null)
+                foreach (var gate in additionalGates) if (gate) gate.Close();
             for (int i = 0; i < heroes.Length; i++)
             {
                 var actor = heroes[i];
                 actor.gameObject.SetActive(false);
                 reveals[i] = actor.GetComponent<PartyMaterialization>();
                 if (actor.TryGetComponent<SupportHero>(out var member)) member.enabled = false;
-                gates[i] = i > 0 && additionalGates != null && i <= additionalGates.Length
-                    ? additionalGates[i - 1] : partyGate;
-                // Older scenes may share one gate or use the floor portal.
-                if (!gates[i] || System.Array.IndexOf(gates, gates[i], 0, i) >= 0)
-                    startInterval = MaterializeTime + .18f;
-                if (gates[i]) gates[i].Close();
             }
             foreach(var group in waves)foreach(var e in group.arrivals)e.enemy.gameObject.SetActive(false);
             portal.gameObject.SetActive(false);result.gameObject.SetActive(false);
@@ -66,28 +60,22 @@ namespace Battleheart
         {
             for (int i = finishedHeroes; i < heroes.Length; i++)
             {
-                float elapsed = now - since - i * startInterval;
+                float elapsed = now - since - i * HeroStartInterval;
                 if (elapsed < 0f) break;
                 var actor = heroes[i];
                 var reveal = reveals[i];
-                var gate = gates[i];
                 if (i == startedHeroes)
                 {
                     if (reveal) reveal.Begin();
-                    if (gate) gate.Open(actor.position, reveal ? reveal.Height : 1.75f);
-                    else BeginPortal(actor.position, true);
+                    PlayArrival(actor.position, arrivals, "HCFX_Energy_03", .48f);
                     if (reveal) actor.gameObject.SetActive(true);
                     startedHeroes++;
                 }
                 float t = Mathf.Clamp01(elapsed / MaterializeTime);
-                if (gate) gate.Draw(t);
-                else DrawPortal(t);
                 if (reveal) reveal.Draw(t);
                 else if (t >= .34f) actor.gameObject.SetActive(true);
                 if (t < 1f) continue;
                 if (reveal) reveal.Finish();
-                if (gate) gate.Close();
-                else portal.gameObject.SetActive(false);
                 finishedHeroes++;
             }
             if (finishedHeroes != heroes.Length) return;
@@ -101,20 +89,17 @@ namespace Battleheart
                 support.enabled = true;
             }
         }
-        void BeginPortal(Vector3 position,bool friendly)
+        void PlayArrival(Vector3 position, List<SpellEffect> pool, string asset, float scale)
         {
-            portal.position=position;portal.gameObject.SetActive(true);
-            circleSurface.sharedMaterial=raySurface.sharedMaterial=friendly?partyLight:enemyLight;
-            DrawPortal(0);
-        }
-        void DrawPortal(float t)
-        {
-            float size=Mathf.Sin(t*Mathf.PI);float open=Mathf.SmoothStep(0,1,Mathf.Clamp01(t/.34f));
-            float shut=1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.67f,1,t));
-            circle.localScale=Vector3.one*(.14f+.86f*open)*shut;
-            circle.localRotation=Quaternion.Euler(0,t*94,0);
-            rays.localScale=new Vector3(open*shut,size*size,open*shut);
-            rays.localRotation=Quaternion.Euler(0,-t*62,0);
+            foreach (var effect in pool)
+                if (!effect.gameObject.activeSelf)
+                {
+                    effect.Impact(orders.Board, position, orders.BoardUp);
+                    return;
+                }
+            var next = SpellEffect.Create(orders.Board, asset, asset, scale);
+            pool.Add(next);
+            next.Impact(orders.Board, position, orders.BoardUp);
         }
         void Update()
         {
@@ -138,10 +123,9 @@ namespace Battleheart
                     arriving=true;arrivalAt=Mathf.Max(arrivalAt,now+Warning-Time.deltaTime);
                     var p=spawn.entrance;if(orders.Surface(p,out var ground))p.y=ground.y;
                     spawn.enemy.transform.position=orders.Board.TransformPoint(p);
-                    BeginPortal(spawn.enemy.transform.position,false);
+                    PlayArrival(spawn.enemy.transform.position, enemyArrivals, "Loot_drop", .64f);
                 }
                 if(!arriving)return;
-                DrawPortal(Mathf.Clamp01(1f-(arrivalAt-now)/Warning));
                 if(now<arrivalAt)return;
                 int closest=orders.ClosestParty(orders.Board.InverseTransformPoint(spawn.enemy.transform.position));
                 if (closest<0) return;
@@ -149,7 +133,7 @@ namespace Battleheart
                 Vector3 face=Vector3.ProjectOnPlane(target.position-spawn.enemy.transform.position,orders.BoardUp);
                 if(face.sqrMagnitude>.00001f)spawn.enemy.transform.rotation=Quaternion.LookRotation(face,orders.BoardUp);
                 spawn.enemy.gameObject.SetActive(true);spawn.enemy.EnterBattle(closest);
-                portal.gameObject.SetActive(false);arriving=false;entry++;arrivalAt=now+current.spacing;
+                arriving=false;entry++;arrivalAt=now+current.spacing;
                 return;
             }
             if(active==0 && clearAt<0)clearAt=now;

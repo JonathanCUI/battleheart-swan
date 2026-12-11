@@ -20,6 +20,8 @@ namespace Battleheart
         internal bool awaitingHand;
         public Vector3 leftHand,rightHand;
         public Vector3 leftIndexTip,rightIndexTip;
+        internal Vector3 spellPalm;
+        internal bool palmMenu, cancelSpell, rightPinchTracked;
         public int trackedTips;
         public int pinches,pinchEdges;
         public bool valid, down, mouse;
@@ -41,6 +43,7 @@ namespace Battleheart
         bool eyeService, startedEye, poseRequested, eyePermission;
         float retry;
         int active=-1;
+        bool leftPalmOpen;
         double lastOwnerSample;
         int originChanged;
         XRInputSubsystem trackingSpace;
@@ -71,6 +74,7 @@ namespace Battleheart
         public void Clear()
         {
             active=-1;
+            leftPalmOpen=false;
             for(int i=0;i<2;i++) { pinched[i]=false; armed[i]=false; }
             if(handVisuals) handVisuals.Hide();
         }
@@ -189,6 +193,32 @@ namespace Battleheart
             down=(aim.aimStatus & (HandAimStatus.AimIndexPinching | HandAimStatus.AimRayTouched))!=0;
             return true;
         }
+        bool OpenLeftPalm(out Vector3 position)
+        {
+            position = default;
+            var samples = joints[0].jointLocations;
+            if (samples == null || joints[0].jointCount <= (int)HandJoint.JointLittleTip ||
+                samples.Length <= (int)HandJoint.JointLittleTip) return false;
+            bool Point(HandJoint joint, out Vector3 p)
+            {
+                var sample = samples[(int)joint];
+                p = sample.pose.Position.ToVector3();
+                if (view.transform.parent) p = view.transform.parent.TransformPoint(p);
+                return (sample.locationStatus & HandLocationStatus.PositionValid) != 0;
+            }
+            if (!Point(HandJoint.JointPalm, out position) || !Point(HandJoint.JointWrist, out var wrist) ||
+                !Point(HandJoint.JointIndexProximal, out var index) || !Point(HandJoint.JointLittleProximal, out var little) ||
+                !Point(HandJoint.JointIndexTip, out var indexTip) || !Point(HandJoint.JointMiddleTip, out var middleTip) ||
+                !Point(HandJoint.JointRingTip, out var ringTip) || !Point(HandJoint.JointLittleTip, out var littleTip)) return false;
+            var palmAxis = (index + little) * .5f - wrist;
+            var fingers = palmAxis.normalized;
+            var normal = Vector3.Cross(index - wrist, little - wrist).normalized;
+            float reach = palmAxis.magnitude * .47f;
+            return Vector3.Dot(normal, Vector3.up) > (leftPalmOpen ? .43f : .60f) &&
+                Vector3.Dot(indexTip-index,fingers)>reach && Vector3.Dot(middleTip-index,fingers)>reach &&
+                Vector3.Dot(ringTip-little,fingers)>reach && Vector3.Dot(littleTip-little,fingers)>reach*.65f;
+        }
+
         public PointerFrame Read()
         {
             TrackHead();
@@ -200,12 +230,17 @@ namespace Battleheart
                 frame.valid=true;frame.down=Mouse.current.leftButton.isPressed;frame.mouse=true;frame.owner=2;
                 frame.pinches=frame.down ? 4 : 0;
                 frame.pinchEdges=Mouse.current.leftButton.wasPressedThisFrame ? 4 : 0;
+                var keyboard = UnityEngine.InputSystem.Keyboard.current;
+                frame.palmMenu = keyboard != null && keyboard.tabKey.isPressed;
+                frame.cancelSpell = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
             }
 #else
             int prior=active;
             for(int i=0;i<2;i++)
             {
                 bool valid=Hand(i,out var pos,out bool down,out bool tracked,out bool fromAim);
+                if (i == 0) leftPalmOpen = frame.palmMenu = tracked && !down && OpenLeftPalm(out frame.spellPalm);
+                if (i == 1) frame.rightPinchTracked = tracked && valid && !fromAim;
                 if (tracked)
                 {
                     var tip=joints[i].jointLocations[(int)HandJoint.JointIndexTip];

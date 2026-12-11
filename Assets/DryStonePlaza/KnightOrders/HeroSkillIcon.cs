@@ -6,7 +6,7 @@ namespace Battleheart
     // A world-space control parented to the upright health bar. No physics colliders.
     internal sealed class HeroSkillIcon : MonoBehaviour
     {
-        enum Skill { ShieldWall, AimedShot, GroupHeal }
+        enum Skill { GroupTaunt, AimedShot, GroupHeal, Fireburst }
         const float Diameter=96f, PickRadius=52f;
         Skill skill;
         UnitHealth owner;
@@ -40,12 +40,13 @@ namespace Battleheart
         {
             owner=hero;
             support=owner.GetComponent<SupportHero>();
-            skill=!support ? Skill.ShieldWall : support.Healer ? Skill.GroupHeal : Skill.AimedShot;
+            skill=!support ? Skill.GroupTaunt : support.Healer ? Skill.GroupHeal : support.FireMage ? Skill.Fireburst : Skill.AimedShot;
             var atlas=Resources.Load<Texture2D>("PartySkills");
             int slot=(int)skill;
-            faceSprite=Tile(atlas,slot*128,0,128,128);
+            var fire=skill==Skill.Fireburst ? Resources.Load<Texture2D>("FireburstSkill") : null;
+            faceSprite=fire ? Tile(fire,0,0,128,128) : Tile(atlas,slot*128,0,128,128);
             rimSprite=Tile(atlas,384,0,128,128);
-            descriptionSprite=Tile(atlas,0,128+slot*128,512,128);
+            descriptionSprite=fire ? Tile(fire,0,128,512,128) : Tile(atlas,0,128+slot*128,512,128);
             face=Picture("Skill",faceSprite,Vector2.one*Diameter);
             rim=Picture("Charge",rimSprite,Vector2.one*Diameter);
             rim.type=Image.Type.Filled;
@@ -124,8 +125,11 @@ namespace Battleheart
             if (Remaining>0 || !owner.isActiveAndEnabled || !owner.Alive) return;
             switch (skill)
             {
-                case Skill.ShieldWall: owner.RaiseShield(); break;
-                case Skill.AimedShot: if (!support.TryAimedShot()) return; break;
+                case Skill.GroupTaunt:
+                    if (!owner.Battlefield || !owner.Battlefield.TryGroupTaunt()) return;
+                    break;
+                case Skill.AimedShot:
+                case Skill.Fireburst: if (!support.TryPowerShot()) return; break;
                 case Skill.GroupHeal: support.HealParty(); break;
             }
             readyAt=Time.timeAsDouble+Cooldown;
@@ -148,7 +152,7 @@ namespace Battleheart
         {
             float remaining=(float)Remaining;
             bool cooling=remaining>0f;
-            float brightness=cooling ? .30f : skill==Skill.AimedShot && !support.CanUseAimedShot ? .62f : 1f;
+            float brightness=cooling ? .30f : (skill==Skill.AimedShot || skill==Skill.Fireburst) && !support.CanUsePowerShot ? .62f : 1f;
             face.color=new Color(brightness,brightness,brightness,1f);
             rim.enabled=cooling || focused;
             rim.color=owner.Shielded ? new Color(1f,.80f,.34f) : focused ? Color.white : new Color(.75f,.87f,.91f);
