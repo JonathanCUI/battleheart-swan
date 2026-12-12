@@ -53,6 +53,7 @@ namespace Battleheart
         void Start()
         {
             since = orders.BattleTime;
+            orders.Sound.Begin();
             UpdateHero(since);
         }
 
@@ -67,6 +68,7 @@ namespace Battleheart
                 if (i == startedHeroes)
                 {
                     if (reveal) reveal.Begin();
+                    orders.Sound.Arrive(i, actor.position);
                     PlayArrival(actor.position, arrivals, "HCFX_Energy_03", .48f);
                     if (reveal) actor.gameObject.SetActive(true);
                     startedHeroes++;
@@ -133,6 +135,7 @@ namespace Battleheart
                 Vector3 face=Vector3.ProjectOnPlane(target.position-spawn.enemy.transform.position,orders.BoardUp);
                 if(face.sqrMagnitude>.00001f)spawn.enemy.transform.rotation=Quaternion.LookRotation(face,orders.BoardUp);
                 spawn.enemy.gameObject.SetActive(true);spawn.enemy.EnterBattle(closest);
+                orders.Sound.EnemyEntry(spawn.enemy.Style, spawn.enemy.transform.position);
                 arriving=false;entry++;arrivalAt=now+current.spacing;
                 return;
             }
@@ -145,6 +148,7 @@ namespace Battleheart
         void End(bool success)
         {
             finished=true;won=success;finishAt=orders.BattleTime+.75f;orders.EntryLocked=true;
+            orders.Sound.End(success);
             orders.enabled=false;portal.gameObject.SetActive(false);
             foreach(var h in heroes){var s=h.GetComponent<SupportHero>();if(s)s.enabled=false;}
             victory.SetActive(won);defeat.SetActive(!won);

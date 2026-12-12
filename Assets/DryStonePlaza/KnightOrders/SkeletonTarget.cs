@@ -7,6 +7,7 @@ namespace Battleheart
     {
         public enum AttackStyle { Sword, FlailPair, HeavyChop, Grasp, Pounce, WolfBite, BoarCharge, BearSwipe }
         [SerializeField] AttackStyle style;
+        internal AttackStyle Style => style;
         [SerializeField] AnimationClip followUp;
         static readonly int SecondAttack=Animator.StringToHash("Base Layer.Follow Up");
         bool secondSwing;
@@ -362,6 +363,7 @@ namespace Battleheart
             {
                 contact = true;
                 int damage = style == AttackStyle.HeavyChop || style == AttackStyle.BearSwipe ? 2 : 1;
+                knight.Sound.Strike(point);
                 if (challenger) { challenger.ReceiveDamage(damage); knight.Impact(transform,challenger.transform,point); }
                 else knight.ReceiveStrikeFrom(this,point,damage);
                 if(style==AttackStyle.Grasp)victim.GetComponent<UnitHealth>().SlowMovement();

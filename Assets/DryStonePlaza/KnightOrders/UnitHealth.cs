@@ -236,6 +236,7 @@ namespace Battleheart
         {
             if (!Alive) return;
             lost=Mathf.Min(Maximum,lost+points*(Shielded ? .5f : 1f));
+            if (!Alive && Battlefield) Battlefield.Sound.Fall(this);
             if (!Alive && recoveryLight) recoveryLight.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             venomPulse=venom;
             Pulse(false);

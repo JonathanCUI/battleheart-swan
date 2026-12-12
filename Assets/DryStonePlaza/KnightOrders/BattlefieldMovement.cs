@@ -84,11 +84,16 @@ namespace Battleheart
                 if (previous < FirstShieldTap && tauntTime >= FirstShieldTap)
                 {
                     feedback.ShieldTap(board, Body, false);
+                    Sound.Burst(BattleCue.ShieldBurst, knight.transform);
+                    Sound.At(BattleCue.ShieldTap, knight.transform.position);
                     foreach (var enemy in enemies)
                         if (enemy && enemy.Alive && enemy.Taunted) feedback.TauntMark(board, enemy);
                 }
                 if (previous < SecondShieldTap && tauntTime >= SecondShieldTap)
+                {
                     feedback.ShieldTap(board, Body, true);
+                    Sound.At(BattleCue.ShieldAccent, knight.transform.position);
+                }
             }
             if (tauntTime < TauntRecovery) return;
             tauntTime = -1f;

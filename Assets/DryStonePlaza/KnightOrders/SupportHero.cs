@@ -64,6 +64,8 @@ namespace Battleheart
         void LaunchPowerShot(SkeletonTarget enemy)
         {
             life.PlaySkillBurst();
+            orders.Sound.Burst(fireMage ? BattleCue.MageBurst : BattleCue.BowBurst, transform);
+            orders.Sound.At(fireMage ? BattleCue.Pyroblast : BattleCue.AimedShot, muzzle.position);
             powerTarget = enemy;
             aimedBody = enemy.GetComponent<CapsuleCollider>();
             powerArrow.localPosition=Local(muzzle);
@@ -114,6 +116,7 @@ namespace Battleheart
                     powerArrow.localPosition=next;
                     if (!contact) return;
                     powerTarget.Hit(false,life.AttackDamage(3*NormalArrowDamage));
+                    orders.Sound.At(fireMage ? BattleCue.PyroHit : BattleCue.AimedHit, powerArrow.position);
                     if (fireMage)
                     {
                         pyroblastHit.Impact(powerTarget.transform, powerArrow.position, -powerArrow.forward);
@@ -394,6 +397,8 @@ namespace Battleheart
                     animator.Play(ActionState, 0, marker);
                     animator.Update(0f);
                     life.PlaySkillBurst();
+                    orders.Sound.Burst(BattleCue.RiderBurst, transform);
+                    orders.Sound.At(BattleCue.PartyHeal, transform.position);
                     if (directHeal) LightHealingStaff();
                     foreach (var member in orders.Party)
                         if (member && member.isActiveAndEnabled && member.Alive) member.Heal(3 * NormalHeal);
@@ -403,6 +408,7 @@ namespace Battleheart
                     if (directHeal)
                     {
                         casting.Heal(NormalHeal);
+                        orders.Sound.Heal(casting.transform.position);
                         LightHealingStaff();
                     }
                     else Launch(casting);
@@ -437,6 +443,7 @@ namespace Battleheart
         void Launch(UnitHealth target)
         {
             inFlight=target;
+            if (!healer) orders.Sound.At(fireMage ? BattleCue.Firebolt : BattleCue.Bow, muzzle.position);
             regularTargetBody = fireMage ? target.GetComponent<CapsuleCollider>() : null;
             projectile.localPosition=flightPosition=Local(muzzle);
             var delta=Chest(target)-projectile.localPosition;
@@ -473,16 +480,21 @@ namespace Battleheart
                 if (healer)
                 {
                     inFlight.Heal(NormalHeal);
+                    orders.Sound.Heal(inFlight.transform.position);
                 }
                 else
                 {
                     var enemy=inFlight.GetComponent<SkeletonTarget>();
                     var point=orders.Board.TransformPoint(closest);
                     if(!fireMage && enemy.DeflectArrow(orders.Board.TransformDirection(flightDirection),orders.Board))
+                    {
                         orders.Deflection(transform,enemy.transform,point);
+                        orders.Sound.At(BattleCue.ShieldTap, point, .54f);
+                    }
                     else
                     {
                         enemy.Hit(false,life.AttackDamage(NormalArrowDamage));
+                        orders.Sound.At(fireMage ? BattleCue.FireHit : BattleCue.ArrowHit, point);
                         ShowImpact(enemy,point);
                     }
                     enemy.Provoke(this);

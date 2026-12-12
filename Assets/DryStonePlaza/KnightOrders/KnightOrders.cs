@@ -121,6 +121,10 @@ namespace Battleheart
         static readonly int Attack = Animator.StringToHash("Base Layer.Attack");
         Vector3 Position => board.InverseTransformPoint(knight.transform.position);
 
+        internal BattleAudio Sound { get; private set; }
+
+        void Awake() => Sound = gameObject.AddComponent<BattleAudio>();
+
         void OnEnable()
         {
             if (!board || !knight || !paths || !selectedRing || !destinationRing) return;
@@ -216,6 +220,7 @@ namespace Battleheart
             pressBeganAt=Time.unscaledTimeAsDouble;
             hasPoint = previewValid = travelled = false;
             pressedAt = CommandOrigin;
+            Sound.At(BattleCue.Command, CommandActor.position);
             aimedAlly = null;
             aimedEnemy = null;
             TapFeedbackHero=null;
@@ -445,6 +450,7 @@ namespace Battleheart
                     else CommitKnight(corners);
                     SetPlanning(false);
                     if (routeLine) routeLine.Confirm();
+                    Sound.At(BattleCue.Command, board.TransformPoint(end));
                     OrderIssued?.Invoke(CommandActor,aimedEnemy,aimedAlly);
                     Debug.Log("BATTLEHEART_ORDER " + CommandActor.name + " -> " +
                         (aimedAlly ? "heal " + aimedAlly.name : aimedEnemy ? "attack " + aimedEnemy.name : "move"));
@@ -538,6 +544,7 @@ namespace Battleheart
         internal bool March(Transform actor, Vector3[] route, ref int waypoint, float budget, float dt, float offset)
         {
             var local = board.InverseTransformPoint(actor.position);
+            var initialBudget = budget;
             // Round short corners only when the diagonal remains on the walkable mesh.
             if (waypoint+1 < route.Length && FlatSquare(route[waypoint]-local)<.50f*.50f)
             {
@@ -565,7 +572,10 @@ namespace Battleheart
             if (Surface(local, out var ground)) local.y = ground.y + offset;
             actor.position = board.TransformPoint(local);
             if (heading.sqrMagnitude > .1f)
+            {
+                Sound.Walk(actor, initialBudget - budget);
                 Turn(actor,board.rotation*heading,dt);
+            }
             return waypoint >= route.Length;
         }
 
@@ -623,6 +633,7 @@ namespace Battleheart
                 {
                     hitIssued = true;
                     opponent.Hit(bashing, health.AttackDamage(1));
+                    Sound.Strike(point);
                     if (feedback) feedback.Strike(knight.transform, opponent.transform, bashing ? BattlefieldFeedback.Impact.Bash : BattlefieldFeedback.Impact.Cut, point);
                 }
             }

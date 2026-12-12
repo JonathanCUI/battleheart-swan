@@ -70,7 +70,8 @@ namespace Battleheart
         Material areaMaterial, tetherMaterial, footprintMaterial;
         SpellEffect fire;
         readonly List<UnitHealth> fireTargets = new List<UnitHealth>();
-        double fireLandsAt;
+        double fireLandsAt = double.PositiveInfinity;
+        Vector3 firePoint;
         int held = -1;
         Vector3 pressPoint;
         bool moved, mouseDrag, waitForRelease;
@@ -175,6 +176,7 @@ namespace Battleheart
             }
             menu.SetPositionAndRotation(center, eye.transform.rotation);
             menu.localScale = Vector3.one * size;
+            if (!menu.gameObject.activeSelf) orders.Sound.At(BattleCue.Palm, center);
             menu.gameObject.SetActive(true);
         }
 
@@ -250,6 +252,7 @@ namespace Battleheart
             {
                 if (ready[hover] > Time.timeAsDouble) { HideMenu(); waitForRelease=true; return true; }
                 held = hover;
+                orders.Sound.At(BattleCue.PickSpell, menu.position);
                 mouseDrag = frame.mouse;
                 pressPoint = mouseDrag ? eye.WorldToScreenPoint(frame.ray.GetPoint(1f)) : frame.rightHand;
                 carried.sprite = art[hover];
@@ -406,6 +409,8 @@ namespace Battleheart
             {
                 if (!fire) fire=SpellEffect.Create(orders.Board, "HCFX_Meteor_03_Area", "Player meteor rain", Radius / 8f);
                 fire.PlayMeteorRain(area.transform.position);
+                firePoint = area.transform.position;
+                orders.Sound.At(BattleCue.RainCast, firePoint);
                 fireTargets.Clear();
                 fireTargets.AddRange(targets);
                 // The first stone falls 20 prefab units at 50 units/s, independent of tabletop scale.
@@ -413,6 +418,7 @@ namespace Battleheart
             }
             else
             {
+                orders.Sound.At((PlayerSpell)held == PlayerSpell.Ward ? BattleCue.Ward : BattleCue.Rally, area.transform.position);
                 foreach (var unit in targets)
                     if ((PlayerSpell)held == PlayerSpell.Ward) unit.RaiseShield();
                     else unit.Inspire();
@@ -421,8 +427,10 @@ namespace Battleheart
 
         void LateUpdate()
         {
-            if (fireTargets.Count > 0 && Time.timeAsDouble >= fireLandsAt)
+            if (Time.timeAsDouble >= fireLandsAt)
             {
+                fireLandsAt = double.PositiveInfinity;
+                orders.Sound.At(BattleCue.RainHits, firePoint);
                 foreach (var unit in fireTargets)
                     if (unit && unit.isActiveAndEnabled && unit.Alive) unit.GetComponent<SkeletonTarget>().Hit(false, 2);
                 fireTargets.Clear();
