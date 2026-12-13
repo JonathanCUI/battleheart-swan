@@ -10,7 +10,8 @@ namespace Battleheart
         internal AttackStyle Style => style;
         [SerializeField] AnimationClip followUp;
         static readonly int SecondAttack=Animator.StringToHash("Base Layer.Follow Up");
-        bool secondSwing;
+        bool secondSwing, charging;
+        internal bool Enraged => style==AttackStyle.BearSwipe && Alive && health.Current<=health.Maximum*.5f;
         int strikeState;
         float attackPhaseTime;
         Vector3[] leapRoute;
@@ -23,8 +24,9 @@ namespace Battleheart
         bool guardReady;
         int entryTarget;
         bool pursuing;
-        internal bool ShowHeavyChop => style == AttackStyle.HeavyChop && counterSwing &&
-            elapsed >= 0f && attackPhaseTime < counterSwing.length * contactWindow.x && !contact;
+        internal bool ShowHeavyChop => elapsed>=0f && !contact && (charging ||
+            (style==AttackStyle.HeavyChop && elapsed<ChopRelease));
+        float ChopRelease => counterSwing.length*.15f+.52f;
         internal bool ShowFlailCombo => style == AttackStyle.FlailPair && followUp && (elapsed >= 0f || secondSwing);
 
         internal bool Reserves(Vector3 goal,float gap)
@@ -134,6 +136,12 @@ namespace Battleheart
             (orders.Board.InverseTransformPoint(ally.transform.position)-orders.Board.InverseTransformPoint(transform.position)).sqrMagnitude<=1.6f*1.6f &&
             orders.ClearSight(transform,ally.transform);
 
+        internal void SetHealthScale(float scale)
+        {
+            // Inactive enemies in older scenes may not have run Awake yet.
+            if (!health) health=UnitHealth.FindOrCreate(gameObject,hitsToDefeat);
+            health.CapacityScale=scale;
+        }
         internal void EnterBattle(int preferred)
         {
             invading=true;entryTarget=preferred;guardReady=style==AttackStyle.Sword;
@@ -183,7 +191,8 @@ namespace Battleheart
                 return;
             }
             float stride = blending ? Mathf.Clamp01(animator.GetAnimatorTransitionInfo(0).normalizedTime) : 1f;
-            if (orders.March(transform,pursuit,ref nextCorner,dt*advanceSpeed*stride,dt,0f))
+            float speed=Enraged ? advanceSpeed*1.3f : advanceSpeed;
+            if (orders.March(transform,pursuit,ref nextCorner,dt*speed*stride,dt,0f))
             {
                 pursuit=null;
                 planIn=0f;
@@ -285,6 +294,7 @@ namespace Battleheart
             {
                 var look = Vector3.ProjectOnPlane((challenger ? challenger.transform.position : knight.KnightPosition) - transform.position, knight.BoardUp);
                 if (!knight.Turn(transform,look,dt,12f)) return;
+                charging=pounce && style==AttackStyle.BoarCharge && offset.magnitude>=2.1f;
                 pursuing=false;
                 strikeState=secondSwing && followUp?SecondAttack:Attack;
                 animator.CrossFadeInFixedTime(strikeState, .07f, 0, 0f);
@@ -308,7 +318,7 @@ namespace Battleheart
 
         void ResetAttack()
         {
-            elapsed=-1f;leapRoute=null;secondSwing=false;pursuing=false;animator.speed=1f;
+            elapsed=-1f;leapRoute=null;secondSwing=false;pursuing=false;charging=false;animator.speed=1f;
         }
 
         bool FinishHitReaction()
@@ -329,7 +339,7 @@ namespace Battleheart
             var clip=secondSwing && followUp?followUp:counterSwing;
             elapsed+=dt;
             // Hold the raised axe briefly. Both the direction and the spider's landing are committed.
-            bool windup=style==AttackStyle.HeavyChop && elapsed>clip.length*.15f && elapsed<clip.length*.15f+.52f;
+            bool windup=style==AttackStyle.HeavyChop && elapsed>clip.length*.15f && elapsed<ChopRelease;
             animator.speed=windup?.10f:(style==AttackStyle.FlailPair?1.32f:style==AttackStyle.WolfBite?1.18f:1f);
             attackPhaseTime+=dt*animator.speed;
             if(leapRoute!=null && elapsed>.21f && orders.March(transform,leapRoute,ref leapCorner,dt*8.2f,dt,0f))
@@ -342,7 +352,7 @@ namespace Battleheart
                 {
                     secondSwing=combo;
                     recovery=combo?.10f:style==AttackStyle.HeavyChop?1.80f:
-                        style==AttackStyle.WolfBite?.62f:style==AttackStyle.BoarCharge?1.65f:style==AttackStyle.BearSwipe?1.75f:
+                        style==AttackStyle.WolfBite?.62f:style==AttackStyle.BoarCharge?1.65f:style==AttackStyle.BearSwipe?(Enraged?.95f:1.75f):
                         style==AttackStyle.Pounce?1.55f:style==AttackStyle.FlailPair?1.45f:.98f;
                     animator.CrossFadeInFixedTime("Base Layer.Idle",.12f);
                 }
@@ -352,6 +362,8 @@ namespace Battleheart
         internal void CheckBlade(KnightOrders knight)
         {
             if (MovementLocked || contact || !Body || !engaged || elapsed < 0f || !Alive) return;
+            // A close target can touch the axe while it is still raised.
+            if (style==AttackStyle.HeavyChop && elapsed<ChopRelease) return;
             var target=AttackTarget(knight);
             var offset=knight.Board.InverseTransformVector(target.position-transform.position);
             if (Mathf.Abs(offset.y)>.75f || offset.x*offset.x+offset.z*offset.z>1.83f*1.83f ||
@@ -362,9 +374,12 @@ namespace Battleheart
             if (victim && Body.Touch(victim, false, strikeState, open, close, out var point))
             {
                 contact = true;
-                int damage = style == AttackStyle.HeavyChop || style == AttackStyle.BearSwipe ? 2 : 1;
+                int damage = charging || style == AttackStyle.HeavyChop || style == AttackStyle.BearSwipe ? 2 : 1;
+#if UNITY_EDITOR
+                if (Application.isBatchMode) Debug.Log($"FLOW_HIT {Time.time:F2} {name} -> {target.name} damage={damage*knight.EnemyPower}");
+#endif
                 knight.Sound.Strike(point);
-                if (challenger) { challenger.ReceiveDamage(damage); knight.Impact(transform,challenger.transform,point); }
+                if (challenger) { challenger.ReceiveDamage(damage*knight.EnemyPower); knight.Impact(transform,challenger.transform,point); }
                 else knight.ReceiveStrikeFrom(this,point,damage);
                 if(style==AttackStyle.Grasp)victim.GetComponent<UnitHealth>().SlowMovement();
                 if(style==AttackStyle.Pounce && victim.TryGetComponent<VenomStatus>(out var venom))venom.Apply();
@@ -392,7 +407,9 @@ namespace Battleheart
                 }
                 else fadeStartsAt = Time.timeAsDouble + CorpseHold;
             }
-            else if (Stunned || (holdHitUntil > 0 && !shieldBash)) return;
+            // Normal hits still deal full damage. A committed charge or enraged bear
+            // can only be interrupted by control (bash, stun, or a change of target).
+            else if (Stunned || (!shieldBash && (holdHitUntil > 0 || charging || Enraged))) return;
             else if (shieldBash || pursuing || leapRoute != null || (animator.layerCount == 1 && elapsed < 0f))
             {
                 if (shieldBash) guardReady = false;

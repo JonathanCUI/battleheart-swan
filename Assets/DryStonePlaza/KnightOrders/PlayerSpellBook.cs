@@ -49,7 +49,7 @@ namespace Battleheart
     internal sealed class PlayerSpellBook : MonoBehaviour
     {
         internal const float Radius = 4f;
-        const float Cooldown = 10f, HandButtonSize = .046f;
+        const float HandButtonSize = .046f;
         const float DesktopHoverHeight = Radius * 2f;
         static readonly Color[] Inks = { new Color(.30f,.78f,1f), new Color(1f,.51f,.16f), new Color(1f,.77f,.30f) };
         readonly Sprite[] art = new Sprite[4];
@@ -58,7 +58,7 @@ namespace Battleheart
         readonly double[] ready = new double[3];
         readonly List<UnitHealth> targets = new List<UnitHealth>();
         readonly List<Image> footprints = new List<Image>();
-        readonly string[] seconds = {"","1","2","3","4","5","6","7","8","9","10"};
+        string[] seconds;
         KnightOrders orders;
         Camera eye;
         Transform menu;
@@ -69,6 +69,8 @@ namespace Battleheart
         readonly Color32[] ribbonColors = new Color32[4];
         Material areaMaterial, tetherMaterial, footprintMaterial;
         SpellEffect fire;
+        SpellAccent fireball;
+        double lastFingerTime;
         readonly List<UnitHealth> fireTargets = new List<UnitHealth>();
         double fireLandsAt = double.PositiveInfinity;
         Vector3 firePoint;
@@ -106,6 +108,11 @@ namespace Battleheart
         internal void Initialize(KnightOrders battlefield, Camera camera)
         {
             orders = battlefield;
+            var durations=orders.Cooldowns;
+            int longest=Mathf.Max(durations.ward,Mathf.Max(durations.flame,durations.rally));
+            seconds=new string[longest+1];
+            seconds[0]=string.Empty;
+            for(int i=1;i<=longest;i++) seconds[i]=i.ToString();
             eye = camera;
             menu = CanvasAt(eye.transform, "Palm spells");
             for (int i = 0; i < art.Length; i++) art[i] = Art(i);
@@ -210,7 +217,7 @@ namespace Battleheart
         {
             for (int i=0; i<buttons.Length; i++)
             {
-                int left = Mathf.Clamp(Mathf.CeilToInt((float)(ready[i]-Time.timeAsDouble)),0,10);
+                int left = Mathf.Clamp(Mathf.CeilToInt((float)(ready[i]-Time.timeAsDouble)),0,seconds.Length-1);
                 buttons[i].enabled = timers[i].enabled = held != i;
                 Color tint = left>0 ? new Color(.36f,.36f,.36f,.9f) : Color.white;
                 if (held >= 0) tint.a = .45f;
@@ -252,6 +259,8 @@ namespace Battleheart
             {
                 if (ready[hover] > Time.timeAsDouble) { HideMenu(); waitForRelease=true; return true; }
                 held = hover;
+                lastFingerTime = Time.unscaledTimeAsDouble;
+                Debug.Log($"BATTLEHEART_PALM pick {(PlayerSpell)held}");
                 orders.Sound.At(BattleCue.PickSpell, menu.position);
                 mouseDrag = frame.mouse;
                 pressPoint = mouseDrag ? eye.WorldToScreenPoint(frame.ray.GetPoint(1f)) : frame.rightHand;
@@ -361,13 +370,30 @@ namespace Battleheart
 
         bool Drag(PointerFrame frame)
         {
-            if (!frame.valid || frame.awaitingHand || frame.owner != (mouseDrag?2:1) ||
-                frame.mouse != mouseDrag || (!mouseDrag && !frame.rightPinchTracked))
+            // SwanPointer marks short gaps for the captured hand for up to 100 ms.
+            if (!mouseDrag && frame.owner==1 && frame.awaitingHand) return true;
+            // On Swan the aim pose can outlive both fingertip positions when opening the hand.
+            // It may confirm the last visible preview, but must never move it or start a cast.
+            bool aimFallback = frame.rightAimTracked && Time.unscaledTimeAsDouble-lastFingerTime < .10;
+            if (!frame.valid || frame.owner != (mouseDrag?2:1) ||
+                frame.mouse != mouseDrag || (!mouseDrag && !frame.rightPinchTracked && !aimFallback))
             {
+                Debug.Log($"BATTLEHEART_PALM cancel {(PlayerSpell)held} tracking");
                 Cancel();
                 waitForRelease=frame.down || frame.awaitingHand;
                 return true;
             }
+            // Opening the fingers shifts their midpoint. Commit the last preview
+            // seen while pinched, including its highlighted recipients.
+            if (!mouseDrag && !frame.down)
+            {
+                if (area.enabled) Cast();
+                else Debug.Log($"BATTLEHEART_PALM cancel {(PlayerSpell)held} no ground preview");
+                Cancel();
+                return true;
+            }
+            if (!mouseDrag && !frame.rightPinchTracked) return true;
+            lastFingerTime=Time.unscaledTimeAsDouble;
             // Drop straight from the pinch onto the board, regardless of head pose.
             Ray aim = mouseDrag ? frame.ray : new Ray(frame.rightHand, -orders.Board.up);
             if (mouseDrag)
@@ -398,7 +424,8 @@ namespace Battleheart
 
         void Cast()
         {
-            ready[held]=Time.timeAsDouble+Cooldown;
+            Debug.Log($"BATTLEHEART_PALM cast {(PlayerSpell)held} targets={targets.Count}");
+            ready[held]=Time.timeAsDouble+orders.Cooldowns.Palm((PlayerSpell)held);
             pulse.transform.position=area.transform.position;
             pulseStarted=Time.unscaledTimeAsDouble;
             pulseColor=Inks[held];
@@ -409,12 +436,14 @@ namespace Battleheart
             {
                 if (!fire) fire=SpellEffect.Create(orders.Board, "HCFX_Meteor_03_Area", "Player meteor rain", Radius / 8f);
                 fire.PlayMeteorRain(area.transform.position);
+                if (!fireball) fireball = SpellAccent.Create(orders.Board, PlayerSpell.Flame);
+                fireball.Launch(carried.transform.position, area.transform.position);
                 firePoint = area.transform.position;
                 orders.Sound.At(BattleCue.RainCast, firePoint);
                 fireTargets.Clear();
                 fireTargets.AddRange(targets);
                 // The first stone falls 20 prefab units at 50 units/s, independent of tabletop scale.
-                fireLandsAt = Time.timeAsDouble + .40;
+                fireLandsAt = Time.timeAsDouble + SpellAccent.FlightTime;
             }
             else
             {
@@ -463,6 +492,7 @@ namespace Battleheart
             if (carried) Destroy(carried.transform.parent.gameObject);
             if (area) Destroy(area.transform.parent.gameObject);
             if (fire) Destroy(fire.gameObject);
+            if (fireball) Destroy(fireball.gameObject);
             if (areaMaterial) Destroy(areaMaterial);
             if (tetherMaterial) Destroy(tetherMaterial);
             if (tetherMesh) Destroy(tetherMesh);

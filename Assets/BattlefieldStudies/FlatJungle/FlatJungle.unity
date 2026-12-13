@@ -1257,7 +1257,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 5
+  capacity: 8
   skin: {fileID: 37622272}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -9232,7 +9232,7 @@ MonoBehaviour:
   orders: {fileID: 1743532534}
   healer: 1
   fireMage: 0
-  castCycle: 2.7166667
+  castCycle: 2.6
   spellImpact: {fileID: 0}
   muzzle: {fileID: 1700581054}
   projectile: {fileID: 0}
@@ -11302,7 +11302,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 2
+  capacity: 3
   skin: {fileID: 475297594}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -27241,7 +27241,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 10, y: 10}
   m_Shadows:
-    m_Type: 1
+    m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 0.61
@@ -33722,7 +33722,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 3
+  capacity: 4
   skin: {fileID: 0}
   damageTint: {fileID: 0}
   healTint: {fileID: 0}
@@ -38658,7 +38658,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 2
+  capacity: 3
   skin: {fileID: 671348807}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -40538,7 +40538,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 3
+  capacity: 4
   skin: {fileID: 0}
   damageTint: {fileID: 0}
   healTint: {fileID: 0}
@@ -40898,7 +40898,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 2
+  capacity: 3
   skin: {fileID: 1971832326}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -44498,6 +44498,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1704104483}
     m_Modifications:
+    - target: {fileID: 7505397418092492852, guid: 00d42421e3e95e14ab58d6d6e967c9c9,
+        type: 3}
+      propertyPath: capacity
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 2281635977836768040, guid: 00d42421e3e95e14ab58d6d6e967c9c9,
         type: 3}
       propertyPath: m_Name
@@ -46604,6 +46609,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1704104483}
     m_Modifications:
+    - target: {fileID: 1321718412700190704, guid: cfdcf81fb4b2045499d07a0e90106154,
+        type: 3}
+      propertyPath: capacity
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 1396574955050214479, guid: cfdcf81fb4b2045499d07a0e90106154,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -47362,7 +47372,16 @@ MonoBehaviour:
     type: 2}
   shieldBash: {fileID: -7490194720646396897, guid: 3eb9f11fd34a7644aa74adf2347f7e4a,
     type: 2}
-  knightHealth: 9
+  knightHealth: 12
+  frontalHeavyGuard: 0.35
+  cooldowns:
+    taunt: 14
+    aimedShot: 12
+    fireburst: 15
+    groupHeal: 18
+    ward: 16
+    flame: 16
+    rally: 18
   speed: 3.2
   companions:
   - {fileID: 1905827238}
@@ -47391,72 +47410,88 @@ MonoBehaviour:
     - enemy: {fileID: 664271598}
       entrance: {x: 5.6, y: 0, z: 0.45}
       preferredHero: 0
+      warning: 0
     spacing: 2
     reinforcementAfter: 30
-    restAfterClear: 2.4
+    restAfterClear: 1.8
   - arrivals:
-    - enemy: {fileID: 859872287}
-      entrance: {x: 4, y: 0, z: -3}
-      preferredHero: 0
     - enemy: {fileID: 733283635}
       entrance: {x: 4.1, y: 0, z: 2.3}
       preferredHero: 0
-    spacing: 3.4
-    reinforcementAfter: 28
-    restAfterClear: 3
-  - arrivals:
-    - enemy: {fileID: 375302817}
-      entrance: {x: -6.1, y: 0, z: -4.9}
-      preferredHero: 1
-    - enemy: {fileID: 1152600446}
-      entrance: {x: 5.6, y: 0, z: 0.45}
+      warning: 0
+    - enemy: {fileID: 859872287}
+      entrance: {x: 3, y: 0, z: -4.4}
       preferredHero: 0
+      warning: 0.9
+    spacing: 1.8
+    reinforcementAfter: 25
+    restAfterClear: 2.2
+  - arrivals:
     - enemy: {fileID: 1712942436}
       entrance: {x: 4, y: 0, z: -3}
       preferredHero: 0
-    spacing: 2.65
-    reinforcementAfter: 23
-    restAfterClear: 4.3
-  - arrivals:
-    - enemy: {fileID: 1757505613}
-      entrance: {x: 4, y: 0, z: -3}
+      warning: 0
+    - enemy: {fileID: 375302817}
+      entrance: {x: -6.1, y: 0, z: -4.9}
+      preferredHero: 1
+      warning: 0.85
+    - enemy: {fileID: 1152600446}
+      entrance: {x: 4.1, y: 0, z: 2.3}
       preferredHero: 0
+      warning: 0
+    spacing: 1.55
+    reinforcementAfter: 21
+    restAfterClear: 2.8
+  - arrivals:
     - enemy: {fileID: 1464393032}
       entrance: {x: 4.1, y: 0, z: 2.3}
       preferredHero: 0
+      warning: 0
+    - enemy: {fileID: 1757505613}
+      entrance: {x: -6.1, y: 0, z: -4.9}
+      preferredHero: 0
+      warning: 0.95
     - enemy: {fileID: 475297597}
       entrance: {x: 4, y: 0, z: -3}
       preferredHero: 1
-    spacing: 2.5
-    reinforcementAfter: 21
-    restAfterClear: 6
+      warning: 0
+    spacing: 1.6
+    reinforcementAfter: 19
+    restAfterClear: 1.7
   - arrivals:
     - enemy: {fileID: 37622275}
       entrance: {x: 5.6, y: 0, z: 0.45}
       preferredHero: 0
+      warning: 0
     - enemy: {fileID: 1616450654}
-      entrance: {x: 4, y: 0, z: -3}
+      entrance: {x: 3, y: 0, z: -4.4}
       preferredHero: 0
+      warning: 0.9
     - enemy: {fileID: 2016691255}
       entrance: {x: -6.1, y: 0, z: -4.9}
       preferredHero: 1
-    spacing: 3.25
-    reinforcementAfter: 20
-    restAfterClear: 7.5
+      warning: 0.95
+    spacing: 1.4
+    reinforcementAfter: 19
+    restAfterClear: 2.6
   - arrivals:
     - enemy: {fileID: 1772809596}
       entrance: {x: 5.6, y: 0, z: 0.45}
       preferredHero: 0
-    - enemy: {fileID: 1404433463}
-      entrance: {x: 4, y: 0, z: -3}
-      preferredHero: 1
-    - enemy: {fileID: 1468141511}
-      entrance: {x: -6.1, y: 0, z: -4.9}
-      preferredHero: 2
+      warning: 0
     - enemy: {fileID: 2019063169}
       entrance: {x: 4.1, y: 0, z: 2.3}
       preferredHero: 0
-    spacing: 2.15
+      warning: 0.8
+    - enemy: {fileID: 1468141511}
+      entrance: {x: -6.1, y: 0, z: -4.9}
+      preferredHero: 2
+      warning: 0.95
+    - enemy: {fileID: 1404433463}
+      entrance: {x: -5.6, y: 0, z: 2.1}
+      preferredHero: 1
+      warning: 0.95
+    spacing: 1.45
     reinforcementAfter: 20
     restAfterClear: 0
   portal: {fileID: 157962960}
@@ -48872,7 +48907,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 5
+  capacity: 8
   skin: {fileID: 1635242970}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -54262,7 +54297,7 @@ MonoBehaviour:
   orders: {fileID: 1743532534}
   healer: 0
   fireMage: 0
-  castCycle: 0
+  castCycle: 2.06
   spellImpact: {fileID: 0}
   muzzle: {fileID: 1905827236}
   projectile: {fileID: 1889692976}
@@ -55246,7 +55281,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 9
+  capacity: 12
   skin: {fileID: 75893901}
   damageTint: {fileID: 2100000, guid: ca4f783796c62ee4b9fcd4aeabe6979a, type: 2}
   healTint: {fileID: 2713467160299693406, guid: ca4f783796c62ee4b9fcd4aeabe6979a,
@@ -57925,6 +57960,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1704104483}
     m_Modifications:
+    - target: {fileID: 6846776174105502495, guid: 1a71942822b7b2445842b6f5f13ccdd9,
+        type: 3}
+      propertyPath: capacity
+      value: 15
+      objectReference: {fileID: 0}
     - target: {fileID: 5253117528068159688, guid: 1a71942822b7b2445842b6f5f13ccdd9,
         type: 3}
       propertyPath: m_LocalPosition.x

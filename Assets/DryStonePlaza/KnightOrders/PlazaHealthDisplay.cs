@@ -68,7 +68,7 @@ namespace Battleheart
                 if (bar.health.MovementMultiplier < 1f) mask |= 2;
                 if (bar.enemy && bar.enemy.ShowHeavyChop) mask |= 4;
                 if (bar.enemy && bar.enemy.ShowFlailCombo) mask |= 8;
-                if (bar.health.Inspired) mask |= 16;
+                if (bar.health.Inspired || (bar.enemy && bar.enemy.Enraged)) mask |= 16;
             }
             if (mask == bar.statusMask) return;
             bar.statusMask = mask;
@@ -109,26 +109,84 @@ namespace Battleheart
         internal bool CanFocus(UnitHealth unit) => unit && unit.isActiveAndEnabled && unit.Alive &&
             knightOrders.isActiveAndEnabled && !knightOrders.EntryLocked && heroes.ContainsKey(unit);
 
-        internal bool StepSkill(PointerFrame frame,float nearest,bool pinch)
+        internal bool StepSkill(PointerFrame frame,float nearest,bool pinch,bool overHero=false)
         {
             HeroSkillIcon gaze=null;
             foreach (var bar in heroes.Values)
             {
                 if (!bar.skill.isActiveAndEnabled || !CanFocus(bar.health)) continue;
-                float depth=bar.skill.RayHitDepth(frame.ray);
+                float depth=bar.skill.RayHitDepth(frame.ray,!frame.mouse && !overHero);
                 if (depth>=nearest) continue;
                 nearest=depth;
                 gaze=bar.skill;
             }
+            // Let the eye move up to read the card. Only the icon accepts a cast.
+            HeroSkillIcon reading=null;
+            if (!gaze && !overHero)
+                foreach (var bar in heroes.Values)
+                    if (bar.skill.isActiveAndEnabled && CanFocus(bar.health) && bar.skill.Reading(frame.ray))
+                    {
+                        reading=bar.skill;
+                        break;
+                    }
             foreach (var bar in heroes.Values)
-                if (bar.skill.isActiveAndEnabled) bar.skill.SetGazeFocus(bar.skill==gaze);
+                if (bar.skill.isActiveAndEnabled)
+                    bar.skill.SetGazeFocus(bar.skill==gaze || bar.skill==reading,Time.unscaledTimeAsDouble);
 
             var left=PickPoke(0,(frame.trackedTips&1)!=0,frame.leftIndexTip);
             var right=PickPoke(1,(frame.trackedTips&2)!=0,frame.rightIndexTip);
             var pressed=left ? left : right;
             if (pressed) pressed.Use();
             else if (gaze && (pinch || frame.pinchEdges!=0)) gaze.Use();
-            return gaze || pressed;
+            return gaze || pressed || reading;
+        }
+
+        // Use the visible span from the feet to the bar for selection only.
+        // This covers loose clothing, the head and gaps in a casting pose without
+        // inflating any of the colliders used for combat, pathfinding or occlusion.
+        internal UnitHealth AssistHero(Ray ray,float nearest,out Vector3 point)
+        {
+            point=default;
+            UnitHealth winner=null;
+            float best=float.PositiveInfinity;
+            float scale=knightOrders.Board.TransformVector(Vector3.up).magnitude;
+            foreach (var bar in heroes.Values)
+            {
+                if (!CanFocus(bar.health) || !bar.panel.gameObject.activeInHierarchy) continue;
+                var bottom=bar.health.transform.position+Vector3.up*(scale*.18f);
+                var top=bar.panel.position;
+                // Project the vertical segment into the plane normal to the gaze ray.
+                var span=Vector3.ProjectOnPlane(top-bottom,ray.direction);
+                float t=Mathf.Clamp01(Vector3.Dot(ray.origin-bottom,span)/Mathf.Max(1e-8f,span.sqrMagnitude));
+                var center=Vector3.Lerp(bottom,top,t);
+                float depth=Vector3.Dot(center-ray.origin,ray.direction);
+                if (depth<=0 || depth>nearest+scale*.5f) continue;
+                float miss=(ray.GetPoint(depth)-center).magnitude;
+                float radius=scale*.38f+Mathf.Min(scale*.27f,depth*.013f);
+                if (miss>radius || miss/depth>=best) continue;
+                best=miss/depth;
+                winner=bar.health;
+                point=center;
+            }
+            return winner;
+        }
+
+        internal UnitHealth NearPinch(Vector3 pinch)
+        {
+            float scale=knightOrders.Board.TransformVector(Vector3.up).magnitude;
+            float best=Mathf.Clamp(scale*.48f+.004f,.013f,.033f);
+            UnitHealth winner=null;
+            foreach(var bar in heroes.Values)
+            {
+                if(!CanFocus(bar.health) || !bar.panel.gameObject.activeInHierarchy) continue;
+                Vector3 feet=bar.health.transform.position;
+                if(pinch.y<feet.y-.008f || pinch.y>bar.panel.position.y+.006f) continue;
+                float gap=Vector3.ProjectOnPlane(pinch-feet,Vector3.up).magnitude;
+                if(gap>=best) continue;
+                best=gap;
+                winner=bar.health;
+            }
+            return winner;
         }
         HeroSkillIcon PickPoke(int hand,bool tracked,Vector3 position)
         {
@@ -268,7 +326,11 @@ namespace Battleheart
                         bar.hourglass.Present(bar.health.HourglassFraction, dt);
                     else if (bar.ClockVisible) bar.hourglass.Hide();
                 }
-                if(!bar.health.isActiveAndEnabled){if(bar.panel.gameObject.activeSelf)bar.panel.gameObject.SetActive(false);continue;}
+                if(knightOrders.EntryLocked || !bar.health.isActiveAndEnabled)
+                {
+                    if(bar.panel.gameObject.activeSelf) bar.panel.gameObject.SetActive(false);
+                    continue;
+                }
                 float value = (float)bar.health.Current / bar.health.Maximum;
                 if (value < bar.ratio) bar.hold = .15f;
                 if (value != bar.ratio) SetWidth(bar.fill, value);
@@ -289,6 +351,7 @@ namespace Battleheart
                 if (facing.sqrMagnitude<1e-8f) facing=Vector3.ProjectOnPlane(bar.panel.forward,Vector3.up);
                 bar.panel.SetPositionAndRotation(anchor,Quaternion.LookRotation(
                     facing.sqrMagnitude>=1e-8f ? facing : Vector3.forward,Vector3.up));
+                if (viewer && bar.skill) bar.skill.PlaceDescription(viewer.transform.position,Time.unscaledDeltaTime);
             }
         }
     }

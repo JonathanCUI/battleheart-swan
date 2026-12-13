@@ -100,7 +100,7 @@ namespace Battleheart
             knight.CrossFadeInFixedTime(route != null ? Walk : Idle, .10f);
         }
 
-        internal int ClosestParty(Vector3 from)
+        internal int ClosestParty(Vector3 from, float knightPenalty=0f)
         {
             int result = -1;
             float best = float.PositiveInfinity;
@@ -109,6 +109,13 @@ namespace Battleheart
                 var ally = Party[i];
                 if (!ally || !ally.isActiveAndEnabled || !ally.Alive) continue;
                 float distance = FlatSquare(LocalPosition(ally.transform) - from);
+                // Wolves prefer an exposed support on entry. A knight who steps
+                // far enough forward still intercepts them, as does a taunt.
+                if (knightPenalty>0f && ally==KnightHealth)
+                {
+                    float adjusted=Mathf.Sqrt(distance)+knightPenalty;
+                    distance=adjusted*adjusted;
+                }
                 if (distance >= best) continue;
                 best = distance;
                 result = i;
@@ -182,8 +189,9 @@ namespace Battleheart
                 {
                     var ally = Party[i];
                     if (!ally || !ally.isActiveAndEnabled || !ally.Alive) continue;
-                    // Leave space around the caster for walking. Self-healing starts with a direct hit.
-                    if (ally.transform==CommandActor && ally!=aimedAlly) continue;
+                    // A deliberate return to the caster's feet after dragging out allows self-healing.
+                    if (ally.transform==CommandActor && ally!=aimedAlly &&
+                        (localRay.HasValue || !travelled || FlatSquare(point-CommandOrigin)>.38f*.38f)) continue;
                     candidate = ally.transform;
                 }
                 else
@@ -193,8 +201,19 @@ namespace Battleheart
                     candidate = enemy.transform;
                 }
                 bool held = candidate==Target;
-                float distance = DragDistance(LocalPosition(candidate), point, localRay, depth, floor);
+                Vector3 feet=LocalPosition(candidate);
+                float distance = localRay.HasValue ? DragDistance(feet, localRay.Value, depth, floor) :
+                    Mathf.Sqrt(FlatSquare(point-feet));
                 if (distance > (held ? DragReleaseRadius : DragAcquireRadius)) continue;
+                // In a melee the press may already be inside a recipient's magnetic area.
+                // Pulling away or strafing must still give the player a move command.
+                if (!localRay.HasValue && candidate!=CommandActor && FlatSquare(feet-pressedAt)<=DragReleaseRadius*DragReleaseRadius)
+                {
+                    Vector3 travel=point-pressedAt;
+                    Vector3 toward=feet-pressedAt;
+                    float dot=travel.x*toward.x+travel.z*toward.z;
+                    if (dot<=0f || (!held && dot*dot<.20f*FlatSquare(travel)*FlatSquare(toward))) continue;
+                }
                 float score = distance - (held ? DragSwitchBias : 0f);
                 if (score >= bestScore) continue;
                 bestScore = score;
@@ -203,18 +222,12 @@ namespace Battleheart
             return best;
         }
 
-        static float DragDistance(Vector3 feet, Vector3 point, Ray? ray, float depth, bool floor)
+        static float DragDistance(Vector3 feet, Ray ray, float depth, bool floor)
         {
             const float bottom=.22f, top=1.55f;
-            if (!ray.HasValue)
-            {
-                var delta=point-feet;
-                delta.y-=Mathf.Clamp(delta.y,bottom,top);
-                return delta.magnitude;
-            }
             // Closest approach between the hand-directed ray and a vertical segment on the miniature.
-            var origin=ray.Value.origin;
-            var dir=ray.Value.direction;
+            var origin=ray.origin;
+            var dir=ray.direction;
             float horizontal=FlatSquare(dir);
             float along=horizontal>.00001f
                 ? ((feet.x-origin.x)*dir.x+(feet.z-origin.z)*dir.z)/horizontal
@@ -223,7 +236,7 @@ namespace Battleheart
             var axisPoint=feet+Vector3.up*height;
             along=Vector3.Dot(axisPoint-origin,dir);
             if (along<0f || (!floor && along>depth+.38f)) return float.PositiveInfinity;
-            var closest=ray.Value.GetPoint(Mathf.Min(along,depth));
+            var closest=ray.GetPoint(Mathf.Min(along,depth));
             axisPoint.y=feet.y+Mathf.Clamp(closest.y-feet.y,bottom,top);
             return Vector3.Distance(closest,axisPoint);
         }

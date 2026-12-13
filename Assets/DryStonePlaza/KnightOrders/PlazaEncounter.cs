@@ -12,6 +12,7 @@ namespace Battleheart
             public SkeletonTarget enemy;
             public Vector3 entrance;
             public int preferredHero;
+            [Min(0)] public float warning;
         }
         [System.Serializable] sealed class Wave
         {
@@ -22,8 +23,12 @@ namespace Battleheart
         [SerializeField] Transform[] heroes;
         [SerializeField] Wave[] waves;
         [SerializeField] Transform portal, result;
-        [SerializeField] GameObject victory,defeat;
-        [SerializeField] PlazaHealthDisplay display;
+        internal BattleBanner Banner { get; private set; }
+        // A replay click confirms the next round. Consume it once on scene reload.
+        static string confirmedReplay;
+        static BattleDifficulty replayDifficulty;
+        internal BattleDifficulty Difficulty { get; private set; }
+        bool replay;
         [SerializeField] PartyArrivalGate partyGate;
         [SerializeField] PartyArrivalGate[] additionalGates;
         PartyMaterialization[] reveals;
@@ -35,6 +40,9 @@ namespace Battleheart
         const float MaterializeTime=1.17f, HeroStartInterval=.30f, Warning=.48f;
         void Awake()
         {
+            replay=confirmedReplay==gameObject.scene.path;
+            Difficulty=replay ? replayDifficulty : BattleDifficulty.Medium;
+            confirmedReplay=null;
             orders.EntryLocked=true;
             reveals = new PartyMaterialization[heroes.Length];
             if (partyGate) partyGate.Close();
@@ -53,7 +61,6 @@ namespace Battleheart
         void Start()
         {
             since = orders.BattleTime;
-            orders.Sound.Begin();
             UpdateHero(since);
         }
 
@@ -81,9 +88,24 @@ namespace Battleheart
                 finishedHeroes++;
             }
             if (finishedHeroes != heroes.Length) return;
+            if (replay) BeginBattle(now);
+            else Banner=BattleBanner.Show(orders.Board,BattleBanner.Page.Ready,Difficulty);
+        }
+        void BeginBattle(float now)
+        {
+            if (Banner) Difficulty=Banner.Selection;
+            float strength=Difficulty==BattleDifficulty.Easy ? .9f : Difficulty==BattleDifficulty.Hard ? 1.2f : 1f;
+            orders.EnemyPower=strength;
+            foreach (var group in waves)
+                foreach (var spawn in group.arrivals)
+                    spawn.enemy.SetHealthScale(strength);
+            if (Banner) Destroy(Banner.gameObject);
+            Banner=null;
+            orders.Sound.Begin();
             orders.EntryLocked = false;
             playing = true;
-            arrivalAt = waveAt = now + 3f;
+            arrivalAt = waveAt = now + .95f;
+            Debug.Log($"BATTLEHEART_BATTLE_BEGIN {Difficulty} strength={strength}");
             foreach (var ally in heroes)
             {
                 if (!ally.TryGetComponent<SupportHero>(out var support)) continue;
@@ -108,10 +130,17 @@ namespace Battleheart
             float now=orders.BattleTime;
             if(finished)
             {
-                if(now>=finishAt){result.gameObject.SetActive(true);result.rotation=display.ViewRotation();}
+                if (now<finishAt || reloading) return;
+                if (!Banner) Banner=BattleBanner.Show(orders.Board,won?BattleBanner.Page.Victory:BattleBanner.Page.Defeat,Difficulty);
+                else if (Banner.Confirmed) Replay();
                 return;
             }
-            if (!playing) { UpdateHero(now); return; }
+            if (!playing)
+            {
+                if (finishedHeroes<heroes.Length) UpdateHero(now);
+                else if (Banner && Banner.Confirmed) BeginBattle(now);
+                return;
+            }
             bool alive=false;foreach(var p in orders.Party)alive|=p.Alive;
             if(!alive){End(false);return;}
             int active=0;
@@ -120,16 +149,18 @@ namespace Battleheart
             if(entry<current.arrivals.Length)
             {
                 var spawn=current.arrivals[entry];
-                if(!arriving && active<3 && now>=arrivalAt-Warning)
+                float warning=Mathf.Max(Warning,spawn.warning);
+                if(!arriving && active<3 && now>=arrivalAt-warning)
                 {
-                    arriving=true;arrivalAt=Mathf.Max(arrivalAt,now+Warning-Time.deltaTime);
+                    arriving=true;arrivalAt=Mathf.Max(arrivalAt,now+warning-Time.deltaTime);
                     var p=spawn.entrance;if(orders.Surface(p,out var ground))p.y=ground.y;
                     spawn.enemy.transform.position=orders.Board.TransformPoint(p);
                     PlayArrival(spawn.enemy.transform.position, enemyArrivals, "Loot_drop", .64f);
                 }
                 if(!arriving)return;
                 if(now<arrivalAt)return;
-                int closest=orders.ClosestParty(orders.Board.InverseTransformPoint(spawn.enemy.transform.position));
+                float knightPenalty=spawn.enemy.Style==SkeletonTarget.AttackStyle.WolfBite ? 1.35f : 0f;
+                int closest=orders.ClosestParty(orders.Board.InverseTransformPoint(spawn.enemy.transform.position),knightPenalty);
                 if (closest<0) return;
                 var target=orders.Party[closest].transform;
                 Vector3 face=Vector3.ProjectOnPlane(target.position-spawn.enemy.transform.position,orders.BoardUp);
@@ -151,18 +182,17 @@ namespace Battleheart
             orders.Sound.End(success);
             orders.enabled=false;portal.gameObject.SetActive(false);
             foreach(var h in heroes){var s=h.GetComponent<SupportHero>();if(s)s.enabled=false;}
-            victory.SetActive(won);defeat.SetActive(!won);
         }
-        internal bool RestartFrom(GameObject hit)
+        void Replay()
         {
-            if(!finished || reloading || !result.gameObject.activeSelf || !hit || !hit.transform.IsChildOf(result))return false;
             reloading=true;var scene=gameObject.scene;
+            confirmedReplay=scene.path;
+            replayDifficulty=Banner.Selection;
 #if UNITY_EDITOR
             UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path,new LoadSceneParameters(LoadSceneMode.Single));
 #else
             SceneManager.LoadSceneAsync(scene.buildIndex,LoadSceneMode.Single);
 #endif
-            return true;
         }
     }
 }

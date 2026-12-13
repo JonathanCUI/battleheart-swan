@@ -15,13 +15,15 @@ namespace Battleheart
         [Tooltip("Leave empty for a healer who restores health at the cast gesture.")]
         [SerializeField] Transform projectile;
         SpellEffect smallFireball, smallFireHit, pyroblast, pyroblastHit;
-        ParticleSystem fireboltWake;
+        ParticleSystem fireboltWake, pyroblastWake;
+        MaterialPropertyBlock ignition;
+        static readonly int IgnitedAt = Shader.PropertyToID("_IgnitedAt");
         [SerializeField] ParticleSystem staffFlare;
         StaffHealFocus healingFocus;
         [SerializeField] AnimationClip action;
         [SerializeField, Range(0f,1f)] float releasePhase = .4f;
-        // The mage's torso starts recoiling on frame 21 of the 50-frame staff cast.
-        const float FireboltReleasePhase = 21f / 50f;
+        const float FireballSpeed = 12f; // Board units per combat second for both casts.
+        static readonly int CastRate = Animator.StringToHash("CastRate");
         // The crossbow's loaded bolt disappears on source frame 16 (60-frame clip).
         const float CrossbowDeparture = 16f / 60f;
         static readonly int LiftRate = Animator.StringToHash("LiftRate");
@@ -47,6 +49,7 @@ namespace Battleheart
         float trailScale = 1f, trailLifetime, trailRemaining;
         SkeletonTarget queuedShot, powerTarget;
         CapsuleCollider aimedBody;
+        Vector3 boltAim, burstAim;
         internal KnightOrders Orders => orders;
         internal bool Alive => life && life.Alive;
         internal bool Healer => healer;
@@ -57,6 +60,11 @@ namespace Battleheart
         {
             if (!CanUsePowerShot || !assignment.TryGetComponent<SkeletonTarget>(out var enemy) || !enemy.Alive) return false;
             queuedShot = enemy;
+            if (fireMage)
+            {
+                aimedBody=enemy.GetComponent<CapsuleCollider>();
+                burstAim=TargetPoint(aimedBody,enemy.transform);
+            }
             walkingToGround = false;
             if (route != null) SetRoute(null);
             return true;
@@ -71,7 +79,12 @@ namespace Battleheart
             powerArrow.localPosition=Local(muzzle);
             var direction=PowerAimPoint()-powerArrow.localPosition;
             if (direction.sqrMagnitude>.000001f) powerArrow.localRotation=Quaternion.LookRotation(direction);
-            if (pyroblast) pyroblast.Play();
+            if (pyroblast)
+            {
+                pyroblast.Play();
+                Ignite(pyroblastWake, powerArrow);
+                Debug.Log("BATTLEHEART_FIREBALL greater launch");
+            }
             else powerArrow.gameObject.SetActive(true);
             if (aimedFlight)
             {
@@ -89,9 +102,27 @@ namespace Battleheart
                 aimedFlight.Play(true);
             }
         }
-        Vector3 PowerAimPoint() => aimedBody && aimedBody.enabled
-            ? orders.Board.InverseTransformPoint(aimedBody.bounds.center)
-            : Local(powerTarget.transform) + Vector3.up * 1.02f;
+        Vector3 TargetPoint(CapsuleCollider body,Transform target) => body && body.enabled
+            ? orders.Board.InverseTransformPoint(body.bounds.center)
+            : Local(target) + Vector3.up * 1.02f;
+
+        Vector3 PowerAimPoint()
+        {
+            if (powerTarget.Alive) burstAim=TargetPoint(aimedBody,powerTarget.transform);
+            return burstAim;
+        }
+
+        // If an ally got the kill, finish the visible cast at the last known point.
+        // No damage, stun or automatic retargeting on this path.
+        bool FinishMiss(Transform shot, ParticleSystem wake, SpellEffect impact, Vector3 end, float dt)
+        {
+            shot.localPosition=Vector3.MoveTowards(shot.localPosition,end,FireballSpeed*dt);
+            wake.transform.SetPositionAndRotation(shot.position,shot.rotation);
+            if (shot.localPosition!=end) return false;
+            impact.Impact(orders.Board,shot.position,-shot.forward);
+            Debug.Log("BATTLEHEART_FIREBALL lost target, visual impact only");
+            return true;
+        }
 
         void FlyAimedShot(float dt)
         {
@@ -102,11 +133,15 @@ namespace Battleheart
                 if (trailRemaining <= 0f) powerArrow.gameObject.SetActive(false);
                 return;
             }
-            if (powerTarget && powerTarget.Alive)
+            if (fireMage && (!powerTarget || !powerTarget.Alive))
+            {
+                if (!FinishMiss(powerArrow,pyroblastWake,pyroblastHit,burstAim,dt)) return;
+            }
+            else if (powerTarget && powerTarget.Alive)
             {
                 var start=powerArrow.localPosition;
                 var end=PowerAimPoint();
-                var next=Vector3.MoveTowards(start,end,(fireMage ? 16f : 30f)*dt);
+                var next=Vector3.MoveTowards(start,end,(fireMage ? FireballSpeed : 30f)*dt);
                 bool contact = next == end;
                 if (SurfaceContact(aimedBody, start, ref next)) contact = true;
                 if (orders.SegmentClear(orders.Board.TransformPoint(start),orders.Board.TransformPoint(next),transform,powerTarget.transform))
@@ -114,11 +149,13 @@ namespace Battleheart
                     var step=next-start;
                     if (step.sqrMagnitude>1e-8f) powerArrow.localRotation=Quaternion.LookRotation(step);
                     powerArrow.localPosition=next;
+                    if (pyroblastWake) pyroblastWake.transform.SetPositionAndRotation(powerArrow.position, powerArrow.rotation);
                     if (!contact) return;
                     powerTarget.Hit(false,life.AttackDamage(3*NormalArrowDamage));
                     orders.Sound.At(fireMage ? BattleCue.PyroHit : BattleCue.AimedHit, powerArrow.position);
                     if (fireMage)
                     {
+                        Debug.Log("BATTLEHEART_FIREBALL greater hit");
                         pyroblastHit.Impact(powerTarget.transform, powerArrow.position, -powerArrow.forward);
                         if (powerTarget.Alive) powerTarget.Stun(orders.Board, 3f);
                     }
@@ -136,6 +173,7 @@ namespace Battleheart
             }
             powerTarget=null;
             aimedBody=null;
+            if (pyroblastWake) pyroblastWake.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             if (aimedFlight)
             {
                 aimedFlight.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -159,6 +197,7 @@ namespace Battleheart
 
         void StartAction()
         {
+            if (fireMage) animator.SetFloat(CastRate, 1f);
             playingAction = true;
             released = false;
             UpdateLiftRate(0f);
@@ -198,25 +237,63 @@ namespace Battleheart
             // Both launch points are animated bones, including when the player looks away.
             animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;
         }
+        // The flame shader stretches the back of the volume down the flight axis.
+        // Keep its culling bounds and diameter independent of the particle scales.
+        static void AttachFireCore(MeshRenderer source, SpellEffect shot, float diameter)
+        {
+            var core = Instantiate(source, shot.transform, false);
+            core.localBounds = new Bounds(Vector3.back*.85f,new Vector3(2f,2f,3.8f));
+            core.transform.localPosition = Vector3.zero;
+            core.transform.localRotation = Quaternion.identity;
+            core.transform.localScale = Vector3.one * (diameter / shot.transform.localScale.x);
+        }
+
+        ParticleSystem CreateWake(SpellEffect shot)
+        {
+            // Leave cooling wisps behind on the board even when the missile despawns.
+            var wake = Instantiate(Resources.Load<GameObject>("CombatVfx/MageFireboltWake"), orders.Board, false).GetComponent<ParticleSystem>();
+            wake.transform.localScale = shot.transform.localScale;
+            foreach (var emitter in wake.GetComponentsInChildren<ParticleSystem>())
+            {
+                var main = emitter.main;
+                main.customSimulationSpace = orders.Board;
+                main.simulationSpace = ParticleSystemSimulationSpace.Custom;
+            }
+            return wake;
+        }
+        void Ignite(ParticleSystem wake, Transform shot)
+        {
+            // Start as a compact spark at the tip. The plume grows as the shot travels.
+            var core=shot.GetComponentInChildren<MeshRenderer>();
+            if (core)
+            {
+                ignition.SetFloat(IgnitedAt,Time.time);
+                core.SetPropertyBlock(ignition);
+            }
+            wake.transform.SetPositionAndRotation(shot.position, shot.rotation);
+            wake.Play(true);
+        }
         void Start()
         {
             var p = Local(transform);
             if (orders.Surface(p,out var floor)) soleOffset = p.y-floor.y;
             if (fireMage)
             {
+                ignition = new MaterialPropertyBlock();
                 if (projectile) projectile.gameObject.SetActive(false);
                 smallFireball = SpellEffect.Create(orders.Board, "vfx_Projectile_Trail01_Orange", "Mage firebolt", 1.04f);
-                fireboltWake = Instantiate(Resources.Load<GameObject>("CombatVfx/MageFireboltWake"), orders.Board, false).GetComponent<ParticleSystem>();
-                fireboltWake.transform.localScale = smallFireball.transform.localScale;
-                foreach (var emitter in fireboltWake.GetComponentsInChildren<ParticleSystem>())
+                pyroblast = SpellEffect.Create(orders.Board, "vfx_Projectile_Trail01_Orange", "Greater firebolt", 1.58f);
+                fireboltWake = CreateWake(smallFireball);
+                pyroblastWake = CreateWake(pyroblast);
+                smallFireHit = SpellEffect.Create(orders.Board, "vfx_Hit_Fireball03_Orange", "Firebolt impact", .49f);
+                pyroblastHit = SpellEffect.Create(orders.Board, "vfx_Hit_Fireball03_Orange", "Pyroblast impact", .77f);
+                var core = projectile ? projectile.GetComponentInChildren<MeshRenderer>(true) : null;
+                if (core)
                 {
-                    var main = emitter.main;
-                    main.customSimulationSpace = orders.Board;
-                    main.simulationSpace = ParticleSystemSimulationSpace.Custom;
+                    AttachFireCore(core, smallFireball, .46f);
+                    AttachFireCore(core, pyroblast, .79f);
                 }
-                smallFireHit = SpellEffect.Create(orders.Board, "vfx_Hit_Trail01_Orange", "Firebolt impact", .40f);
-                pyroblast = SpellEffect.Create(orders.Board, "vfx_Projectile_Fireball03_Orange", "Greater firebolt", .58f);
-                pyroblastHit = SpellEffect.Create(orders.Board, "vfx_Hit_Fireball03_Orange", "Pyroblast impact", .64f);
+                else Debug.LogError("MageFireball is missing its flame volume", this);
                 projectile = smallFireball.transform;
                 powerArrow = pyroblast.transform;
             }
@@ -298,7 +375,7 @@ namespace Battleheart
             if (!orders.isActiveAndEnabled || orders.EntryLocked) return;
             cooldown=Mathf.Max(0f,cooldown-dt);
             nextPath=Mathf.Max(0f,nextPath-dt);
-            if (queuedShot && (!queuedShot.Alive || !InRange(queuedShot.transform))) queuedShot = null;
+            if (queuedShot && !fireMage && (!queuedShot.Alive || !InRange(queuedShot.transform))) queuedShot = null;
             if (assignment && (!assignment.Alive || !assignment.isActiveAndEnabled))
             {
                 assignment=null;
@@ -348,6 +425,11 @@ namespace Battleheart
             var facing=Vector3.ProjectOnPlane(target.transform.position-transform.position,orders.Board.up);
             if (!orders.Turn(transform,facing,dt)) return;
             casting=target;
+            if (fireMage)
+            {
+                regularTargetBody=target.GetComponent<CapsuleCollider>();
+                boltAim=TargetPoint(regularTargetBody,target.transform);
+            }
             cooldown=CastInterval;
             StartAction();
         }
@@ -366,31 +448,42 @@ namespace Battleheart
             if (queuedShot)
             {
                 var enemy = queuedShot;
-                if (enemy.Alive && InRange(enemy.transform))
+                if (enemy.Alive ? InRange(enemy.transform) : fireMage)
                 {
-                    if (!orders.Turn(transform, enemy.transform.position - transform.position, Time.deltaTime)) return;
-                    // Evaluate the exact firing pose before reading the animated launch bone.
-                    var departure = fireMage ? FireboltReleasePhase : CrossbowDeparture;
-                    animator.Play(ActionState, 0, departure);
-                    animator.Update(0f);
+                    if (fireMage && enemy.Alive) burstAim=TargetPoint(aimedBody,enemy.transform);
+                    var aim=fireMage ? orders.Board.TransformPoint(burstAim) : enemy.transform.position;
+                    bool facing = orders.Turn(transform, aim-transform.position, Time.deltaTime);
+                    if (!facing && !(fireMage && playingAction)) return;
+                    // Empower an in-progress wind-up, or play one from the beginning.
+                    // Both mage shots leave stick_2 at its measured peak (frame 14/50).
+                    if (fireMage)
+                    {
+                        if (!playingAction) { StartAction(); return; }
+                        var windup = ActionPose();
+                        if (windup.fullPathHash != ActionState || windup.normalizedTime + 1e-5f < releasePhase) return;
+                    }
+                    SetReleasePose(fireMage ? releasePhase : CrossbowDeparture);
                     playingAction = released = true;
                     casting = null;
                     cooldown = CastInterval;
                     queuedShot = null;
                     LaunchPowerShot(enemy);
+                    if (fireMage) FinishCast();
                     return;
                 }
                 queuedShot = null;
             }
             if (!playingAction) return;
+            if (fireMage && casting && casting.Alive) boltAim=TargetPoint(regularTargetBody,casting.transform);
             var pose = ActionPose();
             if (pose.fullPathHash != ActionState) return;
-            var marker = fireMage ? FireboltReleasePhase : releasePhase;
+            var marker = releasePhase;
             UpdateLiftRate(pose.normalizedTime);
             if (pose.normalizedTime + 1e-5f < marker) return;
             bool directHeal = healer && !projectile;
             if (!released)
             {
+                if (fireMage) SetReleasePose(marker);
                 released = true;
                 if (groupHealing)
                 {
@@ -403,6 +496,7 @@ namespace Battleheart
                     foreach (var member in orders.Party)
                         if (member && member.isActiveAndEnabled && member.Alive) member.Heal(3 * NormalHeal);
                 }
+                else if (fireMage && casting && !casting.Alive) Launch(casting);
                 else if (casting && casting.isActiveAndEnabled && casting.Alive && InRange(casting.transform))
                 {
                     if (directHeal)
@@ -414,8 +508,16 @@ namespace Battleheart
                     else Launch(casting);
                 }
             }
-            if ((healer && !directHeal) || pose.normalizedTime >= (healer ? .96f : fireMage ? .90f : 1f))
+            if (fireMage || (healer && !directHeal) || pose.normalizedTime >= (healer ? .96f : 1f))
                 FinishCast();
+        }
+
+        void SetReleasePose(float phase)
+        {
+            // Only hold the outgoing cast. Idle, movement and death keep their normal rates.
+            if (fireMage) animator.SetFloat(CastRate, 0f);
+            animator.Play(ActionState, 0, phase);
+            animator.Update(0f);
         }
 
         void FinishCast()
@@ -423,20 +525,24 @@ namespace Battleheart
             playingAction = false;
             casting = null;
             groupHealing = false;
-            animator.CrossFadeInFixedTime(route != null ? "Base Layer.Walk" : "Base Layer.Idle", .10f);
+            animator.CrossFadeInFixedTime(route != null ? "Base Layer.Walk" : "Base Layer.Idle", fireMage ? .34f : .10f);
         }
         CapsuleCollider regularTargetBody;
-        Vector3 Chest(UnitHealth unit) => regularTargetBody && regularTargetBody.enabled
-            ? orders.Board.InverseTransformPoint(regularTargetBody.bounds.center)
-            : Local(unit.transform) + Vector3.up * 1.02f;
+        Vector3 Chest(UnitHealth unit)
+        {
+            if (unit.Alive) boltAim=TargetPoint(regularTargetBody,unit.transform);
+            return boltAim;
+        }
 
         bool SurfaceContact(CapsuleCollider body, Vector3 start, ref Vector3 end)
         {
             if (!body || !body.enabled) return false;
             Vector3 origin = orders.Board.TransformPoint(start);
             Vector3 travel = orders.Board.TransformPoint(end) - origin;
-            if (travel.sqrMagnitude < 1e-12f ||
-                !body.Raycast(new Ray(origin, travel.normalized), out var hit, travel.magnitude)) return false;
+            // In slow motion a tabletop step can be shorter than Vector3.normalized's cutoff.
+            float distance = travel.magnitude;
+            if (distance <= 1e-6f ||
+                !body.Raycast(new Ray(origin, travel / distance), out var hit, distance)) return false;
             end = orders.Board.InverseTransformPoint(hit.point);
             return true;
         }
@@ -454,18 +560,23 @@ namespace Battleheart
             if (smallFireball)
             {
                 smallFireball.Play();
-                fireboltWake.transform.SetPositionAndRotation(projectile.position, projectile.rotation);
-                fireboltWake.Play(true);
+                Debug.Log("BATTLEHEART_FIREBALL normal launch");
+                Ignite(fireboltWake, projectile);
             }
             else projectile.gameObject.SetActive(true);
         }
         void Fly(float dt)
         {
             if (!projectile || !projectile.gameObject.activeSelf) return;
+            if (fireMage && (!inFlight || !inFlight.Alive))
+            {
+                if (FinishMiss(projectile,fireboltWake,smallFireHit,boltAim,dt)) EndFlight();
+                return;
+            }
             if (!inFlight || !inFlight.isActiveAndEnabled || !inFlight.Alive) { EndFlight(); return; }
             var p=flightPosition;
             var to=Chest(inFlight)-p;
-            float step=(healer?7.5f:fireMage?10.5f:22f)*dt;
+            float step=(healer?7.5f:fireMage?FireballSpeed:22f)*dt;
             flightDirection=to.normalized;
             float travel=Mathf.Min(step,to.magnitude);
             var delta=flightDirection*travel;
@@ -494,6 +605,7 @@ namespace Battleheart
                     else
                     {
                         enemy.Hit(false,life.AttackDamage(NormalArrowDamage));
+                        if (fireMage) Debug.Log("BATTLEHEART_FIREBALL normal hit");
                         orders.Sound.At(fireMage ? BattleCue.FireHit : BattleCue.ArrowHit, point);
                         ShowImpact(enemy,point);
                     }
@@ -539,7 +651,7 @@ namespace Battleheart
             inFlight = null;
         }
         internal void Wound() => ReceiveDamage(1);
-        internal void ReceiveDamage(int damage,bool venom=false)
+        internal void ReceiveDamage(float damage,bool venom=false)
         {
             if (!Alive) return;
             life.TakeDamage(damage,venom);
@@ -557,6 +669,7 @@ namespace Battleheart
             if (healingFocus) healingFocus.gameObject.SetActive(false);
             if (projectile) EndFlight();
             if (fireboltWake) fireboltWake.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (pyroblastWake) pyroblastWake.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (powerArrow) powerArrow.gameObject.SetActive(false);
             if (smallFireHit) smallFireHit.gameObject.SetActive(false);
             if (pyroblastHit) pyroblastHit.gameObject.SetActive(false);
@@ -572,6 +685,7 @@ namespace Battleheart
             if (healingFocus) Destroy(healingFocus.gameObject);
             if (smallFireball) Destroy(smallFireball.gameObject);
             if (fireboltWake) Destroy(fireboltWake.gameObject);
+            if (pyroblastWake) Destroy(pyroblastWake.gameObject);
             if (smallFireHit) Destroy(smallFireHit.gameObject);
             if (pyroblastHit) Destroy(pyroblastHit.gameObject);
             if (powerArrow) Destroy(powerArrow.gameObject);

@@ -31,7 +31,11 @@ namespace Battleheart
             if (!Alive || !isActiveAndEnabled) return;
             rallyUntil = Time.timeAsDouble + 5.0;
             if (!Battlefield) return;
-            if (!rallyLight) rallyLight = SpellEffect.CreateAttached(Battlefield.Board, transform, "Fog_speedFast", .46f, .20f);
+            if (!rallyLight)
+            {
+                rallyLight = SpellEffect.CreateAttached(Battlefield.Board, transform, "Fog_speedFast", .46f, .20f);
+                SpellAccent.Create(Battlefield.Board, PlayerSpell.Rally, this, rallyLight.transform);
+            }
             if (!rallyLight.gameObject.activeSelf) rallyLight.Play(.22f);
         }
         internal int AttackDamage(int baseDamage) => Inspired ? baseDamage + 1 : baseDamage;
@@ -215,7 +219,9 @@ namespace Battleheart
             }
             return gained;
         }
-        public int Maximum => Mathf.Max(1, capacity);
+        // Applied before the first spawn. Keep authored capacity intact on replay.
+        internal float CapacityScale { get; set; } = 1f;
+        public float Maximum => Mathf.Max(1,capacity)*CapacityScale;
         public float Current => Mathf.Max(0f, Maximum - lost);
         public bool Alive => Current > 0;
 
@@ -236,7 +242,7 @@ namespace Battleheart
 
         internal void TakeOneHit() => TakeDamage(1);
 
-        internal void TakeDamage(int points,bool venom=false)
+        internal void TakeDamage(float points,bool venom=false)
         {
             if (!Alive) return;
             lost=Mathf.Min(Maximum,lost+points*(Shielded ? .5f : 1f));

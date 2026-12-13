@@ -58,17 +58,43 @@ public static class SwanSceneCheck
         EditorApplication.EnterPlaymode();
     }
 
-    public static void RunGroupTaunt()
+    public static void RunGroupTaunt() => RunJungle(".Taunt");
+    public static void RunJungleHands() => RunJungle(".Hands");
+    public static void RunJungleOrders() => RunJungle(".Orders");
+    public static void RunMageVisuals() => RunJungle(".Fire");
+    public static void RunBattleBanners() => RunJungle(".Banner");
+    public static void RunJungleAuto() => RunJungle(".Auto");
+    public static void RunJungleTactics() => RunJungle(".Tactics");
+    public static void RunJungleEasy() => RunDifficulty(BattleDifficulty.Easy);
+    public static void RunJungleHard() => RunDifficulty(BattleDifficulty.Hard);
+    public static void RunJungleHardSpells()
+    {
+        SessionState.SetBool(Key+".Spells",true);
+        RunJungleHard();
+    }
+    static void RunDifficulty(BattleDifficulty level)
+    {
+        SessionState.SetInt(Key+".Level",(int)level);
+        RunJungleTactics();
+    }
+    public static void RunJungleWard()
+    {
+        SessionState.SetBool(Key+".Ward",true);
+        RunJungleTactics();
+    }
+
+    static void RunJungle(string check)
     {
         EditorSceneManager.OpenScene("Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity");
-        SessionState.SetBool(Key + ".Taunt", true);
+        if (check==".Fire") CheckStaffSwing(true);
+        SessionState.SetBool(Key + check, true);
         SessionState.SetBool(Key, true);
         EditorApplication.EnterPlaymode();
     }
 
-    static void CheckStaffSwing()
+    static void CheckStaffSwing(bool fire=false)
     {
-        var mage=Object.FindObjectsByType<SupportHero>(FindObjectsInactive.Include,FindObjectsSortMode.None).Single(s=>s.Healer);
+        var mage=Object.FindObjectsByType<SupportHero>(FindObjectsInactive.Include,FindObjectsSortMode.None).Single(s=>fire?s.FireMage:s.Healer);
         var data=new SerializedObject(mage);
         var clip=(AnimationClip)data.FindProperty("action").objectReferenceValue;
         var muzzle=(Transform)data.FindProperty("muzzle").objectReferenceValue;
@@ -86,7 +112,7 @@ public static class SwanSceneCheck
             }
             Debug.Log($"BATTLEHEART_STAFF_PEAK {tip.name} frame={peak}/{frames} rate={clip.frameRate} forward={maxReach:F3}");
             Expect(Mathf.Abs(data.FindProperty("releasePhase").floatValue*frames-peak)<.5f,
-                "The heal release marker must match the furthest forward staff-tip pose");
+                "Cast release must match the furthest forward staff-tip pose");
         }
         finally {Object.DestroyImmediate(model);}
     }
@@ -119,10 +145,25 @@ public static class SwanSceneCheck
                 eye.transform.SetPositionAndRotation(new Vector3(0,.48f,-.80f),Quaternion.Euler(31,0,0));
                 eye.nearClipPlane=.025f;
                 orders.Board.localScale=Vector3.one*KnightPointer.TableScale;
+                if (SessionState.GetBool(Key+".Banner",false)) PrepareBannerCheck();
                 orders.OrderIssued += (actor,enemy,ally) => { received++; lastActor=actor; lastEnemy=enemy; lastAlly=ally; };
                 Physics.SyncTransforms();
             }
-            if (orders.EntryLocked) return;
+            if (SessionState.GetBool(Key+".Banner",false)) { CheckBanners(); return; }
+            if (SessionState.GetBool(Key+".Auto",false) || SessionState.GetBool(Key+".Tactics",false))
+            {
+                CheckEncounter(SessionState.GetBool(Key+".Tactics",false));
+                return;
+            }
+            if (orders.EntryLocked)
+            {
+                var menu=orders.GetComponent<PlazaEncounter>().Banner;
+                if (menu && menu.Interactive) ConfirmBanner(menu,true);
+                return;
+            }
+            if (SessionState.GetBool(Key + ".Fire", false)) { CheckMageVisuals(); return; }
+            if (SessionState.GetBool(Key + ".Hands", false)) { CheckJungleHands(); return; }
+            if (SessionState.GetBool(Key + ".Orders", false)) { CheckTableDrag(); return; }
             if (SessionState.GetBool(Key + ".Taunt", false)) { CheckJungleTaunt(); return; }
             if (phase==0)
             {
@@ -161,7 +202,7 @@ public static class SwanSceneCheck
                 }
                 Expect(found,"Reachable ground in scene");
                 Drag(knight.transform,point,true);
-                Expect(received==0 && orders.Planning,"Tracking loss must cancel the gesture and keep planning");
+                Expect(received==0 && !orders.Planning,"Tracking loss cancels the gesture and restores the battle clock");
                 Drag(knight.transform,point,startOn:knightPanel);
                 Expect(received==1 && !orders.Planning && lastActor==knight.transform && !lastEnemy && !lastAlly,"Ground order resumes play");
                 phase=1;
@@ -238,7 +279,7 @@ public static class SwanSceneCheck
                 var start=Body(archer.transform);
                 held=new PointerFrame { valid=true,down=true,owner=0,ray=Sight(start) };
                 pointer.Step(held);
-                held.hand=(Body(lastEnemy.transform)-start)/2.25f;
+                held.hand=RemoteDrag(archer.transform,lastEnemy.transform.position);
                 pointer.Step(held);
                 pointer.Step(held);
                 Expect(orders.Planning && orders.ShowHealthOf(lastEnemy.transform),"Aim at an enemy in slow motion");
@@ -595,8 +636,8 @@ public static class SwanSceneCheck
         Expect(icon && Vector3.Dot(icon.transform.up,Vector3.up)>.999f && icon.transform.position.y>panel.position.y,
             "Selected skill sits upright above its own bar");
         Look(icon.transform.position);
-        Expect(icon.transform.Find("Gaze description").GetComponent<UnityEngine.UI.Image>().enabled,
-            "Gazing at the selected icon shows the skill description after a noisy pinch");
+        Expect(icon.Focused && !icon.Description.isActiveAndEnabled,
+            "A brief look highlights only the icon");
         return icon;
     }
     static void PinchIcon(HeroSkillIcon icon)
@@ -608,6 +649,8 @@ public static class SwanSceneCheck
     }
     static HeroSkillIcon wall,healIcon,shotIcon;
     static double wallAt;
+    static float[] beforeHeal;
+    static int ordersAtPoke;
     static SkeletonTarget tauntNear, tauntEdge, tauntOutside;
 
     static SkeletonTarget PlaceTauntEnemy(float distance, int preferred)
@@ -625,6 +668,7 @@ public static class SwanSceneCheck
 
     static void CheckJungleTaunt()
     {
+        if (phase==1 || phase==2) Look(wall.transform.position);
         if (phase == 0)
         {
             orders.GetComponent<PlazaEncounter>().enabled = false;
@@ -639,7 +683,7 @@ public static class SwanSceneCheck
             tauntOutside = PlaceTauntEnemy(KnightOrders.TauntRadius + .01f, 1);
             PinchIcon(wall);
             wallAt = Time.timeAsDouble;
-            Expect(wall.Remaining == 10 && tauntNear.Taunted && tauntEdge.Taunted, "Pinch taunts all living enemies through the radius");
+            Expect(Math.Abs(wall.Remaining-14)<.001 && tauntNear.Taunted && tauntEdge.Taunted, "Pinch taunts all living enemies through the radius");
             Expect(tauntNear.AttackTarget(orders) == knight.transform && tauntEdge.AttackTarget(orders) == knight.transform &&
                 !tauntOutside.Taunted && tauntOutside.AttackTarget(orders) == orders.Party[1].transform, "Only eligible targets switch");
             tauntOutside.transform.position = tauntNear.transform.position;
@@ -649,6 +693,15 @@ public static class SwanSceneCheck
             float hp = knight.Current;
             knight.TakeOneHit();
             Expect(knight.Current == hp - 1f, "Taunt no longer grants shield wall damage reduction");
+            Expect(knight.Maximum==12,"Jungle knight health");
+            var offset=knight.transform.forward*.08f;
+            tauntNear.transform.position=knight.transform.position+offset;
+            orders.ReceiveStrikeFrom(tauntNear,knight.transform.position,2);
+            Expect(Mathf.Approximately(hp-knight.Current,2.3f),"Frontal heavy strike deals 1.3");
+            tauntNear.transform.position=knight.transform.position-offset;
+            orders.ReceiveStrikeFrom(tauntNear,knight.transform.position,2);
+            Expect(Mathf.Approximately(hp-knight.Current,4.3f),"Rear strike bypasses frontal guard");
+            knight.Heal(4);
             var caster = orders.Party.Select(p => p.GetComponent<SupportHero>()).Single(s => s && s.FireMage);
             Expect(Panel(caster.GetComponent<UnitHealth>()).GetComponentInChildren<HeroSkillIcon>() &&
                 Resources.Load<Texture2D>("FireburstSkill"), "Jungle mage has his live skill and fireball art");
@@ -660,6 +713,7 @@ public static class SwanSceneCheck
         }
         else if (phase == 1 && Time.timeAsDouble > wallAt + 1.0)
         {
+            Expect(wall.Focused && !wall.Description.isActiveAndEnabled,"A one-second glance during cooldown stays clear");
             var ally = orders.Party[1].GetComponent<SupportHero>();
             tauntEdge.Provoke(ally);
             Expect(tauntEdge.Taunted && tauntEdge.AttackTarget(orders) == knight.transform, "Ally attacks cannot steal a taunted enemy");
@@ -669,7 +723,11 @@ public static class SwanSceneCheck
         }
         else if (phase == 2 && Time.timeAsDouble > wallAt + KnightOrders.TauntDuration + .1)
         {
-            Expect(!tauntEdge.Taunted && wall.Remaining > 0, "Taunt expires independently of the ten-second cooldown");
+            var digits=wall.transform.Find("Seconds").GetComponent<UnityEngine.UI.Text>();
+            Expect(wall.Description.isActiveAndEnabled && digits.enabled && digits.fontSize<32,"Sustained look reveals the small timer");
+            Look(eye.transform.position+Vector3.up);
+            Expect(!wall.Description.isActiveAndEnabled && !digits.enabled,"Looking away clears both timer and card");
+            Expect(!tauntEdge.Taunted && wall.Remaining > 0, "Taunt expires independently of the skill cooldown");
             phase = 3;
         }
         else if (phase == 3 && wall.Remaining == 0)
@@ -704,13 +762,12 @@ public static class SwanSceneCheck
             var original=healIcon.transform.position;
             var ray=Sight(wall.transform.position);
             float depth=Vector3.Distance(ray.origin,wall.transform.position);
-            bool Description(HeroSkillIcon icon) => icon.transform.Find("Gaze description").GetComponent<UnityEngine.UI.Image>().enabled;
             foreach (float offset in new[]{.015f,-.015f})
             {
                 healIcon.transform.position=ray.GetPoint(depth+offset);
                 Look(wall.transform.position);
-                Expect(Description(wall)==(offset>0) && Description(healIcon)==(offset<0) && !Description(shotIcon),
-                    "Only the nearer overlapping icon displays a description");
+                Expect(wall.Focused==(offset>0) && healIcon.Focused==(offset<0) && !shotIcon.Focused,
+                    "Only the nearer overlapping icon starts a dwell");
             }
             healIcon.transform.position=original;
             int before=received;
@@ -761,7 +818,7 @@ public static class SwanSceneCheck
             orders.End(71,true);
             Expect(!orders.TapFeedbackHero && !ring.gameObject.activeSelf,"Cancelling a drag cannot restore an earlier tap flash");
             foreach (var member in orders.Party) member.TakeDamage(Mathf.Min(3,member.Maximum-1));
-            var beforeHeal=orders.Party.Select(u=>u.Current).ToArray();
+            beforeHeal=orders.Party.Select(u=>u.Current).ToArray();
             var t=healIcon.transform;
             var poke=new PointerFrame{owner=-1,ray=Sight(eye.transform.position+Vector3.up),trackedTips=2,
                 rightIndexTip=t.position-t.forward*.025f};
@@ -769,13 +826,27 @@ public static class SwanSceneCheck
             poke.rightIndexTip=t.position+t.forward*.003f;
             pointer.Step(poke);
             Expect(healIcon.Remaining==10 && !orders.TapFeedbackHero && !ring.gameObject.activeSelf &&
-                orders.Party.Select((u,i)=>u.Current==Mathf.Min(u.Maximum,beforeHeal[i]+3)).All(ok=>ok),
-                "Direct fingertip poke heals the party without creating a tap flash");
-            hp=healer.GetComponent<UnitHealth>().Current;
-            healer.GetComponent<UnitHealth>().TakeOneHit();
+                orders.Party.Select(u=>u.Current).SequenceEqual(beforeHeal),
+                "Fingertip poke starts group healing without a tap flash or premature health change");
+            ordersAtPoke=before;
             pointer.Step(poke);
             PinchIcon(healIcon);
-            Expect(healer.GetComponent<UnitHealth>().Current==hp-1 && received==before,"Resting finger and cooldown pinch cannot heal twice");
+            phase=36;
+        }
+        else if (phase==36)
+        {
+            if (orders.Party.Select(u=>u.Current).SequenceEqual(beforeHeal))
+            {
+                Expect(healIcon.Remaining>8,"Group healing must reach the staff release pose");
+                return;
+            }
+            Expect(orders.Party.Select((u,i)=>u.Current==Mathf.Min(u.Maximum,beforeHeal[i]+3)).All(ok=>ok),
+                "Group heal restores three points per living hero when the staff releases");
+            var priest=healer.GetComponent<UnitHealth>();
+            float healed=priest.Current;
+            priest.TakeOneHit();
+            PinchIcon(healIcon);
+            Expect(priest.Current==healed-1 && received==ordersAtPoke,"Resting finger and cooldown pinch cannot heal twice");
             Tap(healer.GetComponent<UnitHealth>());
             Expect(wall.isActiveAndEnabled && wall.Remaining>0, "Changing selection preserves the taunt cooldown");
             Debug.Log("BATTLEHEART_SWAN_TAP_OK body and bar, held jitter, release jump, tracking gap, selected ring, icon and gaze description");
@@ -1170,7 +1241,550 @@ public static class SwanSceneCheck
             Expect(!Glows(unit,panel),"Gaze exit clears focus");
         }
         Expect(received==0,"Looking at party issues no order");
-        Debug.Log("BATTLEHEART_HERO_FOCUS_OK three heroes: stable anchor, upright yaw, body and bar hover without hands");
+        Debug.Log($"BATTLEHEART_HERO_FOCUS_OK {orders.Party.Length} heroes: stable anchor, upright yaw, body and bar hover without hands");
+    }
+
+    static void ChooseLevel(BattleBanner menu,BattleDifficulty level,bool poke=false)
+    {
+        var center=menu.OptionPosition(level);
+        Look(center);
+        if (poke)
+        {
+            foreach (float depth in new[]{-.02f,.004f})
+                pointer.Step(new PointerFrame{ray=Sight(menu.ButtonPosition),owner=-1,trackedTips=2,
+                    rightIndexTip=center+menu.transform.forward*depth});
+        }
+        else pointer.Step(new PointerFrame{ray=Sight(center),owner=0,valid=true,down=true,pinchEdges=1,pinches=1});
+        Look(center);
+        Expect(menu.Selection==level && menu.Interactive && orders.EntryLocked,"Choose difficulty without starting battle");
+    }
+    static void ConfirmBanner(BattleBanner menu,bool mouse)
+    {
+        int bit=mouse ? 4 : 1;
+        var ray=Sight(menu.ButtonPosition);
+        pointer.Step(new PointerFrame{ray=ray,owner=mouse?2:0,mouse=mouse,valid=true,down=true,pinches=bit,pinchEdges=bit});
+        pointer.Step(new PointerFrame{ray=ray,owner=mouse?2:0,mouse=mouse,valid=true});
+        Expect(!menu.Interactive,"Click accepted only once");
+    }
+    static void CheckPanelMotion(Transform board)
+    {
+        var facing=new TablePanelFacing();
+        const float dt=1f/90;
+        Quaternion Sample(float yaw,float tilt,bool hold=false) =>
+            facing.Update(board,board.position,board.position-board.rotation*Quaternion.Euler(tilt,yaw,0)*Vector3.forward,dt,hold);
+        var initial=Sample(0,12);
+        for (int i=0;i<60;i++) Sample(5,15);
+        for (int i=0;i<9;i++) Sample(28,25);
+        Expect(Quaternion.Angle(initial,Sample(0,12))<.1f,"Small head shifts and short glances leave panels still");
+        for (int i=0;i<45;i++) Sample(32,26,true);
+        Expect(Quaternion.Angle(initial,Sample(32,26,true))<.1f,"The focused button stays still");
+        var previous=initial;
+        for (int i=0;i<230;i++)
+        {
+            var current=Sample(32,26);
+            Expect(Quaternion.Angle(previous,current)<.36f,"Panel motion stays speed limited at 90 Hz");
+            previous=current;
+        }
+        Expect(Quaternion.Angle(previous,board.rotation*Quaternion.Euler(26,32,0))<3.5f,
+            "Sustained changes of seat gradually bring the panel around");
+    }
+
+    static void PrepareBannerCheck()
+    {
+        var board=orders.Board;
+        var grip=board.GetComponentInChildren<BattlefieldHandle>().transform;
+        board.position+=eye.transform.position+Vector3.forward*.32f-Vector3.up*.29f-grip.position;
+        eye.transform.rotation=Quaternion.Euler(23,0,0);
+        eye.fieldOfView=42;
+        eye.clearFlags=CameraClearFlags.SolidColor;
+        eye.backgroundColor=Color.clear;
+        eye.farClipPlane=12;
+        // Shorten the first round in memory only. Use the real win and replay paths.
+        if (phase!=0) return;
+        CheckPanelMotion(board);
+        var encounter=new SerializedObject(orders.GetComponent<PlazaEncounter>());
+        var waves=encounter.FindProperty("waves");
+        waves.arraySize=1;
+        waves.GetArrayElementAtIndex(0).FindPropertyRelative("arrivals").arraySize=1;
+        encounter.ApplyModifiedPropertiesWithoutUndo();
+    }
+    static void CheckBanners()
+    {
+        var menu=orders.GetComponent<PlazaEncounter>().Banner;
+        var active=orders.Board.GetComponentsInChildren<SkeletonTarget>().FirstOrDefault(s=>s.Alive);
+        if (phase==0)
+        {
+            Expect(orders.EntryLocked && !active,"No enemies before confirmation");
+            if (!menu || !menu.Interactive) return;
+            Expect(orders.Party.All(p=>p.isActiveAndEnabled && p.Alive),"All four heroes ready");
+            Expect(menu.Selection==BattleDifficulty.Medium,"Fresh session defaults to medium");
+            Look(menu.OptionPosition(BattleDifficulty.Hard));
+            Expect(menu.Selection==BattleDifficulty.Medium,"Looking alone never changes difficulty");
+            ChooseLevel(menu,BattleDifficulty.Hard);
+            ChooseLevel(menu,BattleDifficulty.Easy,true);
+            pointer.Step(new PointerFrame{ray=Sight(menu.transform.Find("Ready").position),owner=1,valid=true,down=true,pinchEdges=2});
+            Expect(menu.Interactive && received==0,"Title does not confirm or issue orders");
+            waitUntil=orders.BattleTime+3.4f;
+            phase=1;
+        }
+        else if (phase==1)
+        {
+            Expect(orders.EntryLocked && !active && menu.Interactive,"Waiting and looking alone must never begin combat");
+            Look(menu.ButtonPosition);
+            if (orders.BattleTime<waitUntil) return;
+            SaveFrame("Jungle-Ready");
+            ConfirmBanner(menu,false);
+            phase=2;
+        }
+        else if (phase==2 && active)
+        {
+            Expect(!orders.EntryLocked && !menu && received==0,"Confirmed and first monster spawned");
+            Expect(orders.EnemyPower==.9f && active.GetComponent<UnitHealth>().CapacityScale==.9f,"Easy scales attack and health");
+            active.Hit(false,100);
+            phase=3;
+        }
+        else if (phase==3 && menu && menu.Interactive)
+        {
+            Expect(menu.transform.Find("Victory") && menu.transform.Find("Replay"),"Victory banner");
+            Expect(menu.Selection==BattleDifficulty.Easy,"Replay retains difficulty by default");
+            ChooseLevel(menu,BattleDifficulty.Hard);
+            SaveFrame("Jungle-Won");
+            foreach(float depth in new[]{-.025f,.004f})
+                pointer.Step(new PointerFrame{ray=Sight(orders.Board.position),owner=-1,trackedTips=2,
+                    rightIndexTip=menu.ButtonPosition+menu.transform.forward*depth});
+            Expect(!menu.Interactive,"Finger poke confirms replay");
+            phase=4;
+        }
+        else if (phase==4 && active)
+        {
+            Expect(!menu && !orders.EntryLocked && orders.Party.All(p=>p.Alive),"One-click replay with fresh party");
+            Expect(orders.EnemyPower==1.2f && active.GetComponent<UnitHealth>().CapacityScale==1.2f,"Replay uses only the new multiplier");
+            foreach (var member in orders.Party) member.TakeDamage(100);
+            phase=5;
+        }
+        else if (phase==5 && menu && menu.Interactive)
+        {
+            Expect(menu.transform.Find("Defeat") && menu.transform.Find("Replay"),"Defeat banner");
+            SaveFrame("Jungle-Lost");
+            Debug.Log("BATTLEHEART_BANNER_OK no early spawn, gaze, pinch, victory, poke replay, defeat");
+            Finish(0);
+        }
+    }
+
+    static SupportHero fireCaster;
+    static Transform bolt, blast;
+    static Vector3 launchPoint;
+    static float castAt,launchAt,impactAt;
+    static void CheckLaunch(Transform shot)
+    {
+        launchAt=orders.BattleTime;
+        launchPoint=shot.localPosition;
+        var data=new SerializedObject(fireCaster);
+        var tip=(Transform)data.FindProperty("muzzle").objectReferenceValue;
+        var pose=fireCaster.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0);
+        Debug.Log($"BATTLEHEART_CAST {shot.name} windup={launchAt-castAt:F3}s frame={pose.normalizedTime*50:F2} tip={tip.name} offset={Vector3.Distance(tip.position,shot.position):F5}");
+        Expect((tip.position-shot.position).sqrMagnitude<1e-8f && Mathf.Abs(pose.normalizedTime-.28f)<.001f &&
+            launchAt-castAt>.40f && launchAt-castAt<.65f,"Full windup followed by launch at the staff tip");
+    }
+    static bool photographed;
+    static void CheckMageVisuals()
+    {
+        var board=orders.Board;
+        if (phase==0)
+        {
+            orders.GetComponent<PlazaEncounter>().enabled=false;
+            var urp=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+            Expect(urp && urp.supportsSoftShadows && urp.mainLightShadowmapResolution>=2048 &&
+                Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Any(l=>l.isActiveAndEnabled &&
+                    l.type==LightType.Directional && l.shadows==LightShadows.Soft),"Jungle has filtered main light shadows");
+            Time.captureDeltaTime=1f/60;
+            var grip=board.GetComponentInChildren<BattlefieldHandle>().transform;
+            board.position+=eye.transform.position+Vector3.forward*.32f-Vector3.up*.29f-grip.position;
+            eye.transform.rotation=Quaternion.Euler(23,0,0);
+            eye.fieldOfView=42;
+            eye.clearFlags=CameraClearFlags.SolidColor;
+            eye.backgroundColor=Color.clear;
+            eye.farClipPlane=12;
+            display=board.GetComponentInChildren<PlazaHealthDisplay>();
+            fireCaster=orders.Party.Select(p=>p.GetComponent<SupportHero>()).Single(s=>s && s.FireMage);
+            int slot=0;
+            foreach(var member in orders.Party)
+            {
+                var support=member.GetComponent<SupportHero>();
+                if (support==fireCaster) continue;
+                if (support) support.DelayAutoAssist(orders.BattleTime+20);
+                var p=board.InverseTransformPoint(member.transform.position);
+                member.transform.position=board.TransformPoint(new Vector3(-5+2.7f*slot++,p.y,2.5f));
+            }
+            var from=board.InverseTransformPoint(fireCaster.transform.position);
+            fireCaster.transform.position=board.TransformPoint(new Vector3(-4.5f,from.y,-2.2f));
+            fireCaster.transform.rotation=Quaternion.LookRotation(board.right,board.up);
+            rangeEnemy=UnusedEnemy();
+            var spawn=new Vector3(4.5f,0,-2.2f);
+            Physics.SyncTransforms();
+            Expect(orders.Surface(spawn,out var floor),"Fireball test target is on the board");
+            spawn.y=floor.y;
+            rangeEnemy.transform.position=board.TransformPoint(spawn);
+            rangeEnemy.gameObject.SetActive(true);
+            rangeEnemy.EnterBattle(Array.IndexOf(orders.Party,fireCaster.GetComponent<UnitHealth>()));
+            rangeEnemy.Tick(orders,0f);
+            Physics.SyncTransforms();
+            display.Refresh(0);
+            enemyHp=rangeEnemy.GetComponent<UnitHealth>().Current;
+            bolt=board.Find("Mage firebolt");
+            blast=board.Find("Greater firebolt");
+            bolt.gameObject.AddComponent<SwanShotProbe>().launched=()=>CheckLaunch(bolt);
+            blast.gameObject.AddComponent<SwanShotProbe>().launched=()=>CheckLaunch(blast);
+            SaveFrame("Jungle-Shadow");
+            Expect(fireCaster.InRange(rangeEnemy.transform),"Mage can reach the test target");
+            castAt=orders.BattleTime;
+            Issue(fireCaster.transform,rangeEnemy.transform.position,rangeEnemy);
+            waitUntil=orders.BattleTime+6;
+            phase=1;
+            return;
+        }
+        Expect(orders.BattleTime<waitUntil,"Mage did not complete both casts");
+        var shot=phase==1?bolt:blast;
+        var start=launchPoint;
+        if (shot.gameObject.activeSelf && orders.BattleTime-launchAt<.01f)
+            SaveFrame(phase==1?"Jungle-BoltLaunch":"Jungle-BurstLaunch");
+        if(shot.gameObject.activeSelf && !photographed && Vector3.Distance(start,shot.localPosition)>1.4f)
+        {
+            var core=shot.GetComponentInChildren<MeshRenderer>();
+            Expect(core && core.enabled && core.sharedMaterial && core.sharedMaterial.shader.isSupported &&
+                core.sharedMaterial.GetTexture("_Noise") && core.GetComponent<MeshFilter>().sharedMesh.vertexCount>0,
+                shot.name+" has a live flame volume during flight");
+            var speed=Vector3.Distance(start,shot.localPosition)/(orders.BattleTime-launchAt);
+            Expect(Mathf.Abs(speed-12f)<.15f,"Fireball travels at constant combat speed: "+speed);
+            float diameter=core.transform.lossyScale.x/board.lossyScale.x;
+            Expect(phase==1 ? diameter>=.35f && diameter<=.5f : diameter>=.65f,"Distinct fireball sizes");
+            Debug.Log($"BATTLEHEART_MAGE_VISUAL {shot.name} travel={Vector3.Distance(start,shot.localPosition):F2} diameter={diameter:F2}");
+            SaveFrame(phase==1?"Jungle-Firebolt":"Jungle-Fireburst");
+            var zoom=eye.fieldOfView;
+            eye.fieldOfView=22;
+            SaveFrame(phase==1?"Flame-Bolt":"Flame-Burst");
+            eye.fieldOfView=zoom;
+            photographed=true;
+        }
+        float hp=rangeEnemy.GetComponent<UnitHealth>().Current;
+        if(hp==enemyHp)return;
+        if(impactAt==0)impactAt=orders.BattleTime;
+        if(orders.BattleTime-impactAt<.064f)return;
+        var impact=board.Find(phase==1?"Firebolt impact":"Pyroblast impact");
+        Expect(impact.gameObject.activeSelf && impact.GetComponentsInChildren<ParticleSystem>().Any(p=>p.particleCount>0),"Active impact particles");
+        SaveFrame(phase==1?"Jungle-Hit":"Jungle-PyroHit");
+        Debug.Log($"BATTLEHEART_MAGE_HIT {shot.name} enemy={rangeEnemy.name} damage={enemyHp-hp}");
+        Expect(photographed && enemyHp-hp==(phase==1?1:3),"Visible mage projectile with the correct damage");
+        if(phase==1)
+        {
+            enemyHp=hp;
+            photographed=false;
+            impactAt=0;
+            castAt=orders.BattleTime;
+            Expect(fireCaster.TryPowerShot(),"Mage can queue a powered shot");
+            phase=2;
+            return;
+        }
+        Time.captureDeltaTime=0;
+        Debug.Log("BATTLEHEART_MAGE_OK both fireballs travelled and hit");
+        Finish(0);
+    }
+
+    static bool magePowerReleased, mageBoltReleased;
+    static void CheckSpellMesh(Transform root,PlayerSpell spell)
+    {
+        var renderer=root.GetComponentsInChildren<SpellAccent>().Single(a=>a.name==spell+" accent").GetComponent<MeshRenderer>();
+        Expect(renderer.enabled && renderer.sharedMaterial.shader.isSupported &&
+            renderer.GetComponent<MeshFilter>().sharedMesh.vertexCount>0,"Visible mesh for "+spell);
+    }
+
+    // Feed measured physical offsets, independent of the remote-drag helper.
+    // The preview, release and actual path must agree, regardless of where the eyes go next.
+    static void CheckTableDrag()
+    {
+        var board=orders.Board;
+        var marker=Marker("destinationRing");
+        if (phase==1)
+        {
+            Expect(orders.BattleTime<waitUntil,"Mage did not reach the previewed position");
+            if(Vector3.ProjectOnPlane(fireCaster.transform.position-moveGoal,board.up).magnitude>.004f) return;
+            var enemy=UnusedEnemy();
+            enemy.transform.position=fireCaster.transform.position+board.TransformVector(Vector3.right*1.02f);
+            enemy.gameObject.SetActive(true);
+            Physics.SyncTransforms();
+            display.Refresh(0f);
+            var frame=new PointerFrame {valid=true,down=true,owner=1,hasPinchPosition=true,
+                hand=fireCaster.transform.position+board.up*.032f,ray=Sight(Panel(knight).position)};
+            pointer.Step(frame);
+            frame.hand-=board.right*.013f;
+            pointer.Step(frame);
+            pointer.Step(frame);
+            Expect(marker.gameObject.activeSelf,"Backing away in melee must not snap to the enemy");
+            frame.down=false;
+            pointer.Step(frame);
+            Expect(lastActor==fireCaster.transform && !lastEnemy && !orders.Planning,"Near pinch overrides distant gaze");
+            Debug.Log("BATTLEHEART_DRAG_OK 4 heroes, bar/body, fingertip and gaze, early pinch, height/head drift, lost tracking, edge cancel, mage walk and retreat");
+            Finish(0);
+            return;
+        }
+        orders.GetComponent<PlazaEncounter>().enabled=false;
+        display=board.GetComponentInChildren<PlazaHealthDisplay>();
+        knight=orders.KnightHealth;
+        fireCaster=orders.Party.Select(p=>p.GetComponent<SupportHero>()).Single(s=>s && s.FireMage);
+        var grip=board.GetComponentInChildren<BattlefieldHandle>().transform;
+        board.position+=eye.transform.position+Vector3.forward*.32f-Vector3.up*.29f-grip.position;
+        Physics.SyncTransforms();
+        display.Refresh(0);
+        var away=Sight(eye.transform.position+Vector3.up);
+        foreach (var member in orders.Party)
+        {
+            foreach (bool bar in new[]{true,false})
+            {
+                var frame=new PointerFrame {valid=true,down=true,owner=bar ? 0 : 1,
+                    ray=Sight(bar ? Panel(member).position : Body(member.transform))};
+                pointer.Step(frame);
+                Expect(orders.Planning && Vector3.ProjectOnPlane(orders.DragAnchor-member.transform.position,board.up).magnitude<.002f,
+                    "Capture "+member.name+" from "+(bar?"bar":"body"));
+                frame.ray=away;
+                frame.hand=board.up*.075f;
+                pointer.Step(frame);
+                pointer.Step(frame);
+                Expect(!marker.gameObject.activeSelf,"Lifting the hand cannot move a unit");
+                frame.hand+=board.right*.036f;
+                pointer.Step(frame);
+                pointer.Step(frame);
+                var preview=marker.position;
+                Expect(marker.gameObject.activeSelf && Vector3.ProjectOnPlane(preview-member.transform.position-board.right*.036f,board.up).magnitude<.003f,
+                    "36 mm from feet regardless of grab height: "+member.name);
+                var head=eye.transform.position;
+                eye.transform.position+=board.right*.055f;
+                pointer.Step(frame);
+                eye.transform.position=head;
+                Expect(Vector3.Distance(preview,marker.position)<.001f,"Head motion moved the preview");
+                frame.valid=false;
+                frame.awaitingHand=true;
+                pointer.Step(frame);
+                frame.awaitingHand=false;
+                frame.valid=true;
+                frame.hand+=Vector3.forward*.06f;
+                pointer.Step(frame);
+                Expect(orders.Planning && Vector3.Distance(preview,marker.position)<.001f,"Tracking recovery jumped");
+                frame.valid=false;
+                pointer.Step(frame);
+                Expect(received==0 && !orders.Planning && Mathf.Approximately(Time.timeScale,1f),"Tracking loss left slow motion active");
+            }
+        }
+        var mage=fireCaster.GetComponent<UnitHealth>();
+        // Simulate a small saccade off the visible bar just as thumb and index meet.
+        var panel=Panel(mage);
+        Look(panel.position);
+        var justOutside=Sight(panel.position+panel.right*.028f);
+        Debug.Log($"BATTLEHEART_GAZE_TEST drift={Vector3.Angle(Sight(panel.position).direction,justOutside.direction):F2} hit={(Physics.Raycast(justOutside,out var outside) ? outside.collider.name : "none")}");
+        pointer.Step(new PointerFrame { valid=true,down=true,owner=0,ray=justOutside });
+        Expect(orders.Planning && Vector3.ProjectOnPlane(orders.DragAnchor-mage.transform.position,board.up).magnitude<.002f,
+            "Small gaze drift during pinch should retain the highlighted caster");
+        pointer.Step(new PointerFrame { valid=true,owner=0,ray=away });
+        Expect(orders.TapFeedbackHero==mage && received==0,"A noisy tap cannot move the mage");
+        var input=new PointerFrame{valid=true,down=true,owner=0,ray=away};
+        pointer.Step(input);
+        Expect(!orders.Planning,"Empty pinch started an order");
+        input.ray=Sight(Panel(mage).position);
+        pointer.Step(input);
+        Expect(orders.Planning,"A pinch slightly ahead of gaze was dropped");
+        input.hand=board.right*.9f;
+        pointer.Step(input);
+        pointer.Step(input);
+        input.down=false;
+        pointer.Step(input);
+        Expect(!orders.Planning && received==0 && Mathf.Approximately(Time.timeScale,1f),"Off-board drag must end cleanly");
+        input=new PointerFrame{valid=true,down=true,owner=1,hasPinchPosition=true,ray=away,
+            hand=mage.transform.position+board.up*.034f};
+        pointer.Step(input);
+        input.hand+=board.right*.082f+board.up*.033f;
+        pointer.Step(input);
+        pointer.Step(input);
+        moveGoal=mage.transform.position+board.right*.082f;
+        Expect(marker.gameObject.activeSelf && Vector3.ProjectOnPlane(marker.position-moveGoal,board.up).magnitude<.003f,
+            "Near grab must stay one to one on a longer move");
+        input.down=false;
+        input.hand-=board.right*.09f;
+        pointer.Step(input);
+        Expect(received==1 && lastActor==mage.transform && !lastEnemy && !lastAlly,"Release must issue exactly one mage move");
+        waitUntil=orders.BattleTime+3;
+        phase=1;
+    }
+
+    // Drive the headset path through the same gaze and hand frames that the game consumes.
+    static void CheckJungleHands()
+    {
+        var board=orders.Board;
+        if (phase==0)
+        {
+            Expect(orders.Party.Length==4,"Four heroes enter the jungle");
+            knight=orders.KnightHealth;
+            display=board.GetComponentInChildren<PlazaHealthDisplay>();
+            CheckSeatedPlacement();
+            var grip=board.GetComponentInChildren<BattlefieldHandle>().transform;
+            board.position+=eye.transform.position+Vector3.forward*.32f-Vector3.up*.29f-grip.position;
+            eye.transform.rotation=Quaternion.Euler(23,0,0);
+            Physics.SyncTransforms();
+            display.Refresh(0);
+            SaveFrame("Swan-Jungle-Seated");
+            CheckHandle();
+            CheckBars();
+            foreach (var hero in orders.Party)
+            {
+                Tap(hero);
+                var icon=Tap(hero,true);
+                double now=Time.unscaledTimeAsDouble;
+                icon.SetGazeFocus(true,now+1.95);
+                Expect(!icon.Description.isActiveAndEnabled,"No card before two seconds");
+                icon.SetGazeFocus(false,now+1.96);
+                icon.SetGazeFocus(true,now+2);
+                icon.SetGazeFocus(true,now+3.99);
+                Expect(!icon.Description.isActiveAndEnabled,"Interrupted looks do not add together");
+                icon.SetGazeFocus(true,now+4.01);
+                Expect(icon.Description.isActiveAndEnabled,"Two seconds opens the card");
+                display.Refresh(0);
+                if (hero.TryGetComponent<SupportHero>(out var support) && support.Healer)
+                    Expect(icon.Cooldown==18,"Group healing cooldown");
+                var card=icon.Description.rectTransform;
+                float width=card.TransformVector(Vector3.right*card.rect.width).magnitude;
+                Expect(width>Vector3.Distance(card.position,eye.transform.position)*.32f,"Large seated skill description");
+                Look(card.position);
+                pointer.Step(new PointerFrame{valid=true,owner=0,down=true,pinchEdges=1,ray=Sight(card.position)});
+                Look(card.position);
+                Expect(icon.Description.isActiveAndEnabled && icon.Remaining==0,"Reading the description preserves focus without casting");
+                if (hero==knight) SaveFrame("Swan-Skill-Readable");
+            }
+            waitUntil=orders.BattleTime+6f;
+            phase=1;
+            return;
+        }
+        if (phase==1)
+        {
+            rangeEnemy=board.GetComponentsInChildren<SkeletonTarget>().FirstOrDefault(e=>e.Alive);
+            Expect(orders.BattleTime<waitUntil,"First jungle enemy arrives on schedule");
+            if (!rangeEnemy) return;
+            enemyHp=rangeEnemy.GetComponent<UnitHealth>().Current;
+            SaveFrame("Swan-Jungle-Wave");
+            var supports=orders.Party.Select(u=>u.GetComponent<SupportHero>()).Where(s=>s).ToArray();
+            healer=supports.Single(s=>s.Healer);
+            archer=supports.Single(s=>!s.Healer && !s.FireMage);
+            var mage=supports.Single(s=>s.FireMage);
+            board.Find("Greater firebolt").gameObject.AddComponent<SwanShotProbe>().launched=()=>magePowerReleased=true;
+            board.Find("Mage firebolt").gameObject.AddComponent<SwanShotProbe>().launched=()=>mageBoltReleased=true;
+            Drag(knight.transform,ReachableOffset(knight.transform,3.5f));
+            Expect(received==1 && !lastEnemy && !lastAlly && !orders.Planning,"Jungle knight moves on ground");
+            knight.TakeOneHit();
+            Drag(healer.transform,Panel(knight).position);
+            Expect(received==2 && lastAlly==knight && lastActor==healer.transform,"Mounted healer targets the knight");
+            foreach (var attacker in new[]{archer,mage})
+            {
+                int before=received;
+                Drag(attacker.transform,Body(rangeEnemy.transform));
+                Expect(received==before+1 && lastEnemy==rangeEnemy && lastActor==attacker.transform,
+                    "Attack by "+attacker.name);
+                var icon=Panel(attacker.GetComponent<UnitHealth>()).GetComponentInChildren<HeroSkillIcon>();
+                PinchIcon(icon);
+                Expect(!icon.Description.isActiveAndEnabled && !icon.transform.Find("Seconds").GetComponent<UnityEngine.UI.Text>().enabled,
+                    "Immediate cast leaves the view clear");
+                Expect(Math.Abs(icon.Remaining-(attacker.FireMage ? 15 : 12))<.001,"Skill pinch after target assignment: "+attacker.name+" "+icon.Remaining);
+            }
+            held=new PointerFrame {owner=-1,ray=Sight(eye.transform.position+Vector3.up),palmMenu=true,
+                spellPalm=eye.transform.position+new Vector3(-.14f,-.18f,.37f)};
+            pointer.Step(held);
+            holdStarted=Time.unscaledTimeAsDouble;
+            phase=2;
+            return;
+        }
+        if (phase==6)
+        {
+            Expect(orders.BattleTime<waitUntil,"Timed out waiting for the first jungle hit");
+            if (rangeEnemy && rangeEnemy.GetComponent<UnitHealth>().Current>=enemyHp) return;
+            CheckSpellMesh(knight.transform,PlayerSpell.Ward);
+            CheckSpellMesh(knight.transform,PlayerSpell.Rally);
+            // The crossbow and palm spell can hit before the staff reaches its peak.
+            if (!magePowerReleased || board.Find("Greater firebolt").gameObject.activeSelf) return;
+            Expect(board.Find("Pyroblast impact").gameObject.activeSelf,"Fireburst finishes even if the other attacker got the kill");
+            var mage=orders.Party.Single(u=>u.TryGetComponent<SupportHero>(out var s) && s.FireMage);
+            var bear=PlaceTauntEnemy(6f,0);
+            Issue(mage.transform,bear.transform.position,bear);
+            healer.ReceiveDamage(100);
+            waitUntil=orders.BattleTime+7;
+            phase=7;
+            return;
+        }
+        if (phase==7)
+        {
+            Expect(orders.BattleTime<waitUntil,"Timed out checking recovery and effect expiry");
+            var mage=orders.Party.Single(u=>u.TryGetComponent<SupportHero>(out var s) && s.FireMage);
+            var state=mage.GetComponent<Animator>().GetCurrentAnimatorStateInfo(0);
+            Expect(!state.IsName("Base Layer.Action") || state.normalizedTime<.44f,"Mage skips the recoil after firing");
+            if (!mageBoltReleased || knight.Shielded || knight.Inspired || orders.BattleTime<waitUntil-5.7f) return;
+            Expect(!knight.GetComponentInChildren<SpellAccent>(),"Shield and rally expire with their buffs");
+            var origin=healer.transform.InverseTransformPoint(healer.transform.Find("bones/bones2").position);
+            Expect(!healer.Alive && origin.y>.2f && origin.y<.55f,"Fallen mount stays above ground");
+            SaveFrame("Swan-Jungle-Fallen");
+            Debug.Log("BATTLEHEART_JUNGLE_FX_OK rider landing, mage and empowered shot, three visible spell meshes, buff expiry");
+            Debug.Log("BATTLEHEART_JUNGLE_HANDS_OK seated, grip, four heroes, first wave, ground, attack, damage, heal, palm spells, release and tracking gap");
+            Finish(0);
+            return;
+        }
+        if (Time.unscaledTimeAsDouble-holdStarted<.15) return;
+        pointer.Step(held);
+        var menu=eye.transform.Find("Palm spells");
+        Expect(menu.gameObject.activeInHierarchy,"Open palm shows the spell menu");
+        if (phase==2) SaveFrame("Swan-Jungle-Palm");
+        // Casting closes the menu. Let each new open palm pass its dwell time.
+        if (phase<=4)
+        {
+            var spell=(PlayerSpell)(phase-2);
+            var hand=held;
+            hand.valid=hand.down=hand.rightPinchTracked=true;
+            hand.owner=1;
+            hand.pinches=hand.pinchEdges=2;
+            hand.rightHand=menu.Find(spell.ToString()).position;
+            pointer.Step(hand);
+            hand.pinchEdges=0;
+            var target=spell==PlayerSpell.Flame ? rangeEnemy.transform : knight.transform;
+            hand.rightHand=target.position+Vector3.up*.18f;
+            pointer.Step(hand);
+            var area=board.Find("Player spell ground/Aim radius").GetComponent<UnityEngine.UI.Image>();
+            Expect(area.enabled && !orders.Planning,"Pinch and drag projects "+spell+" onto the jungle");
+            if (spell==PlayerSpell.Ward)
+            {
+                SaveFrame("Swan-Jungle-Ward");
+                pointer.Step(new PointerFrame { owner=1,awaitingHand=true });
+                Expect(area.enabled,"A brief hand tracking gap preserves the visible spell preview");
+                pointer.Step(hand);
+            }
+            hand.pinches=0;
+            hand.down=false;
+            if (spell!=PlayerSpell.Rally)
+            {
+                hand.rightPinchTracked=false;
+                hand.rightAimTracked=true;
+            }
+            hand.rightHand+=Vector3.right*.25f;
+            pointer.Step(hand);
+            Expect(!area.enabled && received==4,"Spells cannot issue a hero order");
+            if (spell==PlayerSpell.Ward) Expect(knight.Shielded,"Release applies the shield at the last preview");
+            if (spell==PlayerSpell.Rally) Expect(knight.Inspired,"Release inspires the previewed hero");
+            if (spell==PlayerSpell.Flame)
+            {
+                Expect(board.Find("Player meteor rain").gameObject.activeSelf,"Fire rain started");
+                CheckSpellMesh(board,PlayerSpell.Flame);
+            }
+            pointer.Step(held);
+            holdStarted=Time.unscaledTimeAsDouble;
+            phase++;
+            return;
+        }
+        Look(eye.transform.position+Vector3.up);
+        Expect(!menu.gameObject.activeSelf,"Closing the palm dismisses the spell menu");
+        waitUntil=orders.BattleTime+4f;
+        phase=6;
     }
     static Vector3 Body(Transform actor)
     {
@@ -1181,13 +1795,19 @@ public static class SwanSceneCheck
         }
         throw new InvalidOperationException("No visible hit on "+actor.name);
     }
+    static Vector3 RemoteDrag(Transform actor,Vector3 target)
+    {
+        Vector3 displacement=Vector3.ProjectOnPlane(target-actor.position,orders.Board.up);
+        float distance=displacement.magnitude;
+        return distance<=.045f ? displacement : displacement.normalized*(.045f+(distance-.045f)/1.65f);
+    }
     static void Drag(Transform actor,Vector3 target,bool loseTracking=false,Transform startOn=null)
     {
         Physics.SyncTransforms();
         Vector3 start=startOn ? startOn.position : Body(actor);
         var frame=new PointerFrame { valid=true, down=true, owner=0, ray=Sight(start) };
         pointer.Step(frame);
-        frame.hand=(target-start)/2.25f;
+        frame.hand=RemoteDrag(actor,target);
         pointer.Step(frame);
         pointer.Step(frame);
         frame.down=false;
@@ -1222,10 +1842,181 @@ public static class SwanSceneCheck
             RenderTexture.ReleaseTemporary(rt);Object.Destroy(image);
         }
     }
+    // Run the real encounter at a fixed step. No kills, time skips or health edits.
+    static SkeletonTarget[] roster;
+    static bool[] seen;
+    static float startTime, nextDecision;
+    static int entries, peak;
+    static bool wardCast;
+    static PlayerSpell pendingSpell;
+    static Vector3 spellTarget;
+    static readonly double[] nextPalm=new double[3];
+    static SkeletonTarget lastFocus;
+    static string TeamHealth() => string.Join("/",orders.Party.Select(p=>p.Current.ToString("0.##")));
+    static void CheckEncounter(bool tactics)
+    {
+        var menu=orders.GetComponent<PlazaEncounter>().Banner;
+        if (phase==0)
+        {
+            Time.captureDeltaTime=1f/60f;
+            if (!menu || !menu.Interactive) return;
+            display=orders.Board.GetComponentInChildren<PlazaHealthDisplay>();
+            knight=orders.KnightHealth;
+            var supports=orders.Party.Select(p=>p.GetComponent<SupportHero>()).Where(s=>s).ToArray();
+            healer=supports.Single(s=>s.Healer);
+            archer=supports.Single(s=>!s.Healer && !s.FireMage);
+            fireCaster=supports.Single(s=>s.FireMage);
+            roster=orders.Board.GetComponentsInChildren<SkeletonTarget>(true);
+            seen=new bool[roster.Length];
+            var waves=new SerializedObject(orders.GetComponent<PlazaEncounter>()).FindProperty("waves");
+            var scheduled=new System.Collections.Generic.HashSet<SkeletonTarget>();
+            for (int w=0;w<waves.arraySize;w++)
+            {
+                var arrivals=waves.GetArrayElementAtIndex(w).FindPropertyRelative("arrivals");
+                for(int a=0;a<arrivals.arraySize;a++)
+                {
+                    var item=arrivals.GetArrayElementAtIndex(a);
+                    var enemy=(SkeletonTarget)item.FindPropertyRelative("enemy").objectReferenceValue;
+                    Expect(enemy && scheduled.Add(enemy),"Missing or repeated enemy in wave "+(w+1));
+                    Expect(orders.Surface(item.FindPropertyRelative("entrance").vector3Value,out _),"Off-board entrance "+enemy.name);
+                }
+            }
+            Expect(scheduled.Count==16 && scheduled.SetEquals(roster),"All 16 enemies must be scheduled once");
+            var level=(BattleDifficulty)SessionState.GetInt(Key+".Level",(int)BattleDifficulty.Medium);
+            if (menu.Selection!=level) ChooseLevel(menu,level);
+            Debug.Log("FLOW_ROSTER level="+level+" baseHp="+scheduled.Sum(e=>e.GetComponent<UnitHealth>().Maximum));
+            ConfirmBanner(menu,false);
+            startTime=orders.BattleTime;
+            phase=1;
+            return;
+        }
+        float time=orders.BattleTime-startTime;
+        if (entries==0 && !orders.EntryLocked)
+        {
+            var level=(BattleDifficulty)SessionState.GetInt(Key+".Level",(int)BattleDifficulty.Medium);
+            float expected=level==BattleDifficulty.Hard ? 1.2f : level==BattleDifficulty.Easy ? .9f : 1f;
+            Expect(orders.EnemyPower==expected && roster.All(e=>e.GetComponent<UnitHealth>().CapacityScale==expected),
+                "Difficulty applies to all enemy health and attack");
+            Expect(orders.Party.All(p=>p.CapacityScale==1f),"Hero health remains unchanged");
+        }
+        Expect(time<180,"Battle stalled at "+entries+" enemies, HP "+TeamHealth());
+        int active=0;
+        SkeletonTarget flank=null;
+        for(int i=0;i<roster.Length;i++)
+        {
+            var e=roster[i];
+            if(!e || !e.gameObject.activeInHierarchy || !e.Alive) continue;
+            if (!seen[i])
+            {
+                seen[i]=true;
+                Debug.Log($"FLOW_ENTRY {++entries} {time:F2} {e.name} target={e.AttackTarget(orders)?.name} hp={TeamHealth()}");
+            }
+            if(e.Style==SkeletonTarget.AttackStyle.Pounce ||
+                (!flank && (e.Style==SkeletonTarget.AttackStyle.WolfBite || e.Style==SkeletonTarget.AttackStyle.FlailPair)))
+                flank=e;
+            active++;
+        }
+        peak=Mathf.Max(peak,active);
+        Expect(peak<=3,"More than three threats at once");
+        if(menu && menu.Interactive)
+        {
+            bool win=menu.transform.Find("Victory");
+            Debug.Log($"FLOW_RESULT tactics={tactics} ward={wardCast} win={win} time={time:F2} entries={entries} peak={peak} hp={TeamHealth()}");
+            Expect(win ? entries==16 && active==0 : orders.Party.All(p=>!p.Alive),"Unexpected end condition");
+            Expect(!SessionState.GetBool(Key+".Ward",false) || wardCast,"Ward not exercised");
+            Finish(0);
+            return;
+        }
+        if(!tactics || orders.EntryLocked) return;
+        if(phase==2)
+        {
+            if(Time.unscaledTimeAsDouble-holdStarted<.16) return;
+            pointer.Step(held);
+            var hand=held;
+            hand.valid=hand.down=hand.rightPinchTracked=true;
+            hand.owner=1;
+            hand.pinches=hand.pinchEdges=2;
+            hand.rightHand=eye.transform.Find("Palm spells/"+pendingSpell).position;
+            pointer.Step(hand);
+            hand.pinchEdges=0;
+            hand.rightHand=spellTarget+orders.Board.up*.18f;
+            pointer.Step(hand);
+            hand.pinches=0;
+            hand.down=false;
+            pointer.Step(hand);
+            if (pendingSpell==PlayerSpell.Ward)
+            {
+                Expect(knight.Shielded,"Palm ward reached the knight");
+                wardCast=true;
+            }
+            nextPalm[(int)pendingSpell]=Time.timeAsDouble+orders.Cooldowns.Palm(pendingSpell);
+            Look(eye.transform.position+Vector3.up);
+            phase=1;
+            return;
+        }
+        if(time<nextDecision) return;
+        bool spells=SessionState.GetBool(Key+".Spells",false);
+        nextDecision=time+(spells && entries>=13 ? .75f : 1.2f);
+        bool CastPalm(PlayerSpell spell,Vector3 target)
+        {
+            if (Time.timeAsDouble<nextPalm[(int)spell]) return false;
+            pendingSpell=spell;
+            spellTarget=target;
+            held=new PointerFrame {owner=-1,ray=Sight(eye.transform.position+Vector3.up),palmMenu=true,
+                spellPalm=eye.transform.position+new Vector3(-.14f,-.18f,.37f)};
+            pointer.Step(held);
+            holdStarted=Time.unscaledTimeAsDouble;
+            phase=2;
+            return true;
+        }
+        if(SessionState.GetBool(Key+".Ward",false) && !wardCast && entries>=15 && knight.Alive &&
+            (knight.Current<=6 || entries==16) && CastPalm(PlayerSpell.Ward,knight.transform.position)) return;
+        bool Use(UnitHealth owner)
+        {
+            if(!owner.Alive) return false;
+            var icon=Panel(owner).GetComponentInChildren<HeroSkillIcon>(true);
+            if(icon.Remaining>0) return false;
+            icon.Use();
+            return icon.Remaining>0;
+        }
+        if(orders.Party.Where(p=>p.Alive).Sum(p=>p.Maximum-p.Current)>=4 && Use(healer.GetComponent<UnitHealth>())) return;
+        if(flank && lastFocus!=flank && archer.Alive)
+        {
+            Issue(archer.transform,flank.transform.position,flank);
+            lastFocus=flank;
+            return;
+        }
+        // Save palm spells for the last wave. Shield the tank when the bear arrives.
+        if (spells && active>0 && entries>=13)
+        {
+            var ranged=(archer.transform.position+fireCaster.transform.position)*.5f;
+            if (entries>=14 && knight.Alive && CastPalm(PlayerSpell.Ward,knight.transform.position)) return;
+            if (archer.Alive && CastPalm(PlayerSpell.Rally,ranged)) return;
+            if (active>=2)
+            {
+                var center=Vector3.zero;
+                foreach (var e in roster) if (e.Alive) center+=e.transform.position;
+                if (CastPalm(PlayerSpell.Flame,center/active)) return;
+            }
+        }
+        if(active>=2 && Use(knight)) return;
+        if(active>0 && entries>=3 && fireCaster.CanUsePowerShot && Use(fireCaster.GetComponent<UnitHealth>())) return;
+        if(active>0 && entries>=2 && archer.CanUsePowerShot) Use(archer.GetComponent<UnitHealth>());
+    }
+
     static void Finish(int code)
     {
+        SessionState.EraseInt(Key+".Level");
+        SessionState.SetBool(Key+".Spells",false);
+        SessionState.SetBool(Key+".Auto",false);
+        SessionState.SetBool(Key+".Tactics",false);
+        SessionState.SetBool(Key+".Ward",false);
         SessionState.SetBool(Key,false);
         SessionState.SetBool(Key + ".Taunt",false);
+        SessionState.SetBool(Key + ".Hands",false);
+        SessionState.SetBool(Key + ".Orders",false);
+        SessionState.SetBool(Key + ".Fire",false);
+        SessionState.SetBool(Key + ".Banner",false);
         EditorApplication.update-=Poll;
         EditorApplication.Exit(code);
     }

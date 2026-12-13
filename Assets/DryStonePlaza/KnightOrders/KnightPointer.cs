@@ -13,7 +13,11 @@ namespace Battleheart
         const float GripForward = .32f, GripBelowEyes = .29f;
         KnightOrders orders;
         PlazaHealthDisplay healthDisplay;
-        UnitHealth heldHero;
+        UnitHealth heldHero, recentHero;
+        Vector3 recentPoint, grabFeet, missedHand;
+        double recentUntil, retryUntil;
+        int retryOwner=-1;
+        bool direct;
         PlazaEncounter encounter;
         BattlefieldHandle handle;
         PlayerSpellBook spellBook;
@@ -25,7 +29,8 @@ namespace Battleheart
         bool rebaseHand;
         float peakHeldTravel;
         float pressedDepth;
-        const float DragThreshold = .022f;
+        const float DragThreshold = .011f;
+        const float PrecisionTravel = .045f, ReachGain = 1.65f;
         bool moved, positioned;
         bool placementPending = true, waitingForFirstView;
         int sceneMask;
@@ -132,12 +137,17 @@ namespace Battleheart
 
         internal void Step(PointerFrame frame)
         {
+            if (encounter && encounter.Banner && !handle.Held && captured<0 &&
+                encounter.Banner.Step(frame,frame.valid && frame.down && !wasDown))
+            {
+                healthDisplay.ResetSkillInput();
+                ClearHover(frame.valid && frame.down);
+                return;
+            }
             if (spellBook.Step(frame, captured < 0 && !handle.Held))
             {
                 healthDisplay.ResetSkillInput();
-                healthDisplay.SetFocus(null);
-                if (cursor) cursor.SetActive(false);
-                wasDown = frame.valid && frame.down;
+                ClearHover(frame.valid && frame.down);
                 return;
             }
             if (captured>=0 && frame.owner==captured && frame.awaitingHand)
@@ -151,24 +161,43 @@ namespace Battleheart
                 Cancel("tracking");
                 return;
             }
-            var ray = frame.ray;
-            if (captured >= 0 && !frame.mouse)
+            // Naked-hand drags are owned by the selected unit, not by the current gaze ray.
+            // Keep mouse ray picking in the simulator, including its world-space target hits.
+            if (captured>=0 && !frame.mouse)
             {
-                if (frame.down) UpdateHeldHand(frame);
-                // Anchor the drag to the original hit. Looking around cannot redirect a held order.
-                ray = new Ray(view.transform.position, pressedPoint + handDelta*2.25f - view.transform.position);
+                if (frame.down)
+                {
+                    UpdateHeldHand(frame);
+                    if (moved)
+                    {
+                        var offset=handDelta;
+                        float distance=offset.magnitude;
+                        if (!direct && distance>PrecisionTravel)
+                            offset*=1f+(ReachGain-1f)*(distance-PrecisionTravel)/distance;
+                        orders.AimBoard(captured,grabFeet+orders.Board.InverseTransformVector(offset));
+                    }
+                }
+                else Release(); // Opening fingers never moves the last visible endpoint.
+                wasDown=frame.down;
+                return;
             }
+
+            var ray = frame.ray;
             bool hit = Physics.Raycast(ray,out var h,view.farClipPlane,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide);
             var target = hit ? h.collider.gameObject : null;
             var point = h.point;
-            UnitHealth hero = null;
+            float nearest=hit ? h.distance : view.farClipPlane;
+            UnitHealth hero=null;
+            bool barHit=false;
             if (captured<0 || orders.DraggingHealer)
             {
-                hero=healthDisplay.PickHeroBar(ray,hit ? h.distance : view.farClipPlane,out var barPoint);
+                hero=healthDisplay.PickHeroBar(ray,nearest,out var barPoint);
                 if (hero)
                 {
+                    barHit=true;
                     target=hero.gameObject;
                     point=barPoint;
+                    nearest=Vector3.Dot(point-ray.origin,ray.direction);
                 }
                 else if (hit)
                 {
@@ -178,74 +207,129 @@ namespace Battleheart
             }
             if (captured<0)
             {
-                float nearest=target ? Vector3.Dot(point-ray.origin,ray.direction) : view.farClipPlane;
-                if (!handle.Held && healthDisplay.StepSkill(frame,nearest,frame.valid && frame.down && !wasDown))
+                double now=Time.unscaledTimeAsDouble;
+                bool down=frame.valid && frame.down;
+                bool edge=down && !wasDown;
+                UnitHealth near=edge && frame.hasPinchPosition && !handle.Held ? healthDisplay.NearPinch(frame.hand) : null;
+                if (!near && !handle.Held && healthDisplay.StepSkill(frame,nearest,edge,hero))
                 {
-                    healthDisplay.SetFocus(null);
-                    if (cursor) cursor.SetActive(false);
-                    wasDown=frame.valid && frame.down;
+                    ClearHover(down);
                     return;
                 }
-                if (handle.Step(frame,nearest))
+                if (!near && handle.Step(frame,nearest))
                 {
                     healthDisplay.ResetSkillInput();
-                    healthDisplay.SetFocus(null);
-                    if (cursor) cursor.SetActive(false);
-                    wasDown=frame.valid && frame.down;
+                    ClearHover(down);
                     return;
                 }
-            }
-            else handle.Cancel();
-            healthDisplay.SetFocus(captured<0 ? hero : heldHero);
-            if (cursor)
-            {
-                cursor.SetActive(captured<0 && target);
-                if (cursor.activeSelf) cursor.transform.position = point - ray.direction*.005f;
-            }
-            if (captured < 0)
-            {
-                if (frame.valid && frame.down && !wasDown && target &&
-                    !(encounter && encounter.RestartFrom(target)) &&
-                    orders.Begin(frame.owner,hero ? hero.gameObject : target))
+                if (!down) retryOwner=-1;
+                bool retry=down && retryOwner==frame.owner && now<=retryUntil &&
+                    (frame.hand-missedHand).sqrMagnitude<.022f*.022f;
+                if (near)
                 {
-                    captured = frame.owner;
+                    hero=near;
+                    point=frame.hand;
+                }
+                else if (!frame.mouse)
+                {
+                    if (!hero && (!hit || orders.IsFloor(h.collider)))
+                    {
+                        hero=healthDisplay.AssistHero(ray,nearest,out var assisted);
+                        if (hero) point=assisted;
+                    }
+                    // A slight slip off a front hero's bar can hit a second hero
+                    // far behind it. Protect the highlighted unit on the pinch edge
+                    // only. A new bar, a nearer body or a direct grab wins immediately.
+                    bool background=edge && !barHit && hero && hero!=recentHero &&
+                        nearest>Vector3.Dot(recentPoint-ray.origin,ray.direction)+.012f;
+                    if ((background || (!hero && (!hit || orders.IsFloor(h.collider)))) &&
+                        now<=recentUntil && healthDisplay.CanFocus(recentHero) && WithinGrabMargin(ray))
+                    {
+                        hero=recentHero;
+                        point=recentPoint;
+                    }
+                    else if (hero)
+                    {
+                        recentHero=hero;
+                        recentPoint=point;
+                        recentUntil=now+.14;
+                    }
+                }
+                healthDisplay.SetFocus(hero);
+                if (cursor)
+                {
+                    cursor.SetActive(hero || target);
+                    if (cursor.activeSelf) cursor.transform.position=point-ray.direction*.005f;
+                }
+                if ((edge || retry) && hero && orders.Begin(frame.owner,hero.gameObject))
+                {
+                    captured=frame.owner;
+                    recentHero=null;
+                    retryOwner=-1;
                     healthDisplay.ResetSkillInput();
-                    heldHero = hero;
-                    pressedPoint = point;
+                    heldHero=hero;
+                    direct=near;
+                    grabFeet=orders.Board.InverseTransformPoint(hero.transform.position);
+                    pressedPoint=point;
                     pressedDepth=Vector3.Dot(point-ray.origin,ray.direction);
                     handOrigin=frame.hand;
                     handSource=frame.handSource;
                     handDelta=pendingDrag=Vector3.zero;
                     rebaseHand=false;
                     peakHeldTravel=0f;
-                    moved = false;
+                    moved=false;
+                    if (cursor) cursor.SetActive(false);
+                }
+                else if (edge && !frame.mouse && !hero && (!hit || orders.IsFloor(h.collider)))
+                {
+                    // Let a slightly early pinch meet the gaze sample arriving just after it.
+                    retryOwner=frame.owner;
+                    retryUntil=now+.085;
+                    missedHand=frame.hand;
                 }
             }
             else
             {
-                if (frame.mouse)
+                var offset=ray.GetPoint(pressedDepth)-pressedPoint;
+                moved |= orders.Board.InverseTransformVector(offset).sqrMagnitude > .16f*.16f;
+                if (moved)
                 {
-                    var offset=ray.GetPoint(pressedDepth)-pressedPoint;
-                    moved |= orders.Board.InverseTransformVector(offset).sqrMagnitude > .16f*.16f;
-                }
-                if (moved && (frame.down || frame.mouse))
-                {
-                    float depth=target ? Vector3.Dot(point-ray.origin,ray.direction) : view.farClipPlane;
                     bool floor=hit && target==h.collider.gameObject && orders.IsFloor(h.collider);
-                    orders.AimDrag(captured,point,target,ray,depth,floor);
+                    orders.AimDrag(captured,point,target,ray,nearest,floor);
                 }
-                if (!frame.down)
-                {
-                    orders.End(captured,false,!moved);
-                    TraceGesture(moved ? "drag" : orders.TapFeedbackHero ? "tap" : "hold");
-                    captured = -1;
-                    heldHero = null;
-                    healthDisplay.SetFocus(null);
-                }
+                if (!frame.down) Release();
             }
-            wasDown = frame.valid && frame.down;
+            wasDown=frame.valid && frame.down;
         }
         bool wasDown;
+
+        bool WithinGrabMargin(Ray ray)
+        {
+            // Near the player a small miss on the same bar spans a larger visual angle.
+            // Measure at the highlighted point, capped both in metres and in angular size.
+            float depth=Vector3.Dot(recentPoint-ray.origin,ray.direction);
+            if(depth<=0f) return false;
+            float radius=Mathf.Min(depth*.087f, Mathf.Clamp(orders.Board.TransformVector(Vector3.right*.80f).magnitude,.018f,.042f));
+            return (ray.GetPoint(depth)-recentPoint).sqrMagnitude<=radius*radius;
+        }
+
+        void ClearHover(bool down)
+        {
+            recentHero=null;
+            retryOwner=-1;
+            healthDisplay.SetFocus(null);
+            if (cursor) cursor.SetActive(false);
+            wasDown=down;
+        }
+
+        void Release()
+        {
+            orders.End(captured,false,!moved);
+            TraceGesture(moved ? "drag" : orders.TapFeedbackHero ? "tap" : "hold");
+            captured=-1;
+            heldHero=null;
+            healthDisplay.SetFocus(null);
+        }
 
         void UpdateHeldHand(PointerFrame frame)
         {
@@ -258,11 +342,12 @@ namespace Battleheart
                 rebaseHand=false;
                 return;
             }
-            handDelta=frame.hand-handOrigin;
+            handDelta=Vector3.ProjectOnPlane(frame.hand-handOrigin,orders.Board.up);
             float distance=handDelta.magnitude;
             peakHeldTravel=Mathf.Max(peakHeldTravel,distance);
             if (moved) return;
-            if (distance<DragThreshold) { pendingDrag=Vector3.zero; return; }
+            float threshold=frame.handSource==DragHandSource.PinchMidpoint ? DragThreshold : .016f;
+            if (distance<threshold) { pendingDrag=Vector3.zero; return; }
             // Two held samples beyond the dead zone, on the same side of the press.
             moved=Vector3.Dot(pendingDrag,handDelta)>0;
             pendingDrag=handDelta;
@@ -285,6 +370,8 @@ namespace Battleheart
             }
             captured = -1;
             heldHero = null;
+            recentHero=null;
+            retryOwner=-1;
             if (healthDisplay) { healthDisplay.SetFocus(null); healthDisplay.ResetSkillInput(); }
             wasDown = false;
             if (cursor) cursor.SetActive(false);

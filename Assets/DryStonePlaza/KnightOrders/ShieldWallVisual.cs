@@ -24,6 +24,7 @@ namespace Battleheart
             shell.transform.SetParent(wearer.transform, true);
             var visual = shell.AddComponent<ShieldWallVisual>();
             visual.wearer = wearer;
+            SpellAccent.Create(board, PlayerSpell.Ward, wearer, shell.transform);
             return visual;
         }
 

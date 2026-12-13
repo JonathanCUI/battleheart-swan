@@ -17,11 +17,12 @@ namespace Battleheart
         public Ray ray;
         public Vector3 hand;
         internal DragHandSource handSource;
+        internal bool hasPinchPosition;
         internal bool awaitingHand;
         public Vector3 leftHand,rightHand;
         public Vector3 leftIndexTip,rightIndexTip;
         internal Vector3 spellPalm;
-        internal bool palmMenu, cancelSpell, rightPinchTracked;
+        internal bool palmMenu, cancelSpell, rightPinchTracked, rightAimTracked;
         public int trackedTips;
         public int pinches,pinchEdges;
         public bool valid, down, mouse;
@@ -183,7 +184,10 @@ namespace Battleheart
                 {
                     Vector3 thumb=a.pose.Position.ToVector3(),index=b.pose.Position.ToVector3();
                     pos=(thumb+index)*.5f;
-                    down=Vector3.Distance(thumb,index)<(pinched[side]?.033f:.022f);
+                    // A confident system pinch can arrive before the reconstructed
+                    // tips close. Keep a physical limit and a separate release threshold.
+                    bool systemPinch=rays && (aim.aimStatus & HandAimStatus.AimIndexPinching)!=0;
+                    down=Vector3.Distance(thumb,index)<(pinched[side]?.033f:systemPinch?.028f:.022f);
                     return true;
                 }
             }
@@ -240,7 +244,11 @@ namespace Battleheart
             {
                 bool valid=Hand(i,out var pos,out bool down,out bool tracked,out bool fromAim);
                 if (i == 0) leftPalmOpen = frame.palmMenu = tracked && !down && OpenLeftPalm(out frame.spellPalm);
-                if (i == 1) frame.rightPinchTracked = tracked && valid && !fromAim;
+                if (i == 1)
+                {
+                    frame.rightPinchTracked = tracked && valid && !fromAim;
+                    frame.rightAimTracked = tracked && valid && fromAim;
+                }
                 if (tracked)
                 {
                     var tip=joints[i].jointLocations[(int)HandJoint.JointIndexTip];
@@ -252,7 +260,10 @@ namespace Battleheart
                         if (i==0) frame.leftIndexTip=world; else frame.rightIndexTip=world;
                     }
                 }
-                if (!valid && active==i && Time.unscaledTimeAsDouble-lastOwnerSample<.10)
+                double age=Time.unscaledTimeAsDouble-lastOwnerSample;
+                // A transient switch to the fallback aim pose can report an open hand
+                // for a frame while the fingertips occlude each other.
+                if (active==i && ((!valid && age<.10) || (fromAim && !down && age<.05)))
                 {
                     frame.owner=i;
                     frame.awaitingHand=true;
@@ -271,8 +282,10 @@ namespace Battleheart
                 if(active!=i)continue;
                 frame.owner=i;frame.valid=valid;frame.hand=pos;frame.down=valid && down;
                 frame.handSource=fromAim ? DragHandSource.AimPose : DragHandSource.PinchMidpoint;
+                frame.hasPinchPosition=valid && !fromAim;
                 if (valid) lastOwnerSample=Time.unscaledTimeAsDouble;
-                if (tracked)
+                // Palm rotation is not finger travel. Only use the palm when the tips are unavailable.
+                if (tracked && fromAim)
                 {
                     var palm=joints[i].jointLocations[(int)HandJoint.JointPalm];
                     if ((palm.locationStatus & HandLocationStatus.PositionValid)!=0)

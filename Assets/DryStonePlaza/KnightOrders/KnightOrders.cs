@@ -19,6 +19,17 @@ namespace Battleheart
         [SerializeField] AnimationClip swordSwing;
         [SerializeField] AnimationClip shieldBash;
         [SerializeField, HideInInspector] int knightHealth = 9;
+        [SerializeField, Range(0f,1f)] float frontalHeavyGuard;
+        [System.Serializable]
+        internal sealed class SkillCooldowns
+        {
+            [Min(1)] public int taunt=10, aimedShot=10, fireburst=10, groupHeal=10;
+            [Min(1)] public int ward=10, flame=10, rally=10;
+            internal int Palm(PlayerSpell spell) => spell==PlayerSpell.Ward ? ward :
+                spell==PlayerSpell.Flame ? flame : rally;
+        }
+        [SerializeField] SkillCooldowns cooldowns=new SkillCooldowns();
+        internal SkillCooldowns Cooldowns => cooldowns;
         [SerializeField, Min(.1f)] float speed = 3.2f;
 
         // Query in game metres. The visible board may be scaled, tilted or moved in MR.
@@ -45,6 +56,7 @@ namespace Battleheart
         internal UnitHealth KnightHealth => health;
         internal UnitHealth[] Party { get; private set; }
         internal bool EntryLocked { get; set; }
+        internal float EnemyPower { get; set; } = 1f;
         internal bool Planning { get; private set; }
         const float PlanningSpeed = .2f;
         const float CastStopHold = .18f;
@@ -226,6 +238,8 @@ namespace Battleheart
             TapFeedbackHero=null;
             RefreshTapFeedback(Time.unscaledTimeAsDouble);
             if (routeLine) routeLine.Clear();
+            ShowDragStart();
+            DrawUnsnappedStart();
             return true;
         }
 
@@ -261,6 +275,24 @@ namespace Battleheart
         internal void AimSpatial(long pointer, Vector3 world, GameObject hit)
         {
             AimDrag(pointer,world,hit,null,float.PositiveInfinity,true);
+        }
+
+        internal void AimBoard(long pointer, Vector3 local)
+        {
+            if (!dragging || owner!=pointer) return;
+            var world=board.TransformPoint(local);
+            // Do not let a chest, friendly model or piece of scenery occlude a ground order.
+            var recipient=PickDragTarget(world,null,null,float.PositiveInfinity,true);
+            if (recipient)
+            {
+                if (DraggingHealer) AimAt(pointer,recipient.position,null,recipient.GetComponent<UnitHealth>());
+                else AimAt(pointer,recipient.position,recipient.GetComponent<SkeletonTarget>());
+                return;
+            }
+            // A few millimetres of overshoot at the rim should still have a visible, reachable endpoint.
+            if (NavMesh.SamplePosition(NavOrigin+local,out var near,.55f,WalkMask))
+                Aim(pointer,board.TransformPoint(near.position-NavOrigin));
+            else Miss(pointer);
         }
 
         internal Transform AimDrag(long pointer, Vector3 world, GameObject hit, Ray? worldRay, float worldDepth, bool floor)
@@ -429,6 +461,9 @@ namespace Battleheart
         {
             if (!dragging || pointer != owner) return;
             dragging = false;
+            // End slow motion even if the hand was lost, the destination was outside the
+            // board or the intended target died between preview and release.
+            SetPlanning(false);
             if (!cancel && ActorAlive && stationaryRelease)
             {
                 double releasedAt=Time.unscaledTimeAsDouble;
@@ -437,7 +472,6 @@ namespace Battleheart
                     TapFeedbackHero=commander ? commander.GetComponent<UnitHealth>() : health;
                     tappedAt=releasedAt;
                 }
-                SetPlanning(false);
             }
             else if (!cancel && ActorAlive && hasPoint && travelled && ResolveOrder(out var end))
             {
@@ -448,7 +482,6 @@ namespace Battleheart
                     DrawOrderPreview(end,corners);
                     if (commander) commander.Order(aimedEnemy,aimedAlly,corners);
                     else CommitKnight(corners);
-                    SetPlanning(false);
                     if (routeLine) routeLine.Confirm();
                     Sound.At(BattleCue.Command, board.TransformPoint(end));
                     OrderIssued?.Invoke(CommandActor,aimedEnemy,aimedAlly);
@@ -673,12 +706,17 @@ namespace Battleheart
         internal void ReceiveStrikeFrom(SkeletonTarget source, Vector3 point,int damage=1)
         {
             if (!health.Alive) return;
-            ReceiveDamage(damage);
-            if (feedback) feedback.Strike(source.transform, knight.transform, BattlefieldFeedback.Impact.Guard, point);
+            // The shield faces with the knight. Flanking attacks, bites and venom bypass this passive.
+            var toward=Vector3.ProjectOnPlane(source.transform.position-knight.transform.position,BoardUp);
+            bool blocked=damage>1 && frontalHeavyGuard>0f && Vector3.Dot(knight.transform.forward,toward.normalized)>=.5f;
+            // Classify the authored strike, so a 1.5x bite is still a light hit.
+            ReceiveDamage(damage*EnemyPower*(blocked ? 1f-frontalHeavyGuard : 1f));
+            if (feedback) feedback.Strike(source.transform, knight.transform,
+                blocked || frontalHeavyGuard<=0 ? BattlefieldFeedback.Impact.Guard : BattlefieldFeedback.Impact.Cut, point);
         }
 
         internal void TakeHit() => ReceiveDamage(1);
-        internal void ReceiveDamage(int damage,bool venom=false)
+        internal void ReceiveDamage(float damage,bool venom=false)
         {
             if (!health.Alive) return;
             health.TakeDamage(damage,venom);
