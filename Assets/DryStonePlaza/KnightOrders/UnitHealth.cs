@@ -83,6 +83,10 @@ namespace Battleheart
             var m=new Material(shader){name="Character pulse"};
             m.SetFloat("_Surface",1);m.SetFloat("_ZWrite",0);
             m.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);m.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);
+            // Match CharacterPulse.mat. MR uses the framebuffer alpha for passthrough,
+            // so a faint tint must not replace the opaque character's coverage.
+            m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+            m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
             m.SetOverrideTag("RenderType","Transparent");m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             m.renderQueue=(int)RenderQueue.Transparent;m.SetColor(BaseColor,new Color(1,1,1,0));
             return m;
