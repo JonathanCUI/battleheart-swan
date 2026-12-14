@@ -33,10 +33,20 @@ namespace Battleheart
                     }
                     else
                     {
-                        var material = new Material(shader);
+                        // Preserve the grove lighting as a body fades, including the metal rim.
+                        bool grove = original.shader.name == "Battleheart/Amber Grove";
+                        var material = new Material(grove ? original.shader : shader);
                         material.CopyPropertiesFromMaterial(original);
                         material.renderQueue = (int)RenderQueue.Transparent;
-                        if (original.shader.name == "Universal Render Pipeline/Simple Lit")
+                        if (grove)
+                        {
+                            material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                            material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                            material.SetInt("_ZWrite", 0);
+                            material.SetShaderPassEnabled("ShadowCaster", false);
+                            material.SetShaderPassEnabled("DepthOnly", false);
+                        }
+                        else if (original.shader.name == "Universal Render Pipeline/Simple Lit")
                             material.EnableKeyword("_CORPSE_SIMPLE_LIT");
                         bodies.Add(material);
                         fading[i] = material;

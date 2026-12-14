@@ -27,7 +27,6 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
   - _BUILTIN_SURFACE_TYPE_TRANSPARENT
-  - _DEPTHFADE
   - _EDGEFADE
   - _LUT
   - _SURFACE_TYPE_TRANSPARENT
@@ -137,7 +136,7 @@ Material:
     - _CastShadows: 0
     - _Cull: 2
     - _Cutoff: 0.5
-    - _DEPTHFADE: 1
+    - _DEPTHFADE: 0
     - _DepthFade: 0.88
     - _DepthFadeDistance: 100
     - _DepthFadeMax: 0.04

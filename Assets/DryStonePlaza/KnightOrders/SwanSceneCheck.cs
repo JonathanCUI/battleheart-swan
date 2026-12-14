@@ -1491,6 +1491,22 @@ public static class SwanSceneCheck
     }
 
     static bool magePowerReleased, mageBoltReleased;
+    // The MR camera does not provide a scene depth texture. Particles can simulate
+    // normally yet be completely transparent on GLES when depth fading is enabled.
+    static void CheckRainMaterials(Transform rain)
+    {
+        var renderers=rain.GetComponentsInChildren<ParticleSystemRenderer>(true);
+        Expect(renderers.Length>0,"Missing fire rain renderers");
+        foreach (var r in renderers)
+        {
+            if (!r.enabled || r.renderMode==ParticleSystemRenderMode.None) continue;
+            var mat=r.sharedMaterial;
+            Expect(mat && mat.shader.isSupported,"Unsupported fire rain material on "+r.name);
+            if (mat.HasProperty("Boolean_BB495B7B")) // HCFX Use SoftParticleFactor
+                Expect(mat.GetFloat("Boolean_BB495B7B")==0,"Fire rain needs scene depth on "+r.name);
+        }
+    }
+
     static void CheckSpellMesh(Transform root,PlayerSpell spell)
     {
         var renderer=root.GetComponentsInChildren<SpellAccent>().Single(a=>a.name==spell+" accent").GetComponent<MeshRenderer>();
@@ -1773,7 +1789,9 @@ public static class SwanSceneCheck
             if (spell==PlayerSpell.Rally) Expect(knight.Inspired,"Release inspires the previewed hero");
             if (spell==PlayerSpell.Flame)
             {
-                Expect(board.Find("Player meteor rain").gameObject.activeSelf,"Fire rain started");
+                var rain=board.Find("Player meteor rain");
+                Expect(rain && rain.gameObject.activeSelf,"Fire rain started");
+                CheckRainMaterials(rain);
                 CheckSpellMesh(board,PlayerSpell.Flame);
             }
             pointer.Step(held);
