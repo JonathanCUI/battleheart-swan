@@ -21,7 +21,6 @@ public static class SwanBuild
         const string scene = "Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity";
         var target = NamedBuildTarget.Android;
         string previousId = PlayerSettings.GetApplicationIdentifier(target);
-        string previousName = PlayerSettings.productName;
         // Older Unity installations can point at a different Android SDK on the same computer.
         string modules = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "AndroidPlayer");
         string[] toolFlags = Directory.Exists(Path.Combine(modules, "OpenJDK", "bin")) &&
@@ -34,13 +33,16 @@ public static class SwanBuild
         {
             foreach (var key in toolFlags) EditorPrefs.SetBool(key, true);
             PlayerSettings.SetApplicationIdentifier(target, "com.picovibe.battleheart.flatjungle");
-            PlayerSettings.productName = "Battleheart Flat Jungle";
+            // Keep the launcher label in sync with the product name in Player Settings.
+            var logos = PlayerSettings.SplashScreen.logos;
+            Debug.Log($"SWAN_BRANDING name={PlayerSettings.productName} splash={PlayerSettings.SplashScreen.show} " +
+                $"unityLogo={PlayerSettings.SplashScreen.showUnityLogo} xr={PlayerSettings.virtualRealitySplashScreen?.name} " +
+                $"logos={string.Join(",", logos.Select(entry => entry.logo?.name))}");
             Build(scene, "Builds/Battleheart-FlatJungle-PICO.apk");
         }
         finally
         {
             PlayerSettings.SetApplicationIdentifier(target, previousId);
-            PlayerSettings.productName = previousName;
             foreach (var setting in previousTools)
             {
                 if (setting.Value.HasValue) EditorPrefs.SetBool(setting.Key, setting.Value.Value);
