@@ -15,7 +15,7 @@ namespace Battleheart
         Bow, ArrowHit, BowBurst, AimedShot, AimedHit,
         Firebolt, FireHit, MageBurst, Pyroblast, PyroHit,
         Heal1, Heal2, Heal3, Heal4, Heal5, RiderBurst, PartyHeal,
-        Command, Palm, PickSpell, Ward, Rally, RainCast, RainHits
+        Command, Palm, PickSpell, Ward, Rally, RainCast, RainHits, Emberwing, DragonTell, DragonCry, DragonImpact
     }
 
     // Owned by the encounter so the last hit and cadence can finish after orders stop.
@@ -26,7 +26,7 @@ namespace Battleheart
         readonly AudioSource[] voices = new AudioSource[12];
         readonly Dictionary<Transform, float> strides = new Dictionary<Transform, float>();
         AudioClip[] clips;
-        AudioSource score;
+        AudioSource score, outgoing;
         Camera viewer;
         int grass, strike, heal;
         double clock, nextStep, nextStrike, duckUntil;
@@ -63,6 +63,17 @@ namespace Battleheart
             if (score.clip) score.Play();
         }
 
+        internal void StartBoss()
+        {
+            outgoing=score;
+            score=Source();
+            score.loop=true;
+            score.priority=32;
+            score.volume=0;
+            score.clip=clips[(int)BattleCue.Emberwing];
+            score.Play();
+        }
+
         internal void End(bool won)
         {
             if (finished) return;
@@ -75,11 +86,16 @@ namespace Battleheart
             // Keep accents and fades in sync through hit stops and fixed-rate recording.
             float dt = KnightOrders.PresentationStep;
             clock += dt;
+            if(outgoing)
+            {
+                outgoing.volume=Mathf.MoveTowards(outgoing.volume,0f,dt*1.65f);
+                if(outgoing.volume<=0){outgoing.Stop();outgoing=null;}
+            }
             if (clock >= duckUntil) duckLevel = 1f;
             float target = finished ? 0f : ScoreVolume * duckLevel;
             float speed = finished ? 2.6f : target < score.volume ? 4f : 1.5f;
             score.volume = Mathf.MoveTowards(score.volume, target, dt * speed);
-            if (finished && score.volume == 0f)
+            if (finished && !outgoing && score.volume == 0f)
             {
                 score.Stop();
                 enabled = false;
@@ -144,7 +160,7 @@ namespace Battleheart
         {
             var cue = BattleCue.Fall;
             if (unit.TryGetComponent<SkeletonTarget>(out var enemy))
-                cue = enemy.Style switch
+                cue = enemy.Dragon ? BattleCue.DragonCry : enemy.Style switch
                 {
                     Style.HeavyChop or Style.BearSwipe or Style.BoarCharge => BattleCue.HeavyFall,
                     Style.Sword or Style.FlailPair => BattleCue.ArmorFall,

@@ -7,6 +7,7 @@ namespace Battleheart
     {
         public enum AttackStyle { Sword, FlailPair, HeavyChop, Grasp, Pounce, WolfBite, BoarCharge, BearSwipe }
         [SerializeField] AttackStyle style;
+        internal Emberwing Dragon { get; set; }
         internal AttackStyle Style => style;
         [SerializeField] AnimationClip followUp;
         static readonly int SecondAttack=Animator.StringToHash("Base Layer.Follow Up");
@@ -55,13 +56,14 @@ namespace Battleheart
         UnitHealth taunter;
         double tauntUntil, stunnedUntil;
         double holdHitUntil;
-        internal bool MovementLocked => Stunned || holdHitUntil > 0;
+        internal bool Flying => Dragon && Dragon.Airborne;
+        internal bool MovementLocked => Dragon || Stunned || holdHitUntil > 0;
         SpellEffect stunStars;
         internal bool Stunned => Time.timeAsDouble < stunnedUntil;
 
         internal void Stun(Transform board, float seconds)
         {
-            if (!Alive) return;
+            if (Dragon || !Alive) return;
             stunnedUntil = Time.timeAsDouble + seconds;
             holdHitUntil = 0;
             ResetAttack();
@@ -95,6 +97,7 @@ namespace Battleheart
         {
             taunter = warrior;
             tauntUntil = until;
+            if(Dragon)return;
             entryTarget = -1;
             // A blow or leap aimed at a different hero must not land after the call.
             if (challenger || !engaged)
@@ -126,7 +129,7 @@ namespace Battleheart
 
         internal void Provoke(SupportHero source)
         {
-            if (invading || !Alive || (engaged && !challenger)) return;
+            if (Dragon || invading || !Alive || (engaged && !challenger)) return;
             if(elapsed>=0f)return;
             if (challenger != source) { pursuit = null; planIn = 0f; }
             challenger = source;
@@ -141,6 +144,23 @@ namespace Battleheart
             // Inactive enemies in older scenes may not have run Awake yet.
             if (!health) health=UnitHealth.FindOrCreate(gameObject,hitsToDefeat);
             health.CapacityScale=scale;
+        }
+        // Reuse a reinforcement only once its full death and fade have finished.
+        internal void Reinforce(int preferred,float strength)
+        {
+            SetHealthScale(strength);
+            health.ResetReinforcement();
+            gameObject.SetActive(true);
+            ResetAttack();
+            contact=engaged=false;
+            pursuit=null;
+            holdHitUntil=tauntUntil=0;
+            taunter=null;
+            challenger=null;
+            recovery=planIn=0;
+            GetComponent<CapsuleCollider>().enabled=true;
+            animator.Play(Idle,0,0);
+            EnterBattle(preferred);
         }
         internal void EnterBattle(int preferred)
         {
@@ -200,7 +220,7 @@ namespace Battleheart
         }
         float elapsed = -1f, recovery;
         static readonly int Flinch = Animator.StringToHash("Impact.Flinch");
-        public bool Alive => isActiveAndEnabled && health && health.Alive;
+        public bool Alive => isActiveAndEnabled && health && health.Alive && (!Dragon || Dragon.Targetable);
 
         void Awake()
         {
@@ -211,7 +231,7 @@ namespace Battleheart
 
         internal void Engage()
         {
-            if (!Alive || (engaged && !challenger)) return;
+            if (Dragon || !Alive || (engaged && !challenger)) return;
             ResetAttack();challenger=null; pursuit=null;planIn=0f;pursuing=false;
             engaged = true;
             recovery = Mathf.Max(recovery, .24f);
@@ -219,7 +239,7 @@ namespace Battleheart
 
         internal void Tick(KnightOrders knight, float dt)
         {
-            if (!Alive || Stunned) return;
+            if (Dragon || !Alive || Stunned) return;
             recovery = Mathf.Max(0f, recovery - dt);
             if (holdHitUntil > 0 && !FinishHitReaction()) return;
             if (!counterSwing) return;
@@ -402,14 +422,15 @@ namespace Battleheart
                 {
                     // A distant or occluded enemy must still reach the end of its actual clip.
                     animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                    animator.CrossFadeInFixedTime(Death, .055f, 0, 0f);
+                    if(Dragon)Dragon.Fall();
+                    else animator.CrossFadeInFixedTime(Death, .055f, 0, 0f);
                     watchingDeath = true;
                 }
                 else fadeStartsAt = Time.timeAsDouble + CorpseHold;
             }
             // Normal hits still deal full damage. A committed charge or enraged bear
             // can only be interrupted by control (bash, stun, or a change of target).
-            else if (Stunned || (!shieldBash && (holdHitUntil > 0 || charging || Enraged))) return;
+            else if (Dragon || Stunned || (!shieldBash && (holdHitUntil > 0 || charging || Enraged))) return;
             else if (shieldBash || pursuing || leapRoute != null || (animator.layerCount == 1 && elapsed < 0f))
             {
                 if (shieldBash) guardReady = false;

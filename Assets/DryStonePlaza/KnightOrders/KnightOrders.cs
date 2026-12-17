@@ -133,6 +133,12 @@ namespace Battleheart
         static readonly int Attack = Animator.StringToHash("Base Layer.Attack");
         Vector3 Position => board.InverseTransformPoint(knight.transform.position);
 
+        internal void RegisterEnemy(SkeletonTarget boss)
+        {
+            System.Array.Resize(ref enemies,enemies.Length+1);
+            enemies[enemies.Length-1]=boss;
+        }
+
         internal BattleAudio Sound { get; private set; }
 
         void Awake() => Sound = gameObject.AddComponent<BattleAudio>();
@@ -222,6 +228,8 @@ namespace Battleheart
         public bool Begin(long pointer, GameObject target)
         {
             if(EntryLocked || !target || !target.activeInHierarchy)return false;
+            var selected=target.GetComponentInParent<UnitHealth>();
+            if(selected && selected.Afraid)return false;
             if (!ready || dragging || !target) return false;
             var member = target.GetComponentInParent<SupportHero>();
             if (member ? (!member.Alive || member.Orders != this) : (!health.Alive || !target.transform.IsChildOf(knight.transform))) return false;
@@ -325,7 +333,7 @@ namespace Battleheart
             if (!dragDot.gameObject.activeSelf) ShowDragStart();
             var local = board.InverseTransformPoint(world);
             if (!float.IsFinite(local.x) || !float.IsFinite(local.y) || !float.IsFinite(local.z)) { Miss(pointer); return; }
-            if ((enemy && (!enemy.Alive || (commander && commander.Healer))) || (ally && !ally.Alive)) { Miss(pointer); return; }
+            if ((enemy && (!enemy.Alive || (!commander && enemy.Flying) || (commander && commander.Healer))) || (ally && !ally.Alive)) { Miss(pointer); return; }
             if (hasPoint && aimedAlly == ally && aimedEnemy == enemy && (enemy || (local - lastPoint).sqrMagnitude < .0025f)) return;
             aimedAlly = ally;
             aimedEnemy = enemy;
@@ -385,7 +393,7 @@ namespace Battleheart
                 return attackFromHere || commander.Approach(Target,out end);
             }
             end = Position;
-            if (!aimedEnemy.Alive) return false;
+            if (!aimedEnemy.Alive || aimedEnemy.Flying) return false;
             if (CanStrike(end, aimedEnemy)) { attackFromHere = true; return true; }
             return KnightApproach(aimedEnemy,out end);
         }
@@ -419,6 +427,7 @@ namespace Battleheart
 
         bool CanStrike(Vector3 local, SkeletonTarget enemy,float reach=Reach)
         {
+            if(enemy.Flying)return false;
             var target = board.InverseTransformPoint(enemy.transform.position);
             var delta = target - local;
             if (Mathf.Abs(delta.y) > .7f || delta.x * delta.x + delta.z * delta.z > reach * reach) return false;
@@ -528,10 +537,24 @@ namespace Battleheart
             TickCombat(Time.deltaTime);
         }
 
+        internal void InterruptForFear(UnitHealth victim)
+        {
+            if(dragging && CommandActor==victim.transform)End(owner,true);
+            if(victim!=health){victim.GetComponent<SupportHero>().BreakForFear();return;}
+            tauntTime=-1f;
+            hitIssued=true;
+            opponent=null;
+            swingTime=-1f;
+            bashQueued=bashing=movingToGround=false;
+            route=null;
+            if(Body)Body.ResetStroke();
+        }
+
         void TickCombat(float dt)
         {
             bashCooldown = Mathf.Max(0f, bashCooldown - dt);
-            if (tauntTime >= 0f && health.Alive) TickGroupTaunt(dt);
+            if(health.Afraid)health.Panic.Tick(dt,soleOffset);
+            else if (tauntTime >= 0f && health.Alive) TickGroupTaunt(dt);
             else TickKnight(dt);
             if (enemies != null)
                 foreach (var enemy in enemies)
@@ -542,6 +565,12 @@ namespace Battleheart
         {
             if (!EntryLocked && health.Alive)
             {
+                if(opponent && opponent.Flying)
+                {
+                    if(movingToGround)opponent=null;
+                    else {route=null; FinishAttack();}
+                    nextAssist=0f;
+                }
                 if (opponent && !opponent.Alive && (route != null || swingTime < 0f))
                 {
                     if (movingToGround) opponent=null;

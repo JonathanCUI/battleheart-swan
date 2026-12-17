@@ -55,8 +55,8 @@ namespace Battleheart
             var atlas=Resources.Load<Texture2D>("PartySkills");
             int slot=(int)skill;
             var fire=skill==Skill.Fireburst ? Resources.Load<Texture2D>("FireburstSkill") : null;
-            faceSprite=fire ? Tile(fire,0,0,128,128) : Tile(atlas,slot*128,0,128,128);
-            rimSprite=Tile(atlas,384,0,128,128);
+            faceSprite=CampArt.Badge(slot);
+            rimSprite=CampArt.Badge(slot);
             // The rightmost 96 pixels of the baked labels are empty background.
             descriptionSprite=Tile(fire ? fire : atlas,0,fire ? 128 : 128+slot*128,416,128);
             face=Picture("Skill",faceSprite,Vector2.one*Diameter);
@@ -66,7 +66,7 @@ namespace Battleheart
             rim.fillOrigin=(int)Image.Origin360.Top;
             countdown=Child<Text>("Seconds",Vector2.one*Diameter);
             countdown.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            countdown.fontSize=29;
+            countdown.fontSize=37;
             countdown.fontStyle=FontStyle.Bold;
             countdown.alignment=TextAnchor.MiddleCenter;
             countdown.color=Color.white;
@@ -195,7 +195,7 @@ namespace Battleheart
         double rejectedUntil;
         internal void Use()
         {
-            if (Remaining>0 || !owner.isActiveAndEnabled || !owner.Alive) return;
+            if (Remaining>0 || !owner.isActiveAndEnabled || !owner.Alive || owner.Afraid) return;
             rejectedUntil=Time.unscaledTimeAsDouble+.32;
             switch (skill)
             {
@@ -235,7 +235,8 @@ namespace Battleheart
             rim.enabled=cooling || focused || rejected;
             rim.color=rejected ? new Color(1f,.51f,.21f) : owner.Shielded ? new Color(1f,.80f,.34f) : focused ? Color.white : new Color(.75f,.87f,.91f);
             rim.fillAmount=cooling ? 1f-remaining/Cooldown : 1f;
-            countdown.enabled=cooling && card.gameObject.activeSelf;
+            if(cooling)rim.color=new Color(.75f,.84f,.9f,.4f);
+            countdown.enabled=cooling;
             if (countdown.enabled)
             {
                 int seconds=Mathf.CeilToInt(remaining);

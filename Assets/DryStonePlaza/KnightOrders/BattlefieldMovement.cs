@@ -48,7 +48,7 @@ namespace Battleheart
 
         internal bool TryGroupTaunt()
         {
-            if (!ready || EntryLocked || !health.isActiveAndEnabled || !health.Alive || enemies == null)
+            if (!ready || EntryLocked || !health.isActiveAndEnabled || !health.Alive || health.Afraid || enemies == null)
                 return false;
 
             var center = Position;
@@ -56,7 +56,7 @@ namespace Battleheart
             bool hit = false;
             foreach (var enemy in enemies)
             {
-                if (!enemy || !enemy.Alive || FlatSquare(LocalPosition(enemy.transform) - center) > TauntRadius * TauntRadius)
+                if (!enemy || !enemy.Alive || enemy.Flying || FlatSquare(LocalPosition(enemy.transform) - center) > TauntRadius * TauntRadius)
                     continue;
 
                 enemy.Taunt(health, until);
@@ -146,9 +146,9 @@ namespace Battleheart
             float best = radius * radius;
             foreach (var enemy in enemies)
             {
-                if (!enemy || !enemy.Alive) continue;
+                if (!enemy || !enemy.Alive || (!ranged && enemy.Flying)) continue;
                 float distance = FlatSquare(LocalPosition(enemy.transform)-from);
-                if (distance > best) continue;
+                if (distance > best && (!enemy.Dragon || closest)) continue;
                 if (ranged)
                 {
                     if (!ranged.InRange(enemy.transform) && !ranged.Approach(enemy.transform,out _)) continue;
@@ -174,7 +174,7 @@ namespace Battleheart
                 else
                 {
                     var enemy = hit.GetComponentInParent<SkeletonTarget>();
-                    if (enemy && enemy.Alive) return enemy.transform;
+                    if (enemy && enemy.Alive && (commander || !enemy.Flying)) return enemy.transform;
                 }
             }
 
@@ -197,7 +197,7 @@ namespace Battleheart
                 else
                 {
                     var enemy = enemies[i];
-                    if (!enemy || !enemy.Alive) continue;
+                    if (!enemy || !enemy.Alive || (!commander && enemy.Flying)) continue;
                     candidate = enemy.transform;
                 }
                 bool held = candidate==Target;
@@ -244,6 +244,7 @@ namespace Battleheart
         bool KnightApproach(SkeletonTarget enemy, out Vector3 end)
         {
             var from = Position;
+            if(enemy.Flying){end=from;return false;}
             var to = LocalPosition(enemy.transform);
             var side = Vector3.ProjectOnPlane(from-to,Vector3.up).normalized;
             if (side.sqrMagnitude < .01f) side = Vector3.back;
@@ -266,7 +267,8 @@ namespace Battleheart
             {
                 if (!other || !other.isActiveAndEnabled || !other.Alive || other.transform == actor) continue;
                 float gap = radii[actor]+radii[other.transform];
-                if (FlatSquare(LocalPosition(other.transform)-goal) < gap*gap*.94f) return false;
+                var delta=LocalPosition(other.transform)-goal;
+                if (Mathf.Abs(delta.y)<.8f && FlatSquare(delta)<gap*gap*.94f) return false;
                 var foe = other.GetComponent<SkeletonTarget>();
                 if (planning && foe && foe.Reserves(goal,gap*.94f)) return false;
             }

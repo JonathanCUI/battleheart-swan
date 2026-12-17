@@ -1719,7 +1719,9 @@ public static class SwanSceneCheck
             Expect(orders.BattleTime<waitUntil,"Timed out waiting for the first jungle hit");
             if (rangeEnemy && rangeEnemy.GetComponent<UnitHealth>().Current>=enemyHp) return;
             CheckSpellMesh(knight.transform,PlayerSpell.Ward);
-            CheckSpellMesh(knight.transform,PlayerSpell.Rally);
+            Expect(knight.GetComponentsInChildren<SpellEffect>().Any(f=>f.name=="Fog_speedFast" &&
+                f.GetComponentsInChildren<ParticleSystem>().Any(ps=>ps.IsAlive())) &&
+                !knight.GetComponentsInChildren<SpellAccent>().Any(f=>f.name=="Rally accent"),"Only the original attack buff particles play");
             // The crossbow and palm spell can hit before the staff reaches its peak.
             if (!magePowerReleased || board.Find("Greater firebolt").gameObject.activeSelf) return;
             Expect(board.Find("Pyroblast impact").gameObject.activeSelf,"Fireburst finishes even if the other attacker got the kill");
@@ -1742,7 +1744,7 @@ public static class SwanSceneCheck
             var origin=healer.transform.InverseTransformPoint(healer.transform.Find("bones/bones2").position);
             Expect(!healer.Alive && origin.y>.2f && origin.y<.55f,"Fallen mount stays above ground");
             SaveFrame("Swan-Jungle-Fallen");
-            Debug.Log("BATTLEHEART_JUNGLE_FX_OK rider landing, mage and empowered shot, three visible spell meshes, buff expiry");
+            Debug.Log("BATTLEHEART_JUNGLE_FX_OK rider landing, mage and empowered shot, spell visuals, buff expiry");
             Debug.Log("BATTLEHEART_JUNGLE_HANDS_OK seated, grip, four heroes, first wave, ground, attack, damage, heal, palm spells, release and tracking gap");
             Finish(0);
             return;

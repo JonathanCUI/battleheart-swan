@@ -82,6 +82,7 @@ namespace Battleheart
 
         internal static Sprite Art(int slot)
         {
+            if(slot<3)return CampArt.Badge(slot+4);
             var texture = Resources.Load<Texture2D>("PlayerSpellIcons");
             return Sprite.Create(texture, new Rect(slot * 128, 0, 128, 128), Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
         }

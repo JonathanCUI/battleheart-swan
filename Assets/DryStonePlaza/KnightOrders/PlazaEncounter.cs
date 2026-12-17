@@ -29,6 +29,8 @@ namespace Battleheart
         static BattleDifficulty replayDifficulty;
         internal BattleDifficulty Difficulty { get; private set; }
         bool replay;
+        internal Emberwing Boss { get; private set; }
+        CampHud progress;
         [SerializeField] PartyArrivalGate partyGate;
         [SerializeField] PartyArrivalGate[] additionalGates;
         PartyMaterialization[] reveals;
@@ -44,10 +46,23 @@ namespace Battleheart
             Difficulty=replay ? replayDifficulty : BattleDifficulty.Medium;
             confirmedReplay=null;
             orders.EntryLocked=true;
+            if (gameObject.scene.name=="FlatJungle" && waves.Length==6) Boss=Emberwing.Prepare(orders);
             reveals = new PartyMaterialization[heroes.Length];
             if (partyGate) partyGate.Close();
             if (additionalGates != null)
                 foreach (var gate in additionalGates) if (gate) gate.Close();
+            if(Boss)
+            {
+                foreach(var group in waves)
+                {
+                    var wolf=System.Array.Find(group.arrivals,a=>a.enemy.Style==SkeletonTarget.AttackStyle.WolfBite);
+                    if(wolf==null)continue;
+                    wolf.enemy.gameObject.SetActive(false);
+                    Boss.PreparePack(wolf.enemy,GetComponentInChildren<PlazaHealthDisplay>(true) ??
+                        FindFirstObjectByType<PlazaHealthDisplay>());
+                    break;
+                }
+            }
             for (int i = 0; i < heroes.Length; i++)
             {
                 var actor = heroes[i];
@@ -102,6 +117,10 @@ namespace Battleheart
             if (Banner) Destroy(Banner.gameObject);
             Banner=null;
             orders.Sound.Begin();
+            if(Boss){
+                Boss.GetComponent<SkeletonTarget>().SetHealthScale(strength);
+                progress=CampHud.Create(orders.Board,Boss);
+            }
             orders.EntryLocked = false;
             playing = true;
             arrivalAt = waveAt = now + .95f;
@@ -171,14 +190,27 @@ namespace Battleheart
                 return;
             }
             if(active==0 && clearAt<0)clearAt=now;
-            if(wave==waves.Length-1){if(active==0)End(true);return;}
+            if(wave==waves.Length-1)
+            {
+                if(active!=0)return;
+                if(!Boss){End(true);return;}
+                if(!Boss.Started)
+                {
+                    if(now-clearAt>=1.4f)Boss.Arrive();
+                }
+                else if(!Boss.Life.Alive){if(!Boss.HasAdds)End(true);}
+                else Boss.Advance(Time.deltaTime);
+                return;
+            }
             float rest=current.restAfterClear>0f?current.restAfterClear:2.1f;
             if((clearAt>=0 && now-clearAt>=rest) || (active==1 && now-waveAt>=current.reinforcementAfter))
-            {wave++;entry=0;clearAt=-1;arrivalAt=now+Warning;waveAt=arrivalAt;}
+            {wave++;if(progress)progress.SetWave(wave);entry=0;clearAt=-1;arrivalAt=now+Warning;waveAt=arrivalAt;}
         }
         void End(bool success)
         {
-            finished=true;won=success;finishAt=orders.BattleTime+.75f;orders.EntryLocked=true;
+            finished=true;won=success;finishAt=orders.BattleTime+(success && Boss ? 3.8f : .75f);orders.EntryLocked=true;
+            if (progress)progress.gameObject.SetActive(false);
+            if(Boss && Boss.Started)Boss.StopAttacks();
             orders.Sound.End(success);
             orders.enabled=false;portal.gameObject.SetActive(false);
             foreach(var h in heroes){var s=h.GetComponent<SupportHero>();if(s)s.enabled=false;}

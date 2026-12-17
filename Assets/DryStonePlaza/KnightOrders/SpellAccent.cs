@@ -86,7 +86,6 @@ namespace Battleheart
             switch (kind)
             {
                 case PlayerSpell.Ward: Orbit(t); break;
-                case PlayerSpell.Rally: Rally(t,right,up); break;
                 case PlayerSpell.Flame:
                     if (t >= FlightTime+.30f) { gameObject.SetActive(false); return; }
                     Fire(t,right,up);
@@ -117,22 +116,6 @@ namespace Battleheart
         {
             Quad(p-x+y*.66f,p+y,p-y*1.08f,p-x-y*.32f,c);
             Quad(p+x+y*.66f,p+y,p-y*1.08f,p+x-y*.32f,c);
-        }
-
-        void Rally(float t,Vector3 right,Vector3 up)
-        {
-            var side = Vector3.ProjectOnPlane(right,Vector3.up).normalized;
-            for (int i=0;i<3;i++)
-            {
-                float f = Mathf.Repeat(t*.84f+i/3f,1f);
-                var color = Color.Lerp(Gold,Light,f);
-                color.a = Mathf.Clamp01(Mathf.Sin(f*Mathf.PI)*1.8f);
-                var p = side*radius+Vector3.up*(.32f+f*height*1.54f);
-                var x = right*.225f;
-                var y = up*.15f;
-                Quad(p-x,p+y,p+y*.24f,p-x-y*.76f,color);
-                Quad(p+x,p+y,p+y*.24f,p+x-y*.76f,color);
-            }
         }
 
         Vector3 Path(float f) => launchOffset*(1f-f)+Vector3.up*(3.2f*f*(1f-f)+.25f*f);

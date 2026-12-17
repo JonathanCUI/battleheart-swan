@@ -53,7 +53,7 @@ namespace Battleheart
         internal KnightOrders Orders => orders;
         internal bool Alive => life && life.Alive;
         internal bool Healer => healer;
-        internal bool CanUsePowerShot => !healer && Alive && powerArrow && !orders.EntryLocked && !queuedShot && !powerTarget && assignment && assignment.isActiveAndEnabled &&
+        internal bool CanUsePowerShot => !healer && Alive && !life.Afraid && powerArrow && !orders.EntryLocked && !queuedShot && !powerTarget && assignment && assignment.isActiveAndEnabled &&
             assignment.Alive && InRange(assignment.transform);
 
         internal bool TryPowerShot()
@@ -182,8 +182,17 @@ namespace Battleheart
             }
             else powerArrow.gameObject.SetActive(false);
         }
+        internal void BreakForFear()
+        {
+            queuedShot=null;
+            casting=null;
+            walkingToGround=playingAction=groupHealing=false;
+            route=null;
+            if(healingFocus)healingFocus.gameObject.SetActive(false);
+        }
         internal void HealParty()
         {
+            if(life.Afraid)return;
             // A command during an ordinary lift can use the crest already on its way.
             bool reuseLift = playingAction && !released && ActionPose().fullPathHash == ActionState;
             groupHealing = true;
@@ -319,12 +328,14 @@ namespace Battleheart
         internal bool InRange(Transform target)
         {
             var delta = Local(target)-Local(transform);
+            if (target.TryGetComponent<Emberwing>(out var dragon) && dragon.Airborne)delta.y=0;
             return delta.sqrMagnitude <= castRange*castRange && orders.ClearSight(transform,target);
         }
         internal bool Approach(Transform target,out Vector3 end)
         {
             var from = Local(transform);
             var to = Local(target);
+            if(target.TryGetComponent<Emberwing>(out var dragon) && dragon.Airborne)to.y=from.y;
             var offset = Vector3.ProjectOnPlane(from-to,Vector3.up);
             var side = offset.sqrMagnitude>.0001f ? offset.normalized : Vector3.back;
             float radius = Mathf.Min(offset.magnitude,castRange*.9f);
@@ -375,6 +386,7 @@ namespace Battleheart
             if (!orders.isActiveAndEnabled || orders.EntryLocked) return;
             cooldown=Mathf.Max(0f,cooldown-dt);
             nextPath=Mathf.Max(0f,nextPath-dt);
+            if(life.Afraid){life.Panic.Tick(dt,soleOffset);return;}
             if (queuedShot && !fireMage && (!queuedShot.Alive || !InRange(queuedShot.transform))) queuedShot = null;
             if (assignment && (!assignment.Alive || !assignment.isActiveAndEnabled))
             {
@@ -444,7 +456,7 @@ namespace Battleheart
                     aimedImpact.transform.position = impactTarget.TransformPoint(localImpact);
                 else impactTarget = null;
             }
-            if (!orders || orders.EntryLocked || !Alive) return;
+            if (!orders || orders.EntryLocked || !Alive || life.Afraid) return;
             if (queuedShot)
             {
                 var enemy = queuedShot;

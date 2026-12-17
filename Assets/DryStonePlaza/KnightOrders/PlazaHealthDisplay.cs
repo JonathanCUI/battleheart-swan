@@ -20,6 +20,7 @@ namespace Battleheart
             [NonSerialized] public Renderer heroFrame;
             [NonSerialized] public Vector3 frameScale;
             [NonSerialized] public HeroSkillIcon skill;
+            [NonSerialized] public CampArt.Meter meter;
             [NonSerialized] public VenomStatus venom;
             [NonSerialized] public SkeletonTarget enemy;
             [NonSerialized] public Image[] statusIcons;
@@ -36,8 +37,18 @@ namespace Battleheart
         internal static readonly Color FocusColor = new Color(1f,.83f,.34f);
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         UnitHealth focused;
-        readonly Sprite[] statusSprites = new Sprite[5];
+        readonly Sprite[] statusSprites = new Sprite[6];
         readonly HeroSkillIcon[] touched=new HeroSkillIcon[2];
+
+        internal void RegisterReinforcement(SkeletonTarget unit, SkeletonTarget template)
+        {
+            var sample=Array.Find(bars,x=>x.health.transform==template.transform);
+            var panel=new GameObject("Reinforcement health").transform;
+            panel.SetParent(sample.panel.parent,false);
+            panel.gameObject.SetActive(false);
+            Array.Resize(ref bars,bars.Length+1);
+            bars[bars.Length-1]=new Bar{health=unit.GetComponent<UnitHealth>(),panel=panel,height=sample.height};
+        }
 
         void Start()
         {
@@ -47,11 +58,18 @@ namespace Battleheart
                 statusSprites[i] = Sprite.Create(atlas, new Rect(i % 2 * 256, (1 - i / 2) * 256, 256, 256),
                     Vector2.one * .5f, 100, 0, SpriteMeshType.FullRect);
             statusSprites[4] = PlayerSpellBook.Art((int)PlayerSpell.Rally);
+            var art=Resources.Load<Texture2D>("WyrmUI");
+            if(art)statusSprites[5]=Sprite.Create(art,new Rect(896,0,128,128),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
             foreach (var bar in bars)
             {
                 bar.venom = bar.health.GetComponent<VenomStatus>();
                 bar.enemy = bar.health.GetComponent<SkeletonTarget>();
-                if (Array.IndexOf(knightOrders.Party,bar.health)<0) continue;
+                bool enemy=Array.IndexOf(knightOrders.Party,bar.health)<0;
+                foreach(var old in bar.panel.GetComponentsInChildren<MeshRenderer>(true))old.enabled=false;
+                bar.panel.localScale=new Vector3(1.04f,1.04f,1f);
+                var gauge=CampArt.Plane(bar.panel,"Camp life",.01f);
+                bar.meter=new CampArt.Meter(gauge,enemy,139);
+                if (enemy) continue;
                 bar.heroFrame=bar.panel.Find("Bar frame").GetComponent<Renderer>();
                 bar.frameScale=bar.heroFrame.transform.localScale;
                 heroes.Add(bar.health,bar);
@@ -64,6 +82,7 @@ namespace Battleheart
             int mask = 0;
             if (bar.health.isActiveAndEnabled && bar.health.Alive && knightOrders.isActiveAndEnabled && !knightOrders.EntryLocked)
             {
+                if (bar.health.Afraid) mask |= 32;
                 if (bar.venom && bar.venom.Poisoned) mask |= 1;
                 if (bar.health.MovementMultiplier < 1f) mask |= 2;
                 if (bar.enemy && bar.enemy.ShowHeavyChop) mask |= 4;
@@ -106,7 +125,7 @@ namespace Battleheart
             foreach (var sprite in statusSprites) if (sprite) Destroy(sprite);
         }
 
-        internal bool CanFocus(UnitHealth unit) => unit && unit.isActiveAndEnabled && unit.Alive &&
+        internal bool CanFocus(UnitHealth unit) => unit && unit.isActiveAndEnabled && unit.Alive && !unit.Afraid &&
             knightOrders.isActiveAndEnabled && !knightOrders.EntryLocked && heroes.ContainsKey(unit);
 
         internal bool StepSkill(PointerFrame frame,float nearest,bool pinch,bool overHero=false)
@@ -296,6 +315,7 @@ namespace Battleheart
 
         static void SetWidth(Transform part, float fraction)
         {
+            if(!part)return;
             bool visible = fraction > .001f;
             if (part.gameObject.activeSelf != visible) part.gameObject.SetActive(visible);
             if (!visible) return;
@@ -342,15 +362,15 @@ namespace Battleheart
                     SetWidth(bar.recent, bar.trail);
                 }
                 bar.emptyTime = value <= 0f ? bar.emptyTime + dt : 0f;
-                bool visible = bar.emptyTime < .38f && (bar.heroFrame || value < 1f || bar.health.Reveal || bar.ClockVisible || bar.statusMask != 0 || knightOrders.ShowHealthOf(bar.health.transform));
+                bool visible = bar.emptyTime < .38f && (bar.enemy || bar.heroFrame || value < 1f || bar.health.Reveal || bar.ClockVisible || bar.statusMask != 0 || knightOrders.ShowHealthOf(bar.health.transform));
+                if(visible)bar.meter?.Draw(value,bar.trail,bar.health==focused);
                 if (bar.panel.gameObject.activeSelf != visible) bar.panel.gameObject.SetActive(visible);
                 if (!visible) continue;
                 float height=transform.TransformVector(Vector3.up*(bar.height+.12f)).magnitude;
                 var anchor=bar.health.transform.position+Vector3.up*height;
-                var facing=viewer ? Vector3.ProjectOnPlane(anchor-viewer.transform.position,Vector3.up) : Vector3.zero;
-                if (facing.sqrMagnitude<1e-8f) facing=Vector3.ProjectOnPlane(bar.panel.forward,Vector3.up);
+                var facing=viewer ? anchor-viewer.transform.position : bar.panel.forward;
                 bar.panel.SetPositionAndRotation(anchor,Quaternion.LookRotation(
-                    facing.sqrMagnitude>=1e-8f ? facing : Vector3.forward,Vector3.up));
+                    facing.sqrMagnitude>1e-8f ? facing : Vector3.forward,Vector3.up));
                 if (viewer && bar.skill) bar.skill.PlaceDescription(viewer.transform.position,Time.unscaledDeltaTime);
             }
         }

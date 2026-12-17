@@ -21,6 +21,15 @@ namespace Battleheart
         float hurtAt=float.NegativeInfinity,healAt=float.NegativeInfinity;
         internal bool Reveal => Time.time < revealUntil;
         float lost;
+        internal void ResetReinforcement() => lost=0;
+        internal PanicRun Panic { get; private set; }
+        internal bool Afraid => Panic!=null && Panic.Active && Alive;
+        internal void Frighten(Vector3 roar,int slot)
+        {
+            if(!Alive || !Battlefield || Battlefield.EntryLocked)return;
+            Panic ??= new PanicRun(this);
+            Panic.Start(roar,slot);
+        }
         double shieldUntil;
         internal bool Shielded => Alive && Time.timeAsDouble < shieldUntil;
         double rallyUntil;
@@ -34,7 +43,6 @@ namespace Battleheart
             if (!rallyLight)
             {
                 rallyLight = SpellEffect.CreateAttached(Battlefield.Board, transform, "Fog_speedFast", .46f, .20f);
-                SpellAccent.Create(Battlefield.Board, PlayerSpell.Rally, this, rallyLight.transform);
             }
             if (!rallyLight.gameObject.activeSelf) rallyLight.Play(.22f);
         }
@@ -64,6 +72,8 @@ namespace Battleheart
         bool gazeFocused;
         internal KnightOrders Battlefield { get; set; }
         internal float BattleTime => Battlefield ? Battlefield.BattleTime : Time.time;
+
+        internal void SetDragonPulse(){hurtPeak=.38f;hurtDuration=.17f;}
 
         void Awake()
         {
