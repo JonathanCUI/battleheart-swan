@@ -116,7 +116,7 @@ namespace Battleheart
         void BeginBattle(float now)
         {
             if (Banner) Difficulty=Banner.Selection;
-            float strength=Difficulty==BattleDifficulty.Easy ? .9f : Difficulty==BattleDifficulty.Hard ? 1.2f : 1f;
+            float strength=Difficulty==BattleDifficulty.Easy ? .8f : Difficulty==BattleDifficulty.Hard ? 1.25f : 1f;
             orders.EnemyPower=strength;
             foreach (var group in waves)
                 foreach (var spawn in group.arrivals)

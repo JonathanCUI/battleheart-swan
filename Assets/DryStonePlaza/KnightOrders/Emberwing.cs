@@ -69,7 +69,7 @@ namespace Battleheart
         internal void Arrive()
         {
             Started=true;
-            foreach(var h in orders.Party)if(h.Alive && h.Current<h.Maximum)h.Heal(3);
+            foreach(var h in orders.Party)if(h.Alive && h.Current<h.Maximum)h.Heal(orders.Combat.arrivalHeal);
             float best=-1;
             foreach(var p in new[]{new Vector3(4.75f,0,1.50f),new Vector3(-4.75f,0,.12f)}){
                 float nearest=100;
@@ -395,7 +395,7 @@ namespace Battleheart
         void Land()
         {
             transform.localPosition=nest;
-            Resolve(1,2);
+            Resolve(1,orders.Combat.landing);
             wind.Impact(board,board.TransformPoint(nest+Vector3.up*.025f),board.up);
         }
         void Idle(float t){delay=t;Switch(Phase.Ready,"Idle");}
@@ -431,7 +431,7 @@ namespace Battleheart
                 incoming.Reinforce(index,orders.EnemyPower);
                 orders.Sound.EnemyEntry(incoming.Style,incoming.transform.position);
                 incoming=null;
-                spawnIn=7.4f;
+                spawnIn=8.5f;
                 return;
             }
             int active=0;
@@ -540,8 +540,8 @@ namespace Battleheart
                 case Phase.Breath:
                     Face(heading,dt);
                     if(!hit)warnings[0].Draw(age/BreathTime);
-                    if(cross(BreathTime))Resolve(1,1);
-                    if(cross(2.22f))Resolve(1,1);
+                    if(cross(BreathTime))Resolve(1,orders.Combat.breath);
+                    if(cross(2.22f))Resolve(1,orders.Combat.breath);
                     if(age>=3.18f)Idle(Stage==3?.68f:1.04f);
                     break;
                 case Phase.Rise:
@@ -564,7 +564,7 @@ namespace Battleheart
                     if(cross(DropTime)){
                         for(int i=0;i<launched;i++)Burst(i);
                         for(int i=launched;i<count;i++)warnings[i].Hide();
-                        if(launched>0)Resolve(launched,1.5f);
+                        if(launched>0)Resolve(launched,orders.Combat.volley);
                         else hit=true;
                     }
                     if(age>2.46f)ChangePerch();

@@ -36,6 +36,7 @@ namespace Battleheart
         int sceneMask;
         double trackedSince = -1;
         Vector3 lastHeadPosition;
+        Quaternion lastHeadRotation;
         GameObject cursor;
 
         void Awake()
@@ -99,9 +100,13 @@ namespace Battleheart
                 return true;
             }
             var head = view.transform;
-            if (trackedSince < 0 || (head.position-lastHeadPosition).sqrMagnitude > .10f*.10f)
+            // The runtime can apply the new heading a frame after the origin event,
+            // including a turn in place with no corresponding position change.
+            if (trackedSince < 0 || (head.position-lastHeadPosition).sqrMagnitude > .10f*.10f ||
+                Quaternion.Angle(lastHeadRotation,head.rotation)>15f)
                 trackedSince = now;
             lastHeadPosition = head.position;
+            lastHeadRotation = head.rotation;
             if (now-trackedSince < .22) return true;
 
             var forward = Vector3.ProjectOnPlane(head.forward,Vector3.up);
@@ -210,15 +215,16 @@ namespace Battleheart
                 double now=Time.unscaledTimeAsDouble;
                 bool down=frame.valid && frame.down;
                 bool edge=down && !wasDown;
-                UnitHealth near=edge && frame.hasPinchPosition && !handle.Held ? healthDisplay.NearPinch(frame.hand) : null;
-                if (!near && !handle.Held && healthDisplay.StepSkill(frame,nearest,edge,hero))
+                // A visible grip owns both hands until release, even over a nearby hero.
+                if (handle.Step(frame,nearest,view.transform.position))
                 {
+                    healthDisplay.ResetSkillInput();
                     ClearHover(down);
                     return;
                 }
-                if (!near && handle.Step(frame,nearest))
+                UnitHealth near=edge && frame.hasPinchPosition ? healthDisplay.NearPinch(frame.hand) : null;
+                if (!near && healthDisplay.StepSkill(frame,nearest,edge,hero))
                 {
-                    healthDisplay.ResetSkillInput();
                     ClearHover(down);
                     return;
                 }

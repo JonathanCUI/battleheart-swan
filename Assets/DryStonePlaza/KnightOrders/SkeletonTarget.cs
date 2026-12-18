@@ -394,13 +394,14 @@ namespace Battleheart
             if (victim && Body.Touch(victim, false, strikeState, open, close, out var point))
             {
                 contact = true;
-                int damage = charging || style == AttackStyle.HeavyChop || style == AttackStyle.BearSwipe ? 2 : 1;
+                bool heavy = charging || style == AttackStyle.HeavyChop || style == AttackStyle.BearSwipe;
+                int damage = knight.Combat.Strike(style,charging);
 #if UNITY_EDITOR
                 if (Application.isBatchMode) Debug.Log($"FLOW_HIT {Time.time:F2} {name} -> {target.name} damage={damage*knight.EnemyPower}");
 #endif
                 knight.Sound.Strike(point);
                 if (challenger) { challenger.ReceiveDamage(damage*knight.EnemyPower); knight.Impact(transform,challenger.transform,point); }
-                else knight.ReceiveStrikeFrom(this,point,damage);
+                else knight.ReceiveStrikeFrom(this,point,damage,heavy);
                 if(style==AttackStyle.Grasp)victim.GetComponent<UnitHealth>().SlowMovement();
                 if(style==AttackStyle.Pounce && victim.TryGetComponent<VenomStatus>(out var venom))venom.Apply();
             }

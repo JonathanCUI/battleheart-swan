@@ -40,7 +40,8 @@ namespace Battleheart
         float soleOffset, cooldown, nextPath;
         bool playingAction, released, walkingToGround, autoHealing;
         float nextAssist;
-        const int NormalArrowDamage=1, NormalHeal=1;
+        int NormalDamage => fireMage ? orders.Combat.fireball : orders.Combat.crossbow;
+        int NormalHeal => orders.Combat.heal;
         Transform powerArrow;
         ParticleSystem aimedFlight, aimedImpact;
         Transform impactTarget;
@@ -151,7 +152,7 @@ namespace Battleheart
                     powerArrow.localPosition=next;
                     if (pyroblastWake) pyroblastWake.transform.SetPositionAndRotation(powerArrow.position, powerArrow.rotation);
                     if (!contact) return;
-                    powerTarget.Hit(false,life.AttackDamage(3*NormalArrowDamage));
+                    powerTarget.Hit(false,life.AttackDamage(3*NormalDamage));
                     orders.Sound.At(fireMage ? BattleCue.PyroHit : BattleCue.AimedHit, powerArrow.position);
                     if (fireMage)
                     {
@@ -616,7 +617,7 @@ namespace Battleheart
                     }
                     else
                     {
-                        enemy.Hit(false,life.AttackDamage(NormalArrowDamage));
+                        enemy.Hit(false,life.AttackDamage(NormalDamage));
                         if (fireMage) Debug.Log("BATTLEHEART_FIREBALL normal hit");
                         orders.Sound.At(fireMage ? BattleCue.FireHit : BattleCue.ArrowHit, point);
                         ShowImpact(enemy,point);

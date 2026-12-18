@@ -30,6 +30,30 @@ namespace Battleheart
         }
         [SerializeField] SkillCooldowns cooldowns=new SkillCooldowns();
         internal SkillCooldowns Cooldowns => cooldowns;
+        // FlatJungle authors these in the scene. Keep the original point scale in older boards.
+        [System.Serializable]
+        internal sealed class CombatValues
+        {
+            [Min(1)] public int sword=1, crossbow=1, fireball=1, heal=1;
+            [Min(1)] public int rain=2, rallyBonus=1;
+            [Min(1)] public int skeleton=1, wolf=1, boar=1, charge=2, goblin=1;
+            [Min(1)] public int spider=1, venom=1, orc=2, bear=2;
+            [Min(1)] public int arrivalHeal=3, breath=1, landing=2;
+            [Min(.1f)] public float volley=1.5f;
+
+            internal int Strike(SkeletonTarget.AttackStyle style, bool charging) => style switch
+            {
+                SkeletonTarget.AttackStyle.WolfBite => wolf,
+                SkeletonTarget.AttackStyle.BoarCharge => charging ? charge : boar,
+                SkeletonTarget.AttackStyle.FlailPair => goblin,
+                SkeletonTarget.AttackStyle.Pounce => spider,
+                SkeletonTarget.AttackStyle.HeavyChop => orc,
+                SkeletonTarget.AttackStyle.BearSwipe => bear,
+                _ => skeleton
+            };
+        }
+        [SerializeField] CombatValues combat=new CombatValues();
+        internal CombatValues Combat => combat;
         [SerializeField, Min(.1f)] float speed = 3.2f;
 
         // Query in game metres. The visible board may be scaled, tilted or moved in MR.
@@ -694,7 +718,7 @@ namespace Battleheart
                     bashing ? .24f : .48f, bashing ? .45f : .74f, out var point))
                 {
                     hitIssued = true;
-                    opponent.Hit(bashing, health.AttackDamage(1));
+                    opponent.Hit(bashing, health.AttackDamage(combat.sword));
                     Sound.Strike(point);
                     if (feedback) feedback.Strike(knight.transform, opponent.transform, bashing ? BattlefieldFeedback.Impact.Bash : BattlefieldFeedback.Impact.Cut, point);
                 }
@@ -732,13 +756,12 @@ namespace Battleheart
         internal Vector3 KnightPosition => knight.transform.position;
         internal Vector3 BoardUp => board.up;
 
-        internal void ReceiveStrikeFrom(SkeletonTarget source, Vector3 point,int damage=1)
+        internal void ReceiveStrikeFrom(SkeletonTarget source, Vector3 point,int damage,bool heavy)
         {
             if (!health.Alive) return;
             // The shield faces with the knight. Flanking attacks, bites and venom bypass this passive.
             var toward=Vector3.ProjectOnPlane(source.transform.position-knight.transform.position,BoardUp);
-            bool blocked=damage>1 && frontalHeavyGuard>0f && Vector3.Dot(knight.transform.forward,toward.normalized)>=.5f;
-            // Classify the authored strike, so a 1.5x bite is still a light hit.
+            bool blocked=heavy && frontalHeavyGuard>0f && Vector3.Dot(knight.transform.forward,toward.normalized)>=.5f;
             ReceiveDamage(damage*EnemyPower*(blocked ? 1f-frontalHeavyGuard : 1f));
             if (feedback) feedback.Strike(source.transform, knight.transform,
                 blocked || frontalHeavyGuard<=0 ? BattlefieldFeedback.Impact.Guard : BattlefieldFeedback.Impact.Cut, point);

@@ -462,7 +462,7 @@ namespace Battleheart
                 fireLandsAt = double.PositiveInfinity;
                 orders.Sound.At(BattleCue.RainHits, firePoint);
                 foreach (var unit in fireTargets)
-                    if (unit && unit.isActiveAndEnabled && unit.Alive) unit.GetComponent<SkeletonTarget>().Hit(false, 2);
+                    if (unit && unit.isActiveAndEnabled && unit.Alive) unit.GetComponent<SkeletonTarget>().Hit(false, orders.Combat.rain);
                 fireTargets.Clear();
             }
             if (!pulse || !pulse.enabled) return;

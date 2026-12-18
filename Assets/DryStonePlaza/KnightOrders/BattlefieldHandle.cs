@@ -9,9 +9,11 @@ namespace Battleheart
         Material brass,grip;
         int held;
         internal bool Held => held!=0;
-        bool lit;
-        float normalScale,previousSpan,mouseDepth;
-        Vector3 previousHand,grabLocal;
+        const float MinScale=KnightPointer.TableScale*.75f, MaxScale=KnightPointer.TableScale*1.25f;
+        const float MinSpan=.04f;
+        bool lit, rebase;
+        float startSpan, startScale, mouseDepth;
+        Vector3 previousHand, grabLocal, grabWorld;
 
         internal static BattlefieldHandle Create(Transform board)
         {
@@ -60,8 +62,14 @@ namespace Battleheart
             part.transform.localScale=new Vector3(diameter,length*.5f,diameter);
         }
 
-        internal bool Step(PointerFrame frame,float nearest)
+        internal bool Step(PointerFrame frame,float nearest,Vector3 eye)
         {
+            // A missed tip sample must not turn a two-hand pinch into a one-hand move.
+            if (Held && frame.awaitingHand && (held & (1<<frame.owner))!=0)
+            {
+                rebase=true;
+                return true;
+            }
             bool looking=pickArea.Raycast(frame.ray,out var hit,nearest);
             int previous=held;
             int joining=(previous!=0 || looking) ? frame.pinchEdges : 0;
@@ -70,37 +78,57 @@ namespace Battleheart
             if (held==0) return previous!=0 || looking;
             if (previous==0)
             {
-                if (normalScale==0f) normalScale=board.localScale.x;
-                grabLocal=board.InverseTransformPoint(hit.point);
+                grabWorld=hit.point;
+                grabLocal=board.InverseTransformPoint(grabWorld);
                 mouseDepth=hit.distance;
             }
+            bool changed=held!=previous || rebase;
+            rebase=false;
+            float scale=board.localScale.x;
             if (held==3)
             {
                 float span=Vector3.Distance(frame.leftHand,frame.rightHand);
-                if (held==previous && previousSpan>=.04f && span>=.04f)
+                if (changed || startSpan<MinSpan)
                 {
-                    var anchor=board.TransformPoint(grabLocal);
-                    float scale=Mathf.Clamp(board.localScale.x*span/previousSpan,normalScale*.5f,normalScale*2f);
-                    if (!Mathf.Approximately(scale,board.localScale.x))
-                    {
-                        board.localScale=Vector3.one*scale;
-                        board.position+=anchor-board.TransformPoint(grabLocal);
-                        Physics.SyncTransforms();
-                    }
+                    startSpan=span;
+                    startScale=scale;
+                    return true;
                 }
-                previousSpan=span;
+                // Measure from the start of this pinch, even after reaching either limit.
+                scale=Mathf.Clamp(startScale*span/startSpan,MinScale,MaxScale);
             }
             else
             {
                 var hand=frame.mouse ? frame.ray.GetPoint(mouseDepth) : held==1 ? frame.leftHand : frame.rightHand;
-                if (held==previous && hand!=previousHand)
-                {
-                    board.position+=hand-previousHand;
-                    Physics.SyncTransforms();
-                }
+                if (!changed) grabWorld+=hand-previousHand;
                 previousHand=hand;
+                if (changed) return true;
             }
+            Place(eye,scale);
             return true;
+        }
+
+        void Place(Vector3 eye,float scale)
+        {
+            bool resized=!Mathf.Approximately(board.localScale.x,scale);
+            if (resized) board.localScale=Vector3.one*scale;
+            // Face the grip's centre towards the viewer, even when holding an end.
+            // Below the head the horizontal bearing is unstable, so keep the last yaw.
+            var grip=grabWorld+board.TransformVector(transform.localPosition-grabLocal);
+            var forward=Vector3.ProjectOnPlane(grip-eye,Vector3.up);
+            var rotation=board.rotation;
+            if (forward.sqrMagnitude>.09f*.09f)
+            {
+                var target=Quaternion.LookRotation(forward,Vector3.up);
+                float dt=Mathf.Min(Time.unscaledDeltaTime,.05f);
+                float turn=Quaternion.Angle(rotation,target)*(1f-Mathf.Exp(-24f*dt));
+                rotation=Quaternion.RotateTowards(rotation,target,Mathf.Min(turn,240f*dt));
+            }
+            // Rotate and scale about the actual pick, keeping it under the same hand.
+            var position=grabWorld-rotation*Vector3.Scale(grabLocal,board.lossyScale);
+            if (!resized && position==board.position && rotation==board.rotation) return;
+            board.SetPositionAndRotation(position,rotation);
+            Physics.SyncTransforms();
         }
         void SetLight(bool value)
         {
@@ -111,6 +139,7 @@ namespace Battleheart
         internal void Cancel()
         {
             held=0;
+            rebase=false;
             SetLight(false);
         }
         void OnDestroy()

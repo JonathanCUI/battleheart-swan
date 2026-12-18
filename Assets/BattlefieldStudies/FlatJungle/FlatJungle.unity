@@ -1266,7 +1266,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 8
+  capacity: 82
   skin: {fileID: 37622272}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -8343,7 +8343,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 2
+  capacity: 26
   skin: {fileID: 375302814}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -9367,7 +9367,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 6
+  capacity: 80
   skin: {fileID: 414155323}
   damageTint: {fileID: 2100000, guid: ca4f783796c62ee4b9fcd4aeabe6979a, type: 2}
   healTint: {fileID: 2713467160299693406, guid: ca4f783796c62ee4b9fcd4aeabe6979a,
@@ -11347,7 +11347,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 3
+  capacity: 34
   skin: {fileID: 475297594}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -21382,7 +21382,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 3
+  capacity: 32
   skin: {fileID: 0}
   damageTint: {fileID: 0}
   healTint: {fileID: 0}
@@ -23466,7 +23466,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 3
+  capacity: 38
   skin: {fileID: 0}
   damageTint: {fileID: 0}
   healTint: {fileID: 0}
@@ -25946,7 +25946,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 6
+  capacity: 70
   skin: {fileID: 801044879}
   damageTint: {fileID: 2100000, guid: ca4f783796c62ee4b9fcd4aeabe6979a, type: 2}
   healTint: {fileID: 2713467160299693406, guid: ca4f783796c62ee4b9fcd4aeabe6979a,
@@ -27494,6 +27494,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1704104483}
     m_Modifications:
+    - target: {fileID: 7505397418092492852, guid: 00d42421e3e95e14ab58d6d6e967c9c9,
+        type: 3}
+      propertyPath: capacity
+      value: 40
+      objectReference: {fileID: 0}
     - target: {fileID: 1041961166602429851, guid: 00d42421e3e95e14ab58d6d6e967c9c9,
         type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -33796,7 +33801,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 4
+  capacity: 42
   skin: {fileID: 0}
   damageTint: {fileID: 0}
   healTint: {fileID: 0}
@@ -38733,7 +38738,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 3
+  capacity: 32
   skin: {fileID: 671348807}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -40613,7 +40618,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 4
+  capacity: 46
   skin: {fileID: 0}
   damageTint: {fileID: 0}
   healTint: {fileID: 0}
@@ -40974,7 +40979,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 3
+  capacity: 30
   skin: {fileID: 1971832326}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -44582,7 +44587,7 @@ PrefabInstance:
     - target: {fileID: 7505397418092492852, guid: 00d42421e3e95e14ab58d6d6e967c9c9,
         type: 3}
       propertyPath: capacity
-      value: 6
+      value: 54
       objectReference: {fileID: 0}
     - target: {fileID: 2281635977836768040, guid: 00d42421e3e95e14ab58d6d6e967c9c9,
         type: 3}
@@ -46697,7 +46702,7 @@ PrefabInstance:
     - target: {fileID: 1321718412700190704, guid: cfdcf81fb4b2045499d07a0e90106154,
         type: 3}
       propertyPath: capacity
-      value: 8
+      value: 74
       objectReference: {fileID: 0}
     - target: {fileID: 1396574955050214479, guid: cfdcf81fb4b2045499d07a0e90106154,
         type: 3}
@@ -47466,8 +47471,28 @@ MonoBehaviour:
     type: 2}
   shieldBash: {fileID: -7490194720646396897, guid: 3eb9f11fd34a7644aa74adf2347f7e4a,
     type: 2}
-  knightHealth: 12
+  knightHealth: 100
   frontalHeavyGuard: 0.35
+  combat:
+    sword: 8
+    crossbow: 11
+    fireball: 12
+    heal: 10
+    rain: 22
+    rallyBonus: 8
+    skeleton: 9
+    wolf: 8
+    boar: 10
+    charge: 17
+    goblin: 7
+    spider: 7
+    venom: 5
+    orc: 18
+    bear: 20
+    arrivalHeal: 28
+    breath: 25
+    landing: 18
+    volley: 25
   cooldowns:
     taunt: 14
     aimedShot: 12
@@ -47506,8 +47531,8 @@ MonoBehaviour:
       preferredHero: 0
       warning: 0
     spacing: 2
-    reinforcementAfter: 30
-    restAfterClear: 1.8
+    reinforcementAfter: 14
+    restAfterClear: 1.3
   - arrivals:
     - enemy: {fileID: 733283635}
       entrance: {x: 4.1, y: 0, z: 2.3}
@@ -47517,9 +47542,9 @@ MonoBehaviour:
       entrance: {x: 3, y: 0, z: -4.4}
       preferredHero: 0
       warning: 0.9
-    spacing: 1.8
-    reinforcementAfter: 25
-    restAfterClear: 2.2
+    spacing: 2.1
+    reinforcementAfter: 16
+    restAfterClear: 1.7
   - arrivals:
     - enemy: {fileID: 1712942436}
       entrance: {x: 4, y: 0, z: -3}
@@ -47533,9 +47558,9 @@ MonoBehaviour:
       entrance: {x: 4.1, y: 0, z: 2.3}
       preferredHero: 0
       warning: 0
-    spacing: 1.55
-    reinforcementAfter: 21
-    restAfterClear: 2.8
+    spacing: 1.85
+    reinforcementAfter: 18
+    restAfterClear: 2.25
   - arrivals:
     - enemy: {fileID: 1464393032}
       entrance: {x: 4.1, y: 0, z: 2.3}
@@ -47549,9 +47574,9 @@ MonoBehaviour:
       entrance: {x: 4, y: 0, z: -3}
       preferredHero: 1
       warning: 0
-    spacing: 1.6
-    reinforcementAfter: 19
-    restAfterClear: 1.7
+    spacing: 1.55
+    reinforcementAfter: 16
+    restAfterClear: 1.85
   - arrivals:
     - enemy: {fileID: 37622275}
       entrance: {x: 5.6, y: 0, z: 0.45}
@@ -47565,9 +47590,9 @@ MonoBehaviour:
       entrance: {x: -6.1, y: 0, z: -4.9}
       preferredHero: 1
       warning: 0.95
-    spacing: 1.4
-    reinforcementAfter: 19
-    restAfterClear: 2.6
+    spacing: 1.65
+    reinforcementAfter: 18
+    restAfterClear: 2.8
   - arrivals:
     - enemy: {fileID: 1772809596}
       entrance: {x: 5.6, y: 0, z: 0.45}
@@ -47585,7 +47610,7 @@ MonoBehaviour:
       entrance: {x: -5.6, y: 0, z: 2.1}
       preferredHero: 1
       warning: 0.95
-    spacing: 1.45
+    spacing: 2.15
     reinforcementAfter: 20
     restAfterClear: 0
   portal: {fileID: 157962960}
@@ -48218,7 +48243,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 2
+  capacity: 30
   skin: {fileID: 1757505610}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -49011,7 +49036,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 8
+  capacity: 86
   skin: {fileID: 1635242970}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -54351,7 +54376,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 6
+  capacity: 75
   skin: {fileID: 1905827235}
   damageTint: {fileID: 2100000, guid: ca4f783796c62ee4b9fcd4aeabe6979a, type: 2}
   healTint: {fileID: 2713467160299693406, guid: ca4f783796c62ee4b9fcd4aeabe6979a,
@@ -55395,7 +55420,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 12
+  capacity: 100
   skin: {fileID: 75893901}
   damageTint: {fileID: 2100000, guid: ca4f783796c62ee4b9fcd4aeabe6979a, type: 2}
   healTint: {fileID: 2713467160299693406, guid: ca4f783796c62ee4b9fcd4aeabe6979a,
@@ -57819,7 +57844,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a0a37e4b431c24a4ea8624c073a4830d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  capacity: 2
+  capacity: 32
   skin: {fileID: 2070702090}
   damageTint: {fileID: 2100000, guid: 85ca26e903955c4479c56cba8d322019, type: 2}
   healTint: {fileID: 0}
@@ -58083,7 +58108,7 @@ PrefabInstance:
     - target: {fileID: 6846776174105502495, guid: 1a71942822b7b2445842b6f5f13ccdd9,
         type: 3}
       propertyPath: capacity
-      value: 15
+      value: 125
       objectReference: {fileID: 0}
     - target: {fileID: 5253117528068159688, guid: 1a71942822b7b2445842b6f5f13ccdd9,
         type: 3}

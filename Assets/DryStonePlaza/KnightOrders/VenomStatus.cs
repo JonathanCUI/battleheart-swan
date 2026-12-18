@@ -36,8 +36,9 @@ namespace Battleheart
             Draw();
             if(orders.BattleTime<nextTick)return;
             nextTick+=Interval;
-            if(support)support.ReceiveDamage(orders.EnemyPower,true);
-            else orders.ReceiveDamage(orders.EnemyPower,true);
+            float damage=orders.Combat.venom*orders.EnemyPower;
+            if(support)support.ReceiveDamage(damage,true);
+            else orders.ReceiveDamage(damage,true);
             if(--ticksLeft==0 || !life.Alive)Clear();
         }
 

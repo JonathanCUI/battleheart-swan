@@ -48,18 +48,34 @@ namespace Battleheart
         double lastOwnerSample;
         int originChanged;
         XRInputSubsystem trackingSpace;
+        readonly List<XRInputSubsystem> inputSpaces=new List<XRInputSubsystem>();
         InputDevice head;
         public bool HeadReady { get; private set; }
         internal bool ConsumeOriginChange() => Interlocked.Exchange(ref originChanged,0)!=0;
         // The PICO loader can deliver the system key notification from native code.
         void OriginChanged() => Interlocked.Exchange(ref originChanged,1);
-        void OriginChanged(XRInputSubsystem _) => OriginChanged();
+        internal void TrackingOriginUpdated(XRInputSubsystem _) => OriginChanged();
         void WatchTrackingSpace(XRInputSubsystem space)
         {
             if (space==trackingSpace) return;
-            if (trackingSpace!=null) trackingSpace.trackingOriginUpdated-=OriginChanged;
+            if (trackingSpace!=null) trackingSpace.trackingOriginUpdated-=TrackingOriginUpdated;
             trackingSpace=space;
-            if (space!=null) space.trackingOriginUpdated+=OriginChanged;
+            if (space!=null) space.trackingOriginUpdated+=TrackingOriginUpdated;
+        }
+        void RefreshTrackingSpace()
+        {
+            // CenterEye may have a pose before Unity associates it with the XR input
+            // subsystem. Also rebind when the loader replaces that subsystem on resume.
+            var space=head.isValid ? head.subsystem : null;
+            if (space==null || !space.running)
+            {
+                if (trackingSpace!=null && trackingSpace.running) return;
+                SubsystemManager.GetSubsystems(inputSpaces);
+                space=null;
+                foreach (var candidate in inputSpaces)
+                    if (candidate.running) { space=candidate; break; }
+            }
+            WatchTrackingSpace(space);
         }
 
         internal bool WornForPlacement()
@@ -88,6 +104,7 @@ namespace Battleheart
         void OnEnable()
         {
             PXR_Plugin.System.RecenterSuccess+=OriginChanged;
+            RefreshTrackingSpace();
             Application.onBeforeRender+=TrackHead;
         }
         void OnDisable()
@@ -99,16 +116,21 @@ namespace Battleheart
             {EyeTrackingStopInfo stop=default;PXR_MotionTracking.StopEyeTracking(ref stop);startedEye=eyeService=false;}
         }
         void OnApplicationPause(bool paused){Clear(); if(!paused){retry=0;eyeService=false;}}
-        void OnApplicationFocus(bool focus){Clear();eyePermission=false;retry=0;}
+        void OnApplicationFocus(bool focus)
+        {
+            Clear();eyePermission=false;retry=0;
+            if (focus && isActiveAndEnabled) RefreshTrackingSpace();
+        }
         public void TrackHead()
         {
             if(!view)return;
 #if UNITY_ANDROID && !UNITY_EDITOR
+            var previous=head;
             head=InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
             if (!head.isValid) head=InputDevices.GetDeviceAtXRNode(XRNode.Head);
             HeadReady=false;
+            if (head!=previous || trackingSpace==null || !trackingSpace.running) RefreshTrackingSpace();
             if (!head.isValid) return;
-            if (trackingSpace==null || !trackingSpace.running) WatchTrackingSpace(head.subsystem);
             if (head.TryGetFeatureValue(CommonUsages.isTracked,out bool tracked) && !tracked) return;
             const InputTrackingState required=InputTrackingState.Position | InputTrackingState.Rotation;
             if (head.TryGetFeatureValue(CommonUsages.trackingState,out InputTrackingState state) && (state & required)!=required) return;

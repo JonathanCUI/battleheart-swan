@@ -34,6 +34,7 @@ public static class SwanSceneCheck
     static Transform arrow;
     static bool checkedArrow;
     static int phase, received;
+    static bool guideDismissed;
     static float healthBefore;
     static Vector3 initial;
     static Transform lastActor;
@@ -59,6 +60,7 @@ public static class SwanSceneCheck
     }
 
     public static void RunGroupTaunt() => RunJungle(".Taunt");
+    public static void RunJungleHandle() => RunJungle(".Handle");
     public static void RunJungleHands() => RunJungle(".Hands");
     public static void RunJungleOrders() => RunJungle(".Orders");
     public static void RunMageVisuals() => RunJungle(".Fire");
@@ -152,25 +154,50 @@ public static class SwanSceneCheck
             if (orders.GetComponent<PlazaEncounter>()?.Panel is CampGuide guide)
             {
                 if (!guide.Interactive) return;
+                Expect(!guideDismissed,"Guide must not reopen during the same launch");
                 Expect(orders.EntryLocked && received==0,"Guide must block battle orders");
                 int page=guide.Index;
-                var target=guide.transform.Find("Next or enter camp").position;
+                bool skip=SessionState.GetBool(Key+".Handle",false);
+                var target=guide.transform.Find(skip?"Skip or previous":"Next or enter camp").position;
                 Look(target);
                 Expect(guide.Index==page && guide.Interactive,"Looking alone must not turn the page");
                 pointer.Step(new PointerFrame{ray=Sight(target),owner=0,valid=true,down=true,pinchEdges=1,pinches=1});
                 Look(target);
-                // The check must leave the first-run state as it found it.
-                if (page==2)
+                if (skip || page==2)
                 {
-                    bool seen=PlayerPrefs.GetInt(CampGuide.SeenKey,0)==1;
-                    PlayerPrefs.DeleteKey(CampGuide.SeenKey);
-                    PlayerPrefs.Save();
-                    Expect(seen && !guide.Interactive,"Guide completion saved");
+                    Expect(!guide.Interactive && !CampGuide.TryShow(orders.Board),"Guide closes once per launch");
+                    guideDismissed=true;
+                    Debug.Log(skip ? "BATTLEHEART_GUIDE_SKIP_OK" : "BATTLEHEART_GUIDE_COMPLETE_OK");
                 }
                 else Expect(guide.Index==page+1,"One page per pinch");
                 return;
             }
             if (SessionState.GetBool(Key+".Banner",false)) { CheckBanners(); return; }
+            if (SessionState.GetBool(Key+".Handle",false))
+            {
+                var menu=orders.GetComponent<PlazaEncounter>().Banner;
+                if (phase==0)
+                {
+                    if (!menu || !menu.Interactive) return;
+                    Expect(guideDismissed,"Startup guide before the camp menu");
+                    knight=orders.KnightHealth;
+                    display=orders.Board.GetComponentInChildren<PlazaHealthDisplay>();
+                    CheckSeatedPlacement();
+                    var grip=orders.Board.GetComponentInChildren<BattlefieldHandle>().transform;
+                    orders.Board.position+=eye.transform.position+Vector3.forward*.32f-Vector3.up*.29f-grip.position;
+                    Physics.SyncTransforms();
+                    CheckHandle();
+                    Expect(menu.Interactive && orders.EntryLocked,"Grip does not confirm the start panel");
+                    ConfirmBanner(menu,true);
+                    phase=1;
+                    return;
+                }
+                if (orders.EntryLocked) return;
+                CheckHandle();
+                Debug.Log("BATTLEHEART_JUNGLE_HANDLE_OK before and during combat");
+                Finish(0);
+                return;
+            }
             if (SessionState.GetBool(Key+".Auto",false) || SessionState.GetBool(Key+".Tactics",false))
             {
                 CheckEncounter(SessionState.GetBool(Key+".Tactics",false));
@@ -372,7 +399,7 @@ public static class SwanSceneCheck
             pointer.UpdateTablePlacement(true,1.3);
             CheckHome(Quaternion.Euler(0,65f,0)*Vector3.forward);
             board.position+=new Vector3(.8f,-.57f,.15f);
-            board.localScale=scale*1.4f;
+            board.localScale=scale*1.2f;
             var manual=board.position;
             eye.transform.SetPositionAndRotation(new Vector3(-1.2f,.98f,1.7f),Quaternion.Euler(90f,-75f,0));
             Expect(!pointer.UpdateTablePlacement(true,2) && board.position==manual,"Turning the head leaves the manually placed board fixed");
@@ -385,14 +412,24 @@ public static class SwanSceneCheck
             Expect(board.position==manual,"Ignore the old pose when the tracking origin changes");
             pointer.UpdateTablePlacement(true,3.7);
             CheckHome(Quaternion.Euler(0,-75f,0)*Vector3.forward);
-            Expect(board.localScale==scale*1.4f,"System recenter preserves manual zoom");
+            Expect(board.localScale==scale*1.2f,"System recenter preserves manual zoom");
 
-            eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);
-            ByteDance.PICO.XR.PXR_Plugin.System.RecenterSuccess.Invoke();
+            var handle=grip.GetComponent<BattlefieldHandle>();
+            pointer.Step(new PointerFrame{ray=Sight(grip.position),owner=0,valid=true,down=true,
+                pinches=3,pinchEdges=3,leftHand=Vector3.left*.1f,rightHand=Vector3.right*.1f});
+            Expect(handle.Held,"Both hands can grab together");
+            eye.transform.SetPositionAndRotation(Vector3.zero,Quaternion.Euler(0,55,0));
+            eye.GetComponent<SwanPointer>().TrackingOriginUpdated(null);
             pointer.UpdateTablePlacement(true,5);
-            pointer.UpdateTablePlacement(true,5.3);
+            Expect(!handle.Held,"Unity recenter cancels a two-hand grab");
+            var beforeTurn=board.position;
+            eye.transform.rotation=Quaternion.identity;
+            pointer.UpdateTablePlacement(true,5.25);
+            Expect(board.position==beforeTurn,"Wait for the new yaw even without a position jump");
+            pointer.UpdateTablePlacement(true,5.55);
             CheckHome(Vector3.forward); // A device-relative origin can legitimately be at zero.
-            Debug.Log("BATTLEHEART_SEATED_HOME_OK tracked startup, two system notifications, live eye height, level yaw, retained zoom");
+            Expect(board.localScale==scale*1.2f,"Unity recenter preserves manual zoom");
+            Debug.Log("BATTLEHEART_SEATED_HOME_OK tracked startup, PICO and Unity events, live eye height, level yaw, retained zoom");
         }
         finally
         {
@@ -406,50 +443,74 @@ public static class SwanSceneCheck
     {
         var board=orders.Board;
         var handle=board.GetComponentInChildren<BattlefieldHandle>();
-        var start=board.position;
+        var start=new Pose(board.position,board.rotation);
         var scale=board.localScale;
-        var ray=Sight(handle.transform.position);
+        var ray=Sight(handle.transform.TransformPoint(Vector3.right*1.7f));
         Expect(handle.GetComponent<Collider>().Raycast(ray,out var hit,2f),"Visible front grip");
         var anchor=board.InverseTransformPoint(hit.point);
         var localHero=board.InverseTransformPoint(knight.transform.position);
         var frame=new PointerFrame {ray=ray,valid=true,down=true,owner=0,pinches=1,pinchEdges=1,
             leftHand=new Vector3(-.08f,.1f,.35f),rightHand=new Vector3(.12f,.1f,.35f)};
         pointer.Step(frame);
-        var delta=new Vector3(.045f,.02f,-.016f);
+        var delta=new Vector3(.13f,.02f,-.016f);
         frame.ray=Sight(eye.transform.position+Vector3.up);
         frame.pinchEdges=0; frame.leftHand+=delta;
-        pointer.Step(frame);
-        Expect(Vector3.Distance(board.position,start+delta)<.0001f && board.localScale==scale,"Single-hand translation after gaze leaves");
+        void Settle()
+        {
+            int steps=Mathf.CeilToInt(.6f/Mathf.Clamp(Time.unscaledDeltaTime,.0005f,.05f));
+            for(int i=0;i<steps;i++) pointer.Step(frame);
+            var forward=Vector3.ProjectOnPlane(handle.transform.position-eye.transform.position,Vector3.up);
+            Expect(Vector3.Angle(board.forward,forward)<.15f && Vector3.Angle(board.up,Vector3.up)<.05f,
+                "Level grip and board face the player's position after the gaze leaves");
+        }
+        Settle();
+        Expect(Vector3.Distance(board.TransformPoint(anchor),hit.point+delta)<.0001f &&
+            board.localScale==scale && Quaternion.Angle(board.rotation,start.rotation)>10f,"Off-centre grab follows the hand while turning");
         frame.rightHand=frame.leftHand+Vector3.right*.20f;
         frame.pinches=3;frame.pinchEdges=2;
         pointer.Step(frame);
         var pivot=board.TransformPoint(anchor);
-        frame.pinchEdges=0;frame.rightHand+=Vector3.right*.1f;
-        pointer.Step(frame);
-        Expect(Mathf.Abs(board.localScale.x-scale.x*1.5f)<.0001f &&
+        frame.pinchEdges=0;frame.rightHand+=Vector3.right*.02f;
+        Settle();
+        Expect(Mathf.Abs(board.localScale.x-scale.x*1.1f)<.0001f &&
             Vector3.Distance(board.TransformPoint(anchor),pivot)<.0001f,"Two-hand scale around grip");
         frame.rightHand+=Vector3.right;
-        pointer.Step(frame);
-        Expect(Mathf.Abs(board.localScale.x-scale.x*2f)<.0001f,"Bounded scale");
-        var after=board.position;
+        Settle();
+        Expect(Mathf.Abs(board.localScale.x-scale.x*1.25f)<.0001f,"Upper limit 125%");
+        frame.rightHand=frame.leftHand+Vector3.right*.2f;
+        Settle();
+        Expect(Mathf.Abs(board.localScale.x-scale.x)<.0001f,"Original span restores 100% after exceeding the limit");
+        frame.rightHand=frame.leftHand+Vector3.right*.1f;
+        Settle();
+        Expect(Mathf.Abs(board.localScale.x-scale.x*.75f)<.0001f &&
+            Vector3.Distance(board.TransformPoint(anchor),pivot)<.0001f,"Lower limit 75%, fixed pick point");
+        var after=new Pose(board.position,board.rotation);
         frame.pinches=2;frame.down=false;
         pointer.Step(frame);
-        Expect(board.position==after,"No jump when one hand releases");
-        frame.rightHand+=delta;
+        Expect(board.position==after.position && board.rotation==after.rotation,"No jump when one hand releases");
+        frame.rightHand-=delta*2f;
+        Settle();
+        Expect(Vector3.Distance(board.TransformPoint(anchor),pivot-delta*2f)<.0001f,"Remaining hand translates");
+        after=new Pose(board.position,board.rotation);
+        frame.awaitingHand=true;frame.owner=1;frame.pinches=0;
         pointer.Step(frame);
-        Expect(Vector3.Distance(board.position,after+delta)<.0001f,"Remaining hand translates");
-        after=board.position;
+        frame.awaitingHand=false;frame.pinches=2;frame.rightHand+=delta;
+        pointer.Step(frame);
+        Expect(handle.Held && board.position==after.position,"Transient loss rebases without a jump");
         frame.pinches=0;frame.valid=false;
         pointer.Step(frame);
         frame.rightHand+=delta;
+        eye.transform.position+=delta;
         pointer.Step(frame);
-        Expect(board.position==after && !orders.Planning && received==0,"Tracking loss releases grip without issuing orders");
+        eye.transform.position-=delta;
+        Expect(!handle.Held && board.position==after.position && board.rotation==after.rotation && !orders.Planning && received==0,
+            "Released grip stays fixed as the viewer moves and issues no orders");
         Expect(Vector3.Distance(board.InverseTransformPoint(knight.transform.position),localHero)<.0001f,"Board motion preserves game coordinates");
         Expect(orders.Surface(localHero,out _) && orders.TryPath(localHero,localHero,out _),"Ground and navigation follow the transformed board");
-        board.position=start;board.localScale=scale;
+        board.SetPositionAndRotation(start.position,start.rotation);board.localScale=scale;
         Physics.SyncTransforms();
         display.Refresh(0);
-        Debug.Log("BATTLEHEART_HANDLE_OK gaze grab, translation, anchored scaling, handoff, tracking loss");
+        Debug.Log("BATTLEHEART_HANDLE_OK gaze grab, level facing, anchored 75-125% scaling, handoff, tracking loss");
     }
     static void CheckFlatBoard()
     {
@@ -714,15 +775,19 @@ public static class SwanSceneCheck
             float hp = knight.Current;
             knight.TakeOneHit();
             Expect(knight.Current == hp - 1f, "Taunt no longer grants shield wall damage reduction");
-            Expect(knight.Maximum==12,"Jungle knight health");
+            Expect(knight.Maximum==100,"Jungle knight health");
             var offset=knight.transform.forward*.08f;
             tauntNear.transform.position=knight.transform.position+offset;
-            orders.ReceiveStrikeFrom(tauntNear,knight.transform.position,2);
-            Expect(Mathf.Approximately(hp-knight.Current,2.3f),"Frontal heavy strike deals 1.3");
+            int light=orders.Combat.wolf, heavy=orders.Combat.bear;
+            orders.ReceiveStrikeFrom(tauntNear,knight.transform.position,light,false);
+            Expect(knight.Current==hp-1-light,"A frontal bite is not guarded on the new scale");
+            float beforeHeavy=knight.Current;
+            orders.ReceiveStrikeFrom(tauntNear,knight.transform.position,heavy,true);
+            Expect(Mathf.Approximately(beforeHeavy-knight.Current,heavy*.65f),"Frontal heavy strike uses 35% guard");
             tauntNear.transform.position=knight.transform.position-offset;
-            orders.ReceiveStrikeFrom(tauntNear,knight.transform.position,2);
-            Expect(Mathf.Approximately(hp-knight.Current,4.3f),"Rear strike bypasses frontal guard");
-            knight.Heal(4);
+            orders.ReceiveStrikeFrom(tauntNear,knight.transform.position,heavy,true);
+            Expect(Mathf.Approximately(beforeHeavy-knight.Current,heavy*1.65f),"Rear strike bypasses frontal guard");
+            knight.Heal(Mathf.CeilToInt(knight.Maximum));
             var caster = orders.Party.Select(p => p.GetComponent<SupportHero>()).Single(s => s && s.FireMage);
             Expect(Panel(caster.GetComponent<UnitHealth>()).GetComponentInChildren<HeroSkillIcon>() &&
                 Resources.Load<Texture2D>("FireburstSkill"), "Jungle mage has his live skill and fireball art");
@@ -838,7 +903,7 @@ public static class SwanSceneCheck
                 orders.Board.Find("Order line start").gameObject.activeSelf,"Ground drag shows a ring at the destination and a dot under the actor");
             orders.End(71,true);
             Expect(!orders.TapFeedbackHero && !ring.gameObject.activeSelf,"Cancelling a drag cannot restore an earlier tap flash");
-            foreach (var member in orders.Party) member.TakeDamage(Mathf.Min(3,member.Maximum-1));
+            foreach (var member in orders.Party) member.TakeDamage(Mathf.Min(3*orders.Combat.heal,member.Maximum-1));
             beforeHeal=orders.Party.Select(u=>u.Current).ToArray();
             var t=healIcon.transform;
             var poke=new PointerFrame{owner=-1,ray=Sight(eye.transform.position+Vector3.up),trackedTips=2,
@@ -861,8 +926,8 @@ public static class SwanSceneCheck
                 Expect(healIcon.Remaining>8,"Group healing must reach the staff release pose");
                 return;
             }
-            Expect(orders.Party.Select((u,i)=>u.Current==Mathf.Min(u.Maximum,beforeHeal[i]+3)).All(ok=>ok),
-                "Group heal restores three points per living hero when the staff releases");
+            Expect(orders.Party.Select((u,i)=>u.Current==Mathf.Min(u.Maximum,beforeHeal[i]+3*orders.Combat.heal)).All(ok=>ok),
+                "Group heal restores triple the normal heal per living hero when the staff releases");
             var priest=healer.GetComponent<UnitHealth>();
             float healed=priest.Current;
             priest.TakeOneHit();
@@ -902,7 +967,7 @@ public static class SwanSceneCheck
             if (rangeEnemy.GetComponent<UnitHealth>().Current==enemyHp) return;
             Expect(sawAimedRelease && orders.Board.Find("Hit_light(Clone)").GetComponent<ParticleSystem>().isPlaying,
                 "The aimed shot flashes at impact in the same frame as damage");
-            Expect(rangeEnemy.GetComponent<UnitHealth>().Current==Mathf.Max(0,enemyHp-3),"Aimed projectile deals three normal hits in one impact");
+            Expect(rangeEnemy.GetComponent<UnitHealth>().Current==Mathf.Max(0,enemyHp-3*orders.Combat.crossbow),"Aimed projectile deals three normal hits in one impact");
             phase=32;
         }
         else if (phase==32 && Time.timeAsDouble>wallAt+5.1)
@@ -987,7 +1052,7 @@ public static class SwanSceneCheck
         }
     }
     static SkeletonTarget UnusedEnemy(SkeletonTarget exclude=null) => orders.Board.GetComponentsInChildren<SkeletonTarget>(true)
-        .Where(e=>!e.gameObject.activeSelf && e!=exclude && e.GetComponent<UnitHealth>().Alive)
+        .Where(e=>!e.Dragon && !e.gameObject.activeSelf && e!=exclude && e.GetComponent<UnitHealth>().Alive)
         .OrderByDescending(e=>e.GetComponent<UnitHealth>().Current).First();
     static Vector3 ReachableOffset(Transform actor,float distance)
     {
@@ -1337,6 +1402,7 @@ public static class SwanSceneCheck
         {
             Expect(orders.EntryLocked && !active,"No enemies before confirmation");
             if (!menu || !menu.Interactive) return;
+            Expect(guideDismissed,"Startup guide before difficulty selection");
             Expect(orders.Party.All(p=>p.isActiveAndEnabled && p.Alive),"All four heroes ready");
             Expect(menu.Selection==BattleDifficulty.Medium,"Fresh session defaults to medium");
             Look(menu.OptionPosition(BattleDifficulty.Hard));
@@ -1360,7 +1426,7 @@ public static class SwanSceneCheck
         else if (phase==2 && active)
         {
             Expect(!orders.EntryLocked && !menu && received==0,"Confirmed and first monster spawned");
-            Expect(orders.EnemyPower==.9f && active.GetComponent<UnitHealth>().CapacityScale==.9f,"Easy scales attack and health");
+            Expect(orders.EnemyPower==.8f && active.GetComponent<UnitHealth>().CapacityScale==.8f,"Easy scales attack and health");
             active.Hit(false,100);
             phase=3;
         }
@@ -1385,7 +1451,7 @@ public static class SwanSceneCheck
         else if (phase==4 && active)
         {
             Expect(!menu && !orders.EntryLocked && orders.Party.All(p=>p.Alive),"One-click replay with fresh party");
-            Expect(orders.EnemyPower==1.2f && active.GetComponent<UnitHealth>().CapacityScale==1.2f,"Replay uses only the new multiplier");
+            Expect(orders.EnemyPower==1.25f && active.GetComponent<UnitHealth>().CapacityScale==1.25f,"Replay uses only the new multiplier");
             foreach (var member in orders.Party) member.TakeDamage(100);
             phase=5;
         }
@@ -1501,7 +1567,7 @@ public static class SwanSceneCheck
         Expect(impact.gameObject.activeSelf && impact.GetComponentsInChildren<ParticleSystem>().Any(p=>p.particleCount>0),"Active impact particles");
         SaveFrame(phase==1?"Jungle-Hit":"Jungle-PyroHit");
         Debug.Log($"BATTLEHEART_MAGE_HIT {shot.name} enemy={rangeEnemy.name} damage={enemyHp-hp}");
-        Expect(photographed && enemyHp-hp==(phase==1?1:3),"Visible mage projectile with the correct damage");
+        Expect(photographed && enemyHp-hp==(phase==1?1:3)*orders.Combat.fireball,"Visible mage projectile with the correct damage");
         if(phase==1)
         {
             enemyHp=hp;
@@ -1890,10 +1956,13 @@ public static class SwanSceneCheck
         }
     }
     // Run the real encounter at a fixed step. No kills, time skips or health edits.
-    static SkeletonTarget[] roster;
+    static SkeletonTarget[] roster, actors;
     static bool[] seen;
     static float startTime, nextDecision;
     static int entries, peak;
+    static int bossStage, reinforcements;
+    static SkeletonTarget[] pack;
+    static bool[] wolfActive;
     static bool wardCast;
     static PlayerSpell pendingSpell;
     static Vector3 spellTarget;
@@ -1902,7 +1971,9 @@ public static class SwanSceneCheck
     static string TeamHealth() => string.Join("/",orders.Party.Select(p=>p.Current.ToString("0.##")));
     static void CheckEncounter(bool tactics)
     {
-        var menu=orders.GetComponent<PlazaEncounter>().Banner;
+        var encounter=orders.GetComponent<PlazaEncounter>();
+        var menu=encounter.Banner;
+        var boss=encounter.Boss;
         if (phase==0)
         {
             Time.captureDeltaTime=1f/60f;
@@ -1913,8 +1984,7 @@ public static class SwanSceneCheck
             healer=supports.Single(s=>s.Healer);
             archer=supports.Single(s=>!s.Healer && !s.FireMage);
             fireCaster=supports.Single(s=>s.FireMage);
-            roster=orders.Board.GetComponentsInChildren<SkeletonTarget>(true);
-            seen=new bool[roster.Length];
+            actors=orders.Board.GetComponentsInChildren<SkeletonTarget>(true);
             var waves=new SerializedObject(orders.GetComponent<PlazaEncounter>()).FindProperty("waves");
             var scheduled=new System.Collections.Generic.HashSet<SkeletonTarget>();
             for (int w=0;w<waves.arraySize;w++)
@@ -1928,7 +1998,12 @@ public static class SwanSceneCheck
                     Expect(orders.Surface(item.FindPropertyRelative("entrance").vector3Value,out _),"Off-board entrance "+enemy.name);
                 }
             }
-            Expect(scheduled.Count==16 && scheduled.SetEquals(roster),"All 16 enemies must be scheduled once");
+            Expect(boss && scheduled.Count==16 && scheduled.IsSubsetOf(actors),"All 16 enemies must be scheduled once");
+            roster=actors.Where(scheduled.Contains).ToArray();
+            seen=new bool[roster.Length];
+            pack=actors.Where(e=>!scheduled.Contains(e) && !e.Dragon).ToArray();
+            Expect(pack.Length==3 && pack.All(e=>e.Style==SkeletonTarget.AttackStyle.WolfBite),"Boss wolf pool");
+            wolfActive=new bool[pack.Length];
             var level=(BattleDifficulty)SessionState.GetInt(Key+".Level",(int)BattleDifficulty.Medium);
             if (menu.Selection!=level) ChooseLevel(menu,level);
             Debug.Log("FLOW_ROSTER level="+level+" baseHp="+scheduled.Sum(e=>e.GetComponent<UnitHealth>().Maximum));
@@ -1941,12 +2016,13 @@ public static class SwanSceneCheck
         if (entries==0 && !orders.EntryLocked)
         {
             var level=(BattleDifficulty)SessionState.GetInt(Key+".Level",(int)BattleDifficulty.Medium);
-            float expected=level==BattleDifficulty.Hard ? 1.2f : level==BattleDifficulty.Easy ? .9f : 1f;
-            Expect(orders.EnemyPower==expected && roster.All(e=>e.GetComponent<UnitHealth>().CapacityScale==expected),
+            float expected=level==BattleDifficulty.Hard ? 1.25f : level==BattleDifficulty.Easy ? .8f : 1f;
+            Expect(orders.EnemyPower==expected && boss.Life.CapacityScale==expected &&
+                roster.All(e=>e.GetComponent<UnitHealth>().CapacityScale==expected),
                 "Difficulty applies to all enemy health and attack");
             Expect(orders.Party.All(p=>p.CapacityScale==1f),"Hero health remains unchanged");
         }
-        Expect(time<180,"Battle stalled at "+entries+" enemies, HP "+TeamHealth());
+        Expect(time<240,"Battle stalled at "+entries+" enemies, HP "+TeamHealth());
         int active=0;
         SkeletonTarget flank=null;
         for(int i=0;i<roster.Length;i++)
@@ -1965,11 +2041,32 @@ public static class SwanSceneCheck
         }
         peak=Mathf.Max(peak,active);
         Expect(peak<=3,"More than three threats at once");
+        if(boss.Started)
+        {
+            if(bossStage!=boss.Stage)
+            {
+                bossStage=boss.Stage;
+                Debug.Log($"FLOW_BOSS stage={bossStage} time={time:F2} health={boss.Life.Current} hp={TeamHealth()}");
+            }
+            if(boss.Targetable) active++;
+            for(int i=0;i<pack.Length;i++)
+            {
+                bool alive=pack[i].Alive;
+                if(alive && !wolfActive[i])
+                {
+                    reinforcements++;
+                    Expect(pack[i].GetComponent<UnitHealth>().CapacityScale==orders.EnemyPower,"Wolf difficulty");
+                    Debug.Log($"FLOW_WOLF {reinforcements} time={time:F2} hp={TeamHealth()}");
+                }
+                wolfActive[i]=alive;
+                if(alive) active++;
+            }
+        }
         if(menu && menu.Interactive)
         {
             bool win=menu.transform.Find("Victory");
-            Debug.Log($"FLOW_RESULT tactics={tactics} ward={wardCast} win={win} time={time:F2} entries={entries} peak={peak} hp={TeamHealth()}");
-            Expect(win ? entries==16 && active==0 : orders.Party.All(p=>!p.Alive),"Unexpected end condition");
+            Debug.Log($"FLOW_RESULT tactics={tactics} ward={wardCast} win={win} time={time:F2} entries={entries} peak={peak} hp={TeamHealth()} boss={boss.Life.Current} wolves={reinforcements}");
+            Expect(win ? entries==16 && active==0 && !boss.Life.Alive && !boss.HasAdds : orders.Party.All(p=>!p.Alive),"Unexpected end condition");
             Expect(!SessionState.GetBool(Key+".Ward",false) || wardCast,"Ward not exercised");
             Finish(0);
             return;
@@ -2017,7 +2114,7 @@ public static class SwanSceneCheck
             return true;
         }
         if(SessionState.GetBool(Key+".Ward",false) && !wardCast && entries>=15 && knight.Alive &&
-            (knight.Current<=6 || entries==16) && CastPalm(PlayerSpell.Ward,knight.transform.position)) return;
+            (knight.Current<=knight.Maximum*.5f || entries==16) && CastPalm(PlayerSpell.Ward,knight.transform.position)) return;
         bool Use(UnitHealth owner)
         {
             if(!owner.Alive) return false;
@@ -2026,7 +2123,7 @@ public static class SwanSceneCheck
             icon.Use();
             return icon.Remaining>0;
         }
-        if(orders.Party.Where(p=>p.Alive).Sum(p=>p.Maximum-p.Current)>=4 && Use(healer.GetComponent<UnitHealth>())) return;
+        if(orders.Party.Where(p=>p.Alive).Sum(p=>p.Maximum-p.Current)>=4*orders.Combat.heal && Use(healer.GetComponent<UnitHealth>())) return;
         if(flank && lastFocus!=flank && archer.Alive)
         {
             Issue(archer.transform,flank.transform.position,flank);
@@ -2042,7 +2139,7 @@ public static class SwanSceneCheck
             if (active>=2)
             {
                 var center=Vector3.zero;
-                foreach (var e in roster) if (e.Alive) center+=e.transform.position;
+                    foreach (var e in actors) if (e && e.Alive) center+=e.transform.position;
                 if (CastPalm(PlayerSpell.Flame,center/active)) return;
             }
         }
@@ -2060,6 +2157,7 @@ public static class SwanSceneCheck
         SessionState.SetBool(Key+".Ward",false);
         SessionState.SetBool(Key,false);
         SessionState.SetBool(Key + ".Taunt",false);
+        SessionState.SetBool(Key + ".Handle",false);
         SessionState.SetBool(Key + ".Hands",false);
         SessionState.SetBool(Key + ".Orders",false);
         SessionState.SetBool(Key + ".Fire",false);

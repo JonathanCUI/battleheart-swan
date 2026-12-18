@@ -46,7 +46,7 @@ namespace Battleheart
             }
             if (!rallyLight.gameObject.activeSelf) rallyLight.Play(.22f);
         }
-        internal int AttackDamage(int baseDamage) => Inspired ? baseDamage + 1 : baseDamage;
+        internal int AttackDamage(int baseDamage) => Inspired ? baseDamage + Battlefield.Combat.rallyBonus : baseDamage;
         ShieldWallVisual ward;
         HeroSkillBurst skillBurst;
         internal void PlaySkillBurst(float secondsToRelease = 0f)
