@@ -149,6 +149,27 @@ public static class SwanSceneCheck
                 orders.OrderIssued += (actor,enemy,ally) => { received++; lastActor=actor; lastEnemy=enemy; lastAlly=ally; };
                 Physics.SyncTransforms();
             }
+            if (orders.GetComponent<PlazaEncounter>()?.Panel is CampGuide guide)
+            {
+                if (!guide.Interactive) return;
+                Expect(orders.EntryLocked && received==0,"Guide must block battle orders");
+                int page=guide.Index;
+                var target=guide.transform.Find("Next or enter camp").position;
+                Look(target);
+                Expect(guide.Index==page && guide.Interactive,"Looking alone must not turn the page");
+                pointer.Step(new PointerFrame{ray=Sight(target),owner=0,valid=true,down=true,pinchEdges=1,pinches=1});
+                Look(target);
+                // The check must leave the first-run state as it found it.
+                if (page==2)
+                {
+                    bool seen=PlayerPrefs.GetInt(CampGuide.SeenKey,0)==1;
+                    PlayerPrefs.DeleteKey(CampGuide.SeenKey);
+                    PlayerPrefs.Save();
+                    Expect(seen && !guide.Interactive,"Guide completion saved");
+                }
+                else Expect(guide.Index==page+1,"One page per pinch");
+                return;
+            }
             if (SessionState.GetBool(Key+".Banner",false)) { CheckBanners(); return; }
             if (SessionState.GetBool(Key+".Auto",false) || SessionState.GetBool(Key+".Tactics",false))
             {
@@ -1342,6 +1363,12 @@ public static class SwanSceneCheck
             Expect(orders.EnemyPower==.9f && active.GetComponent<UnitHealth>().CapacityScale==.9f,"Easy scales attack and health");
             active.Hit(false,100);
             phase=3;
+        }
+        // Shortening the wave array after Awake still leaves the final dragon.
+        // Resolve it like the first enemy so this menu test reaches victory.
+        else if (phase==3 && active && active.Dragon && active.Dragon.Targetable)
+        {
+            active.Hit(false,1000);
         }
         else if (phase==3 && menu && menu.Interactive)
         {

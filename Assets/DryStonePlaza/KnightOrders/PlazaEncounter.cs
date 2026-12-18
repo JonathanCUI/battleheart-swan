@@ -23,7 +23,8 @@ namespace Battleheart
         [SerializeField] Transform[] heroes;
         [SerializeField] Wave[] waves;
         [SerializeField] Transform portal, result;
-        internal BattleBanner Banner { get; private set; }
+        internal TablePanel Panel { get; private set; }
+        internal BattleBanner Banner => Panel as BattleBanner;
         // A replay click confirms the next round. Consume it once on scene reload.
         static string confirmedReplay;
         static BattleDifficulty replayDifficulty;
@@ -103,8 +104,14 @@ namespace Battleheart
                 finishedHeroes++;
             }
             if (finishedHeroes != heroes.Length) return;
-            if (replay) BeginBattle(now);
-            else Banner=BattleBanner.Show(orders.Board,BattleBanner.Page.Ready,Difficulty);
+            if (replay) { BeginBattle(now); return; }
+            if (gameObject.scene.name=="FlatJungle") Panel=CampGuide.TryShow(orders.Board);
+            if (!Panel) ShowCamp();
+        }
+
+        void ShowCamp()
+        {
+            Panel=BattleBanner.Show(orders.Board,BattleBanner.Page.Ready,Difficulty);
         }
         void BeginBattle(float now)
         {
@@ -115,7 +122,7 @@ namespace Battleheart
                 foreach (var spawn in group.arrivals)
                     spawn.enemy.SetHealthScale(strength);
             if (Banner) Destroy(Banner.gameObject);
-            Banner=null;
+            Panel=null;
             orders.Sound.Begin();
             if(Boss){
                 Boss.GetComponent<SkeletonTarget>().SetHealthScale(strength);
@@ -150,13 +157,18 @@ namespace Battleheart
             if(finished)
             {
                 if (now<finishAt || reloading) return;
-                if (!Banner) Banner=BattleBanner.Show(orders.Board,won?BattleBanner.Page.Victory:BattleBanner.Page.Defeat,Difficulty);
+                if (!Banner) Panel=BattleBanner.Show(orders.Board,won?BattleBanner.Page.Victory:BattleBanner.Page.Defeat,Difficulty);
                 else if (Banner.Confirmed) Replay();
                 return;
             }
             if (!playing)
             {
                 if (finishedHeroes<heroes.Length) UpdateHero(now);
+                else if (Panel is CampGuide guide && guide.Finished)
+                {
+                    Destroy(guide.gameObject);
+                    ShowCamp();
+                }
                 else if (Banner && Banner.Confirmed) BeginBattle(now);
                 return;
             }

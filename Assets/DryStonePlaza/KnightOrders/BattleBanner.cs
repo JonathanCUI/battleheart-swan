@@ -6,15 +6,14 @@ namespace Battleheart
     internal enum BattleDifficulty { Easy, Medium, Hard }
 
     // The title, difficulty strip and confirm button share one interaction plane.
-    internal sealed class BattleBanner : MonoBehaviour
+    internal sealed class BattleBanner : TablePanel
     {
         internal enum Page { Ready, Victory, Defeat }
         const float EnterTime=.40f, ExitTime=.19f;
         const float RowY=-62f, OptionStep=197f, ConfirmY=-166f;
-        const int None=-1, Confirm=3;
+        const int Confirm=3;
         readonly RawImage[] options=new RawImage[3];
         readonly float[] emphasis=new float[3];
-        int focus=None;
         internal BattleDifficulty Selection { get; private set; }
         internal Vector3 OptionPosition(BattleDifficulty level) => options[(int)level].transform.position;
         RawImage button, title;
@@ -24,11 +23,8 @@ namespace Battleheart
         static readonly Vector3 RestPosition=new Vector3(0,7.49f,-1.55f);
         Texture2D atlas;
         float age, exitAge, hover;
-        bool closing;
-        struct Finger { public bool armed; public Vector3 previous; }
-        readonly Finger[] fingers=new Finger[2];
         internal bool Confirmed => closing && exitAge>=ExitTime;
-        internal bool Interactive => age>=EnterTime && !closing;
+        internal override bool Interactive => age>=EnterTime && !closing;
         internal Vector3 ButtonPosition => button.transform.position;
 
         internal static BattleBanner Show(Transform board, Page page, BattleDifficulty level)
@@ -100,7 +96,7 @@ namespace Battleheart
 
         }
 
-        static int Hit(Vector3 p)
+        protected override int Hit(Vector3 p)
         {
             if (Mathf.Abs(p.y-ConfirmY)<51 && Mathf.Abs(p.x)<194) return Confirm;
             if (Mathf.Abs(p.y-RowY)>47) return None;
@@ -108,43 +104,14 @@ namespace Battleheart
             return index>=0 && index<3 && Mathf.Abs(p.x-(index-1)*OptionStep)<97 ? index : None;
         }
 
-        int Poke(int side,bool tracked,Vector3 position)
+        protected override void Activate(int action)
         {
-            ref var finger=ref fingers[side];
-            if (!tracked) { finger=default; return None; }
-            var p=transform.InverseTransformPoint(position);
-            p.z=Vector3.Dot(position-ButtonPosition,transform.forward);
-            int touch=None;
-            if (finger.armed && finger.previous.z<-.002f && p.z>=-.002f)
-            {
-                float fraction=(-.002f-finger.previous.z)/(p.z-finger.previous.z);
-                touch=Hit(Vector3.Lerp(finger.previous,p,fraction));
-                finger.armed=false;
-            }
-            if (p.z<-.012f) finger.armed=true;
-            finger.previous=p;
-            return touch;
-        }
-
-        internal bool Step(PointerFrame frame,bool pressed)
-        {
-            if (closing) return true;
-            var plane=new Plane(transform.forward,ButtonPosition);
-            bool hit=plane.Raycast(frame.ray,out float distance);
-            var point=frame.ray.GetPoint(distance);
-            var local=transform.InverseTransformPoint(point);
-            focus=hit ? Hit(local) : None;
-            int left=Poke(0,(frame.trackedTips&1)!=0,frame.leftIndexTip);
-            int right=Poke(1,(frame.trackedTips&2)!=0,frame.rightIndexTip);
-            int action=left!=None ? left : right;
-            if (action==None && (frame.pinchEdges!=0 || pressed)) action=focus;
-            if (Interactive && action==Confirm)
+            if (action==Confirm)
             {
                 closing=true;
                 Debug.Log("BATTLEHEART_BANNER_CONFIRM "+button.name);
             }
-            else if (Interactive && action!=None) Selection=(BattleDifficulty)action;
-            return action!=None || (hit && Mathf.Abs(local.x)<640 && Mathf.Abs(local.y)<361);
+            else Selection=(BattleDifficulty)action;
         }
     }
 }

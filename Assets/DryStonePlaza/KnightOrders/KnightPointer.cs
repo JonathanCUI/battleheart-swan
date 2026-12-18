@@ -137,8 +137,8 @@ namespace Battleheart
 
         internal void Step(PointerFrame frame)
         {
-            if (encounter && encounter.Banner && !handle.Held && captured<0 &&
-                encounter.Banner.Step(frame,frame.valid && frame.down && !wasDown))
+            if (encounter && encounter.Panel && !handle.Held && captured<0 &&
+                encounter.Panel.Step(frame,frame.valid && frame.down && !wasDown))
             {
                 healthDisplay.ResetSkillInput();
                 ClearHover(frame.valid && frame.down);
