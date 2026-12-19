@@ -101,7 +101,12 @@ public static class SwanSceneCheck
     public static void RunRokidScene()
     {
         if (!Application.isBatchMode) throw new InvalidOperationException("Run this scene check in batch mode.");
-        RunJungle(".Rokid");
+        // Let the Editor finish startup callbacks before Play Mode reloads the domain.
+        EditorApplication.delayCall+=()=>
+        {
+            try { RunJungle(".Rokid"); }
+            catch (Exception ex) { Debug.LogException(ex); Finish(1); }
+        };
     }
     public static void RunMageVisuals() => RunJungle(".Fire");
     public static void RunBattleBanners() => RunJungle(".Banner");
