@@ -99,13 +99,24 @@ namespace Battleheart
             }
             else
             {
-                var hand=frame.mouse ? frame.ray.GetPoint(mouseDepth) : held==1 ? frame.leftHand : frame.rightHand;
+                var hand=(frame.mouse || frame.remote) ? frame.ray.GetPoint(mouseDepth) : held==1 ? frame.leftHand : frame.rightHand;
                 if (!changed) grabWorld+=hand-previousHand;
                 previousHand=hand;
                 if (changed) return true;
             }
             Place(eye,scale);
             return true;
+        }
+
+        internal void Zoom(int step)
+        {
+            if (Held || step==0) return;
+            float scale=Mathf.Clamp(board.localScale.x+step*KnightPointer.TableScale*.05f,MinScale,MaxScale);
+            if (Mathf.Approximately(board.localScale.x,scale)) return;
+            Vector3 pivot=transform.position;
+            board.localScale=Vector3.one*scale;
+            board.position+=pivot-transform.position;
+            Physics.SyncTransforms();
         }
 
         void Place(Vector3 eye,float scale)

@@ -20,6 +20,8 @@ namespace Battleheart
         Texture2D navigation, captions;
         RawImage[] artwork;
         RawImage textArea, caption, back, dots, next;
+        Font stationFont;
+        bool stationGuide;
         Rect originalTextUV;
         CanvasGroup group;
         float age, turn, exit;
@@ -50,11 +52,17 @@ namespace Battleheart
 
         bool Prepare()
         {
+            navigation=Resources.Load<Texture2D>("CampGuide/Navigation");
+            if (!navigation) return false;
+            if (Application.platform==RuntimePlatform.Android)
+            {
+                PrepareStationGuide();
+                return true;
+            }
             pages[0]=Resources.Load<Texture2D>("CampGuide/Orders");
             pages[1]=Resources.Load<Texture2D>("CampGuide/Skills");
             pages[2]=Resources.Load<Texture2D>("CampGuide/Spells");
-            navigation=Resources.Load<Texture2D>("CampGuide/Navigation");
-            if (!pages[0] || !pages[1] || !pages[2] || !navigation) return false;
+            if (!pages[0] || !pages[1] || !pages[2]) return false;
 
             group=gameObject.AddComponent<CanvasGroup>();
             group.alpha=0;
@@ -78,6 +86,43 @@ namespace Battleheart
             next=Image("Next or enter camp",NextX,Row,384,128);
             ShowPage(0);
             return true;
+        }
+
+        // Reuse the camp frame and enter button, without the baked-in hand and gaze instructions.
+        void PrepareStationGuide()
+        {
+            stationGuide=true;
+            transform.localPosition=new Vector3(0,8,-4);
+            transform.localRotation=Quaternion.Euler(13,0,0);
+            group=gameObject.AddComponent<CanvasGroup>();
+            group.alpha=0;
+            CampArt.Picture(transform,"Camp frame",CampArt.UV(0,0,1280,720),0,0,1920,1080);
+            stationFont=Font.CreateDynamicFontFromOSFont(
+                new[] { "Noto Sans CJK SC", "Noto Sans SC", "Droid Sans Fallback" }, 50);
+            bool chinese=stationFont && stationFont.HasCharacter('棋');
+            var font=chinese ? stationFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            void Line(float y, string zh, string en, bool title=false)
+            {
+                var label=new GameObject("Station controls",typeof(RectTransform),typeof(Text)).GetComponent<Text>();
+                label.rectTransform.SetParent(transform,false);
+                label.rectTransform.sizeDelta=new Vector2(900,74);
+                label.rectTransform.anchoredPosition=new Vector2(0,y);
+                label.font=font;
+                label.fontSize=title ? 54 : 46;
+                label.resizeTextForBestFit=true;
+                label.resizeTextMinSize=32;
+                label.resizeTextMaxSize=label.fontSize;
+                label.alignment=TextAnchor.MiddleCenter;
+                label.color=title ? new Color(1,.9f,.62f) : Color.white;
+                label.text=chinese ? zh : en;
+                label.raycastTarget=false;
+            }
+            Line(131,"Station Pro 操作","Station Pro controls",true);
+            Line(45,"指向英雄，按住确认键拖至目标后松开","Hold Select on a hero, drag and release");
+            Line(-39,"点按技能图标，拖动左下方法术至战场","Click skills or drag spells from lower left");
+            Line(-123,"上键回正  ·  左右键缩放  ·  O 键取消","Up to recenter, Left/Right to zoom, O to cancel");
+            next=Image("Enter camp",0,Row,460,153);
+            next.uvRect=Tile(0,384,2);
         }
 
         RawImage Region(float x,float y,float width,float height)
@@ -123,6 +168,7 @@ namespace Battleheart
 
         protected override int Hit(Vector3 p)
         {
+            if (stationGuide) return Mathf.Abs(p.y-Row)<75f && Mathf.Abs(p.x)<220f ? Next : None;
             if (Mathf.Abs(p.y-Row)>62f) return None;
             if (Mathf.Abs(p.x-BackX)<96f) return Back;
             if (Mathf.Abs(p.x-NextX)<184f) return Next;
@@ -132,6 +178,7 @@ namespace Battleheart
 
         protected override void Activate(int action)
         {
+            if (stationGuide) { closing=true; return; }
             int target=action==Back ? Index-1 : action==Next ? Index+1 : action;
             if (target==Index) return;
             if (target>=0 && target<pages.Length)
@@ -150,11 +197,12 @@ namespace Battleheart
             turn=Mathf.Max(0,turn-dt);
             if (closing) exit+=dt;
             group.alpha=Mathf.SmoothStep(0,1,age/EnterTime)*(1-Mathf.SmoothStep(0,1,exit/ExitTime));
+            Emphasize(next,focus==Next,dt);
+            if (stationGuide) return;
             var tint=Color.white*(1f-.09f*Mathf.Sin(Mathf.PI*turn/TurnTime));
             foreach (var part in artwork) part.color=tint;
             if (caption) caption.color=tint;
             Emphasize(back,focus==Back,dt);
-            Emphasize(next,focus==Next,dt);
             Emphasize(dots,focus>=0 && focus<pages.Length,dt);
         }
 
@@ -166,6 +214,7 @@ namespace Battleheart
 
         void OnDestroy()
         {
+            if (stationFont) Destroy(stationFont);
             foreach (var texture in pages) if (texture) Resources.UnloadAsset(texture);
             if (navigation) Resources.UnloadAsset(navigation);
             if (captions) Resources.UnloadAsset(captions);

@@ -1,88 +1,96 @@
-using System;
 using System.IO;
 using System.Linq;
-using ByteDance.PICO.XR;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.XR.Management;
+using UnityEditor.XR.Management.Metadata;
+using UnityEditor.XR.OpenXR.Features;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.XR.OpenXR;
 
-public static class SwanBuild
+public static class RokidBuild
 {
-    public const string Scene = "Assets/DryStonePlaza/DryStonePlaza.unity";
-    [MenuItem("Battleheart/Build Swan APK")]
-    public static void Android() => Build(Scene, "Builds/Battleheart-Swan-Unity6.apk");
+    const BuildTargetGroup Group = BuildTargetGroup.Android;
+    const string Scene = "Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity";
+    const string Apk = "Builds/Battleheart-Rokid-AR-Studio.apk";
+    const string PackageId = "com.gdgeek.battleheart.rokid";
 
-    [MenuItem("Battleheart/Build Flat Jungle PICO APK")]
-    public static void FlatJungle()
+    [MenuItem("Battleheart/Configure Rokid AR Studio")]
+    public static void Configure()
     {
-        const string scene = "Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity";
-        var target = NamedBuildTarget.Android;
-        string previousId = PlayerSettings.GetApplicationIdentifier(target);
-        // Older Unity installations can point at a different Android SDK on the same computer.
-        string modules = Path.Combine(EditorApplication.applicationContentsPath, "PlaybackEngines", "AndroidPlayer");
-        string[] toolFlags = Directory.Exists(Path.Combine(modules, "OpenJDK", "bin")) &&
-            Directory.Exists(Path.Combine(modules, "SDK", "platform-tools")) &&
-            File.Exists(Path.Combine(modules, "NDK", "source.properties"))
-            ? new[] { "JdkUseEmbedded", "SdkUseEmbedded", "NdkUseEmbedded", "GradleUseEmbedded" }
-            : Array.Empty<string>();
-        var previousTools = toolFlags.ToDictionary(key => key, key => EditorPrefs.HasKey(key) ? (bool?)EditorPrefs.GetBool(key) : null);
-        try
-        {
-            foreach (var key in toolFlags) EditorPrefs.SetBool(key, true);
-            PlayerSettings.SetApplicationIdentifier(target, "com.picovibe.battleheart.flatjungle");
-            // Keep the launcher label in sync with the product name in Player Settings.
-            var logos = PlayerSettings.SplashScreen.logos;
-            Debug.Log($"SWAN_BRANDING name={PlayerSettings.productName} splash={PlayerSettings.SplashScreen.show} " +
-                $"unityLogo={PlayerSettings.SplashScreen.showUnityLogo} xr={PlayerSettings.virtualRealitySplashScreen?.name} " +
-                $"logos={string.Join(",", logos.Select(entry => entry.logo?.name))}");
-            Build(scene, "Builds/Battleheart-FlatJungle-PICO.apk");
-        }
-        finally
-        {
-            PlayerSettings.SetApplicationIdentifier(target, previousId);
-            foreach (var setting in previousTools)
-            {
-                if (setting.Value.HasValue) EditorPrefs.SetBool(setting.Key, setting.Value.Value);
-                else EditorPrefs.DeleteKey(setting.Key);
-            }
-        }
-    }
+        if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+            throw new BuildFailedException("Switch to Android in Build Profiles or launch Unity with -buildTarget Android.");
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+            throw new BuildFailedException("Exit Play Mode before configuring Rokid AR Studio.");
 
-    static void Build(string scene, string destination)
-    {
-        if (Application.unityVersion != "6000.3.29f1") throw new InvalidOperationException("Open with Unity 6000.3.29f1.");
-        var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Android);
-        if (!xr || !xr.InitManagerOnStart || !xr.Manager.activeLoaders.Any(loader=>loader is PXR_Loader))
-            throw new InvalidOperationException("Android PICO XR loader is missing.");
-        var pico = PXR_ProjectSetting.GetProjectConfig();
-        pico.portalInited=true;
-        pico.isSpatialAdapter=false;
-        pico.eyeTracking=true;
-        pico.handTracking=true;
-        pico.highFrequencyHand=true;
-        pico.adaptiveHand=true;
-        pico.videoSeeThrough=true;
-        pico.environmentDepth=false;
-        pico.openMRC=false;
-        EditorUtility.SetDirty(pico);
-        AssetDatabase.SaveAssets();
-        if (pico.isSpatialAdapter || !pico.handTracking || !pico.eyeTracking || !pico.videoSeeThrough || pico.environmentDepth)
-            throw new InvalidOperationException("Swan needs hand and eye tracking, passthrough, and disabled environment depth.");
+        var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(Group);
+        if (!xr || !xr.Manager)
+            throw new BuildFailedException("Missing Android XR manager. Check Assets/Settings/XRSettings.asset.");
+        var manager = xr.Manager;
+        if (!manager.activeLoaders.Any(loader => loader is OpenXRLoader) &&
+            !XRPackageMetadataStore.AssignLoader(manager, typeof(OpenXRLoader).FullName, Group))
+            throw new BuildFailedException("Could not assign the Android OpenXR loader.");
+        if (manager.activeLoaders.Count != 1 || !(manager.activeLoaders[0] is OpenXRLoader))
+            throw new BuildFailedException("Rokid requires OpenXR as the only Android loader in XR Plug-in Management.");
+        xr.InitManagerOnStart = true;
+        EditorUtility.SetDirty(xr);
+
+        // Refresh creates the OpenXR settings and feature subassets on a clean checkout.
+        FeatureHelpers.RefreshFeatures(Group);
+        var settings = OpenXRSettings.GetSettingsForBuildTargetGroup(Group);
+        if (!settings)
+            throw new BuildFailedException("Android OpenXR settings could not be created.");
+        // This feature selects the Rokid runtime loader packaged in openxr_loader.aar.
+        EnableFeature("com.rokid.openxr.feature");
+        EnableFeature("com.unity.openxr.feature.input.rokidcontrollerprofile");
+        settings.renderMode = OpenXRSettings.RenderMode.SinglePassInstanced;
+        EditorUtility.SetDirty(settings);
+
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
         PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
-        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[]{ GraphicsDeviceType.OpenGLES3 });
-        EditorUserBuildSettings.buildAppBundle=false;
-        if (scene == Scene) EditorBuildSettings.scenes = new[]{ new EditorBuildSettingsScene(Scene,true) };
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+        // The Station Pro runtime handles stereo presentation and frame pacing.
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+        PlayerSettings.Android.optimizedFramePacing = false;
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
+        AssetDatabase.SaveAssets();
+        Debug.Log($"ROKID_XR_READY {PackageId} OpenXR, Station Pro controller, {settings.renderMode}");
+    }
+
+    static void EnableFeature(string id)
+    {
+        var feature = FeatureHelpers.GetFeatureWithIdForBuildTarget(Group, id);
+        if (!feature)
+            throw new BuildFailedException($"Missing Android OpenXR feature {id}. Check com.rokid.openxr 3.0.3.");
+        feature.enabled = true;
+        if (!feature.enabled)
+            throw new BuildFailedException($"Could not enable Android OpenXR feature {id}.");
+        EditorUtility.SetDirty(feature);
+    }
+
+    [MenuItem("Battleheart/Build Rokid AR Studio APK")]
+    public static void FlatJungle()
+    {
+        SwanSceneCheck.RunRokidInput();
+        Configure();
         Directory.CreateDirectory("Builds");
-        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-            scenes = new[]{ scene }, locationPathName = destination,
-            target = BuildTarget.Android, options = BuildOptions.None
+        EditorUserBuildSettings.buildAppBundle = false;
+        EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { Scene },
+            locationPathName = Apk,
+            target = BuildTarget.Android,
+            options = BuildOptions.None
         });
-        if (report.summary.result != BuildResult.Succeeded) throw new BuildFailedException(report.summary.result.ToString());
-        Debug.Log("BATTLEHEART_APK_OK " + Application.unityVersion + " " + report.summary.totalSize);
+        if (report.summary.result != BuildResult.Succeeded)
+            throw new BuildFailedException($"Rokid APK build {report.summary.result} ({report.summary.totalErrors} errors).");
+        Debug.Log($"ROKID_APK_OK {Apk} {report.summary.totalSize} bytes");
     }
 }

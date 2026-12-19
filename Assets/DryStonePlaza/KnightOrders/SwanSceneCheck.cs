@@ -51,6 +51,40 @@ public static class SwanSceneCheck
     static UnitHealth rangeRecipient;
     static float enemyHp;
 
+    [MenuItem("Battleheart/Check Rokid input")]
+    public static void RunRokidInput()
+    {
+        var obj=new GameObject("Station Pro input check") { hideFlags=HideFlags.HideAndDontSave };
+        try
+        {
+            var input=obj.AddComponent<SwanPointer>();
+            var head=new Ray(Vector3.zero,Vector3.forward);
+            var aim=new Ray(Vector3.right,Vector3.down);
+            PointerFrame Read(bool select, bool tracked=true, bool cancel=false, int zoom=0) =>
+                input.SampleRemote(head,tracked ? aim : (Ray?)null,select,cancel,zoom);
+            Expect(!Read(true).valid,"Ignore Select held at startup");
+            Expect(Read(false,zoom:1).zoomStep==1,"Right zooms when idle");
+            var press=Read(true);
+            Expect(press.remote && press.owner==2 && press.down && press.pinches==4 &&
+                press.pinchEdges==4 && press.ray.direction==Vector3.down,"Station Pro Select starts a ray drag");
+            var drag=Read(true,zoom:-1);
+            Expect(drag.pinchEdges==0 && drag.down && drag.zoomStep==0,"No repeat or zoom during drag");
+            Expect(!Read(true,false).valid && !Read(true).valid,"Lost controller cancels and requires neutral");
+            Read(false,false);
+            Expect(Read(true,false).ray.direction==Vector3.forward,"Head fallback can start an order");
+            var release=Read(false);
+            Expect(release.valid && !release.down && release.ray.direction==Vector3.forward,
+                "Do not change aim source at release");
+            Read(true);
+            var cancelled=Read(true,cancel:true);
+            Expect(cancelled.cancelSpell && !cancelled.valid && !Read(true).valid,"O cancels and disarms");
+            input.RequestRecenter();
+            Expect(input.ConsumeOriginChange() && !input.ConsumeOriginChange(),"One recenter per request");
+            Debug.Log("ROKID_INPUT_OK");
+        }
+        finally { Object.DestroyImmediate(obj); }
+    }
+
     public static void Run()
     {
         EditorSceneManager.OpenScene("Assets/DryStonePlaza/DryStonePlaza.unity");
@@ -384,7 +418,7 @@ public static class SwanSceneCheck
         var localKnight=board.InverseTransformPoint(knight.transform.position);
         void CheckHome(Vector3 heading)
         {
-            var expected=eye.transform.position+heading*.32f-Vector3.up*.29f;
+            var expected=eye.transform.position+heading*KnightPointer.GripForward-Vector3.up*KnightPointer.GripBelowEyes;
             Expect(Vector3.Distance(grip.position,expected)<.0001f && Vector3.Angle(board.up,Vector3.up)<.05f &&
                 Vector3.Angle(board.forward,heading)<.05f,"Level board and reachable grip at the current seated eye pose");
             Expect(Vector3.Distance(board.InverseTransformPoint(knight.transform.position),localKnight)<.0001f && received==0,
@@ -404,7 +438,7 @@ public static class SwanSceneCheck
             eye.transform.SetPositionAndRotation(new Vector3(-1.2f,.98f,1.7f),Quaternion.Euler(90f,-75f,0));
             Expect(!pointer.UpdateTablePlacement(true,2) && board.position==manual,"Turning the head leaves the manually placed board fixed");
 
-            ByteDance.PICO.XR.PXR_Plugin.System.RecenterSuccess.Invoke();
+            eye.GetComponent<SwanPointer>().RequestRecenter();
             pointer.UpdateTablePlacement(false,3);
             pointer.UpdateTablePlacement(true,3.3);
             eye.transform.position+=new Vector3(.62f,.4f,-.3f); // Runtime switches reference spaces after the key callback.
@@ -429,7 +463,7 @@ public static class SwanSceneCheck
             pointer.UpdateTablePlacement(true,5.55);
             CheckHome(Vector3.forward); // A device-relative origin can legitimately be at zero.
             Expect(board.localScale==scale*1.2f,"Unity recenter preserves manual zoom");
-            Debug.Log("BATTLEHEART_SEATED_HOME_OK tracked startup, PICO and Unity events, live eye height, level yaw, retained zoom");
+            Debug.Log("BATTLEHEART_SEATED_HOME_OK tracked startup, controller and Unity events, live eye height, level yaw, retained zoom");
         }
         finally
         {

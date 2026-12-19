@@ -1,15 +1,17 @@
 using System.Collections.Generic;
 using System.Threading;
-using ByteDance.PICO.XR;
 using UnityEngine;
 using UnityEngine.XR;
-#if UNITY_EDITOR
+#if UNITY_ANDROID && !UNITY_EDITOR
+using RokidRemote = UnityEngine.XR.OpenXR.Features.Interactions.RokidControllerProfile.RokidController;
+using InputSystem = UnityEngine.InputSystem.InputSystem;
+#elif UNITY_EDITOR
 using Mouse = UnityEngine.InputSystem.Mouse;
 #endif
 
 namespace Battleheart
 {
-    public enum AimSource { Head, Eyes, Mouse }
+    public enum AimSource { Head, Eyes, Mouse, Controller }
     internal enum DragHandSource { PinchMidpoint, Palm, AimPose }
 
     public struct PointerFrame
@@ -26,302 +28,262 @@ namespace Battleheart
         public int trackedTips;
         public int pinches,pinchEdges;
         public bool valid, down, mouse;
+        public bool remote;
+        public int zoomStep;
         public int owner;
     }
 
+    // Keep the scene's existing pointer contract. The Station Pro is an OpenXR
+    // gamepad, so looking it up as a left/right hand misses its aim and buttons.
     public sealed class SwanPointer : MonoBehaviour
     {
         public Camera view;
-        internal SwanHandVisuals handVisuals;
         public AimSource Source { get; private set; }
-        public string SourceLabel => Source == AimSource.Eyes ? "鐪煎姩" : Source == AimSource.Mouse ? "榧犳爣" : "澶村悜";
-        readonly HandJointLocations[] joints = new HandJointLocations[2];
-        readonly bool[] pinched = new bool[2], armed = new bool[2];
-        readonly List<InputDevice> eyes = new List<InputDevice>();
-        InputDevice eye;
-        EyeTrackingData eyeData;
-        EyeTrackingDataGetInfo eyeQuery;
-        bool eyeService, startedEye, poseRequested, eyePermission;
-        float retry;
-        int active=-1;
-        bool leftPalmOpen;
-        double lastOwnerSample;
+        public string SourceLabel => Source == AimSource.Controller ? "主机" :
+            Source == AimSource.Mouse ? "鼠标" : Source == AimSource.Eyes ? "眼动" : "头向";
+
+        const int RemoteOwner = 2, RemoteBit = 1 << RemoteOwner;
+        bool armed, held;
         int originChanged;
         XRInputSubsystem trackingSpace;
-        readonly List<XRInputSubsystem> inputSpaces=new List<XRInputSubsystem>();
+        readonly List<XRInputSubsystem> inputSpaces = new List<XRInputSubsystem>();
         InputDevice head;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        readonly List<InputDevice> controllers = new List<InputDevice>();
+        InputDevice controller;
+        RokidRemote remote;
+        bool usingControllerPosition, usingProfile;
+#endif
         public bool HeadReady { get; private set; }
-        internal bool ConsumeOriginChange() => Interlocked.Exchange(ref originChanged,0)!=0;
-        // The PICO loader can deliver the system key notification from native code.
-        void OriginChanged() => Interlocked.Exchange(ref originChanged,1);
-        internal void TrackingOriginUpdated(XRInputSubsystem _) => OriginChanged();
+        internal bool ConsumeOriginChange() => Interlocked.Exchange(ref originChanged, 0) != 0;
+        internal void RequestRecenter() => Interlocked.Exchange(ref originChanged, 1);
+        internal void TrackingOriginUpdated(XRInputSubsystem _) => RequestRecenter();
+
         void WatchTrackingSpace(XRInputSubsystem space)
         {
-            if (space==trackingSpace) return;
-            if (trackingSpace!=null) trackingSpace.trackingOriginUpdated-=TrackingOriginUpdated;
-            trackingSpace=space;
-            if (space!=null) space.trackingOriginUpdated+=TrackingOriginUpdated;
+            if (space == trackingSpace) return;
+            if (trackingSpace != null) trackingSpace.trackingOriginUpdated -= TrackingOriginUpdated;
+            trackingSpace = space;
+            if (space != null) space.trackingOriginUpdated += TrackingOriginUpdated;
         }
+
         void RefreshTrackingSpace()
         {
-            // CenterEye may have a pose before Unity associates it with the XR input
-            // subsystem. Also rebind when the loader replaces that subsystem on resume.
-            var space=head.isValid ? head.subsystem : null;
-            if (space==null || !space.running)
+            var space = head.isValid ? head.subsystem : null;
+            if (space == null || !space.running)
             {
-                if (trackingSpace!=null && trackingSpace.running) return;
+                if (trackingSpace != null && trackingSpace.running) return;
                 SubsystemManager.GetSubsystems(inputSpaces);
-                space=null;
+                space = null;
                 foreach (var candidate in inputSpaces)
-                    if (candidate.running) { space=candidate; break; }
+                    if (candidate.running) { space = candidate; break; }
             }
             WatchTrackingSpace(space);
         }
 
-        internal bool WornForPlacement()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (head.TryGetFeatureValue(CommonUsages.userPresence,out bool worn)) return worn;
-            // Older runtimes can omit the Unity presence feature; a failed sensor query is unknown.
-            return PXR_Plugin.Pxr_GetPSensorState(ref worn)!=0 || worn;
-#else
-            return true;
-#endif
-        }
+        // AR glasses need no separate headset wear sensor. A valid 6DoF pose
+        // and application focus gate placement in KnightPointer.
+        internal bool WornForPlacement() => Application.isEditor || HeadReady;
+
         public void Clear()
         {
-            active=-1;
-            leftPalmOpen=false;
-            for(int i=0;i<2;i++) { pinched[i]=false; armed[i]=false; }
-            if(handVisuals) handVisuals.Hide();
-        }
-        void Awake()
-        {
-            eyeQuery.flags=EyeTrackingDataGetFlags.PXR_EYE_ORIENTATION;
-            eyeData.eyeDatas=new PerEyeData[(int)PerEyeUsage.EyeCount];
-            for(int i=0;i<eyeData.eyeDatas.Length;i++) eyeData.eyeDatas[i].SetVersion(PXR_MotionTracking.PXR_EYE_TRACKING_API_VERSION);
-        }
-        void OnEnable()
-        {
-            PXR_Plugin.System.RecenterSuccess+=OriginChanged;
-            RefreshTrackingSpace();
-            Application.onBeforeRender+=TrackHead;
-        }
-        void OnDisable()
-        {
-            PXR_Plugin.System.RecenterSuccess-=OriginChanged;
-            WatchTrackingSpace(null);
-            Application.onBeforeRender-=TrackHead;Clear();
-            if(startedEye)
-            {EyeTrackingStopInfo stop=default;PXR_MotionTracking.StopEyeTracking(ref stop);startedEye=eyeService=false;}
-        }
-        void OnApplicationPause(bool paused){Clear(); if(!paused){retry=0;eyeService=false;}}
-        void OnApplicationFocus(bool focus)
-        {
-            Clear();eyePermission=false;retry=0;
-            if (focus && isActiveAndEnabled) RefreshTrackingSpace();
-        }
-        public void TrackHead()
-        {
-            if(!view)return;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            var previous=head;
-            head=InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
-            if (!head.isValid) head=InputDevices.GetDeviceAtXRNode(XRNode.Head);
-            HeadReady=false;
-            if (head!=previous || trackingSpace==null || !trackingSpace.running) RefreshTrackingSpace();
-            if (!head.isValid) return;
-            if (head.TryGetFeatureValue(CommonUsages.isTracked,out bool tracked) && !tracked) return;
-            const InputTrackingState required=InputTrackingState.Position | InputTrackingState.Rotation;
-            if (head.TryGetFeatureValue(CommonUsages.trackingState,out InputTrackingState state) && (state & required)!=required) return;
-            if (!head.TryGetFeatureValue(CommonUsages.centerEyePosition,out var p) ||
-                !head.TryGetFeatureValue(CommonUsages.centerEyeRotation,out var q))
-            {
-                if (!head.TryGetFeatureValue(CommonUsages.devicePosition,out p) ||
-                    !head.TryGetFeatureValue(CommonUsages.deviceRotation,out q)) return;
-            }
-            float length=Quaternion.Dot(q,q);
-            if (!float.IsFinite(p.sqrMagnitude) || !(length>.5f && length<1.5f)) return;
-            view.transform.SetLocalPositionAndRotation(p,q.normalized);
-            HeadReady=true;
-#else
-            HeadReady=true;
-#endif
-        }
-        Ray Focus()
-        {
-            var t=view.transform; Source=AimSource.Head;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if(Time.unscaledTime>=retry)
-            {
-                retry=Time.unscaledTime+2;
-                PXR_Manager.EnableVideoSeeThrough=true;
-                var permission="com.picovr.permission.EYE_TRACKING";
-                eyePermission=UnityEngine.Android.Permission.HasUserAuthorizedPermission(permission);
-                if(!eyePermission && !poseRequested)
-                {
-                    poseRequested=true;
-                    UnityEngine.Android.Permission.RequestUserPermission(permission);
-                }
-                if(eyePermission)
-                {
-                    bool tracking=false; EyeTrackingState state=default;
-                    eyeService=PXR_MotionTracking.GetEyeTrackingState(ref tracking,ref state)==0 && tracking;
-                    if(!eyeService)
-                    {
-                        var start=new EyeTrackingStartInfo{mode=EyeTrackingMode.PXR_ETM_BOTH,needCalibration=1};
-                        if(PXR_MotionTracking.StartEyeTracking(ref start)==0)startedEye=eyeService=true;
-                    }
-                }
-                InputDevices.GetDevicesWithCharacteristics(InputDeviceCharacteristics.EyeTracking,eyes);
-                eye=eyes.Count>0?eyes[0]:default;
-            }
-            if(eyePermission && eye.isValid && eye.TryGetFeatureValue(PXR_Usages.combinedEyePoseStatus,out uint status)
-                && status!=0 && eye.TryGetFeatureValue(PXR_Usages.combineEyeVector,out var gaze) && gaze.z>.001f)
-            {Source=AimSource.Eyes;return new Ray(t.position,t.TransformDirection(gaze.normalized));}
-            if(eyePermission && eyeService && PXR_MotionTracking.GetEyeTrackingData(ref eyeQuery,ref eyeData)==0)
-            {
-                var combined=eyeData.eyeDatas[(int)PerEyeUsage.Combined];var q=combined.pose.orientation;
-                var dir=new Quaternion(q.x,q.y,-q.z,-q.w)*Vector3.forward;
-                if(combined.isPoseValid!=0 && dir.z>0){Source=AimSource.Eyes;return new Ray(t.position,t.TransformDirection(dir));}
-            }
-#endif
-            return new Ray(t.position,t.forward);
+            // Wait for a neutral sample after a tracking gap, focus loss or
+            // recenter. A key held across the interruption cannot start a drag.
+            armed = held = false;
         }
 
-        bool Hand(int side,out Vector3 pos,out bool down,out bool tracked,out bool fromAim)
+        void OnEnable()
         {
-            var type=side==0?HandType.HandLeft:HandType.HandRight;
-            HandAimState aim=default;
-            bool rays=PXR_HandTracking.GetAimState(type,ref aim) && (aim.aimStatus & HandAimStatus.AimRayValid)!=0;
-            pos=Vector3.zero;down=false;fromAim=false;
-            tracked=PXR_HandTracking.GetJointLocations(type,ref joints[side]) && joints[side].isActive!=0 &&
-                joints[side].jointLocations!=null && joints[side].jointLocations.Length>(int)HandJoint.JointIndexTip &&
-                joints[side].jointCount>(int)HandJoint.JointIndexTip;
-            if(tracked)
-            {
-                var a=joints[side].jointLocations[(int)HandJoint.JointThumbTip];
-                var b=joints[side].jointLocations[(int)HandJoint.JointIndexTip];
-                if((a.locationStatus & b.locationStatus & HandLocationStatus.PositionValid)!=0)
-                {
-                    Vector3 thumb=a.pose.Position.ToVector3(),index=b.pose.Position.ToVector3();
-                    pos=(thumb+index)*.5f;
-                    // A confident system pinch can arrive before the reconstructed
-                    // tips close. Keep a physical limit and a separate release threshold.
-                    bool systemPinch=rays && (aim.aimStatus & HandAimStatus.AimIndexPinching)!=0;
-                    down=Vector3.Distance(thumb,index)<(pinched[side]?.033f:systemPinch?.028f:.022f);
-                    return true;
-                }
-            }
-            if(!rays)return false;
-            fromAim=true;
-            pos=aim.aimRayPose.Position.ToVector3();
-            down=(aim.aimStatus & (HandAimStatus.AimIndexPinching | HandAimStatus.AimRayTouched))!=0;
-            return true;
+            RefreshTrackingSpace();
+            Application.onBeforeRender += TrackHead;
         }
-        bool OpenLeftPalm(out Vector3 position)
+
+        void OnDisable()
         {
-            position = default;
-            var samples = joints[0].jointLocations;
-            if (samples == null || joints[0].jointCount <= (int)HandJoint.JointLittleTip ||
-                samples.Length <= (int)HandJoint.JointLittleTip) return false;
-            bool Point(HandJoint joint, out Vector3 p)
+            Application.onBeforeRender -= TrackHead;
+            WatchTrackingSpace(null);
+            Clear();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            Clear();
+            if (!paused && isActiveAndEnabled) RefreshTrackingSpace();
+        }
+
+        void OnApplicationFocus(bool focus)
+        {
+            Clear();
+            if (focus && isActiveAndEnabled) RefreshTrackingSpace();
+        }
+
+        public void TrackHead()
+        {
+            HeadReady = false;
+            if (!view) return;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            var previous = head;
+            head = InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
+            if (!head.isValid) head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
+            if (head != previous || trackingSpace == null || !trackingSpace.running) RefreshTrackingSpace();
+            if (!head.isValid) return;
+            if (head.TryGetFeatureValue(CommonUsages.isTracked, out bool tracked) && !tracked) return;
+            const InputTrackingState required = InputTrackingState.Position | InputTrackingState.Rotation;
+            if (head.TryGetFeatureValue(CommonUsages.trackingState, out InputTrackingState state) &&
+                (state & required) != required) return;
+            if (!head.TryGetFeatureValue(CommonUsages.centerEyePosition, out var p) ||
+                !head.TryGetFeatureValue(CommonUsages.centerEyeRotation, out var q))
             {
-                var sample = samples[(int)joint];
-                p = sample.pose.Position.ToVector3();
-                if (view.transform.parent) p = view.transform.parent.TransformPoint(p);
-                return (sample.locationStatus & HandLocationStatus.PositionValid) != 0;
+                if (!head.TryGetFeatureValue(CommonUsages.devicePosition, out p) ||
+                    !head.TryGetFeatureValue(CommonUsages.deviceRotation, out q)) return;
             }
-            if (!Point(HandJoint.JointPalm, out position) || !Point(HandJoint.JointWrist, out var wrist) ||
-                !Point(HandJoint.JointIndexProximal, out var index) || !Point(HandJoint.JointLittleProximal, out var little) ||
-                !Point(HandJoint.JointIndexTip, out var indexTip) || !Point(HandJoint.JointMiddleTip, out var middleTip) ||
-                !Point(HandJoint.JointRingTip, out var ringTip) || !Point(HandJoint.JointLittleTip, out var littleTip)) return false;
-            var palmAxis = (index + little) * .5f - wrist;
-            var fingers = palmAxis.normalized;
-            var normal = Vector3.Cross(index - wrist, little - wrist).normalized;
-            float reach = palmAxis.magnitude * .47f;
-            return Vector3.Dot(normal, Vector3.up) > (leftPalmOpen ? .43f : .60f) &&
-                Vector3.Dot(indexTip-index,fingers)>reach && Vector3.Dot(middleTip-index,fingers)>reach &&
-                Vector3.Dot(ringTip-little,fingers)>reach && Vector3.Dot(littleTip-little,fingers)>reach*.65f;
+            if (!float.IsFinite(p.sqrMagnitude) || !ValidRotation(q)) return;
+            view.transform.SetLocalPositionAndRotation(p, q.normalized);
+#endif
+            HeadReady = true;
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        static bool ValidRotation(Quaternion rotation)
+        {
+            float length = Quaternion.Dot(rotation, rotation);
+            return length > .5f && length < 1.5f;
+        }
+
+        Ray? ControllerRay()
+        {
+            if (!controller.isValid)
+            {
+                if (held && Source == AimSource.Controller) return null;
+                InputDevices.GetDevicesWithCharacteristics(
+                    InputDeviceCharacteristics.HeldInHand | InputDeviceCharacteristics.Controller, controllers);
+                foreach (var candidate in controllers)
+                    if (candidate.isValid && candidate.name?.Contains("Rokid") == true)
+                    {
+                        controller = candidate;
+                        break;
+                    }
+            }
+
+            // The profile puts /input/aim/pose in devicePose. A rotation-only
+            // controller can aim from the eye, but a drag may not change origins.
+            if (!controller.isValid ||
+                (controller.TryGetFeatureValue(CommonUsages.isTracked, out bool tracked) && !tracked) ||
+                !controller.TryGetFeatureValue(CommonUsages.deviceRotation, out var rotation) ||
+                !ValidRotation(rotation)) return null;
+            bool haveState = controller.TryGetFeatureValue(CommonUsages.trackingState, out var state);
+            if (haveState && (state & InputTrackingState.Rotation) == 0) return null;
+            bool havePosition = controller.TryGetFeatureValue(CommonUsages.devicePosition, out var position) &&
+                float.IsFinite(position.sqrMagnitude) && (!haveState || (state & InputTrackingState.Position) != 0);
+            if (!held) usingControllerPosition = havePosition;
+            if (usingControllerPosition && !havePosition) return null;
+
+            var space = view.transform.parent;
+            var origin = usingControllerPosition ? (space ? space.TransformPoint(position) : position) : view.transform.position;
+            var forward = rotation.normalized * Vector3.forward;
+            return new Ray(origin, space ? space.TransformDirection(forward) : forward);
+        }
+
+        PointerFrame ReadRemote(Ray headRay)
+        {
+            var current = InputSystem.GetDevice<RokidRemote>();
+            if (remote != current)
+            {
+                bool interrupted = held;
+                Clear();
+                remote = current;
+                controller = default;
+                if (interrupted) return RemoteFrame(headRay);
+            }
+            if (!HeadReady || !Application.isFocused)
+            {
+                Clear();
+                return RemoteFrame(headRay);
+            }
+            var ray=ControllerRay();
+            // Some runtimes expose the buttons on the XR device before the
+            // Input System layout appears. Never switch button sources mid-drag.
+            bool profile=remote!=null && remote.enabled;
+            if (profile!=usingProfile)
+            {
+                usingProfile=profile;
+                Clear();
+                return RemoteFrame(headRay);
+            }
+            if (!profile)
+            {
+                if (!controller.isValid || !controller.TryGetFeatureValue(CommonUsages.triggerButton,out bool select))
+                {
+                    Clear();
+                    return RemoteFrame(headRay);
+                }
+                controller.TryGetFeatureValue(CommonUsages.gripButton,out bool cancel);
+                return SampleRemote(headRay,ray,select,cancel,0);
+            }
+            if (remote.Up.wasPressedThisFrame)
+            {
+                RequestRecenter();
+                Clear();
+                return RemoteFrame(headRay);
+            }
+            int zoom = (remote.Right.wasPressedThisFrame ? 1 : 0) - (remote.Left.wasPressedThisFrame ? 1 : 0);
+            return SampleRemote(headRay, ray, remote.Select.isPressed, remote.O.isPressed, zoom);
+        }
+#endif
+
+        static PointerFrame RemoteFrame(Ray ray) => new PointerFrame { remote = true, owner = RemoteOwner, ray = ray };
+
+        internal PointerFrame SampleRemote(Ray headRay, Ray? controllerRay, bool select, bool cancel, int zoom)
+        {
+            var frame = RemoteFrame(headRay);
+            if (cancel || (held && Source == AimSource.Controller && !controllerRay.HasValue))
+            {
+                frame.cancelSpell = cancel;
+                Clear();
+                return frame;
+            }
+            // An aim source is captured until release, including the release
+            // sample. Never send a head-ray order after losing a controller.
+            if (!held) Source = controllerRay.HasValue ? AimSource.Controller : AimSource.Head;
+            if (Source == AimSource.Controller) frame.ray = controllerRay.Value;
+            if (!select) armed = true;
+            if (!armed) return frame;
+            frame.valid = true;
+            frame.down = select;
+            frame.pinches = select ? RemoteBit : 0;
+            frame.pinchEdges = select && !held ? RemoteBit : 0;
+            if (!select && !held) frame.zoomStep = zoom;
+            held = select;
+            return frame;
         }
 
         public PointerFrame Read()
         {
             TrackHead();
-            var frame=new PointerFrame{ray=Focus(),owner=-1};
+            var headRay = new Ray(view.transform.position, view.transform.forward);
+#if UNITY_ANDROID && !UNITY_EDITOR
+            return ReadRemote(headRay);
+#else
+            var frame = new PointerFrame { ray = headRay, owner = -1 };
+            Source = AimSource.Head;
 #if UNITY_EDITOR
-            if(Mouse.current!=null)
+            if (Mouse.current != null)
             {
-                Source=AimSource.Mouse;frame.ray=view.ScreenPointToRay(Mouse.current.position.ReadValue());
-                frame.valid=true;frame.down=Mouse.current.leftButton.isPressed;frame.mouse=true;frame.owner=2;
-                frame.pinches=frame.down ? 4 : 0;
-                frame.pinchEdges=Mouse.current.leftButton.wasPressedThisFrame ? 4 : 0;
+                Source = AimSource.Mouse;
+                frame.ray = view.ScreenPointToRay(Mouse.current.position.ReadValue());
+                frame.valid = true;
+                frame.down = Mouse.current.leftButton.isPressed;
+                frame.mouse = true;
+                frame.owner = 2;
+                frame.pinches = frame.down ? 4 : 0;
+                frame.pinchEdges = Mouse.current.leftButton.wasPressedThisFrame ? 4 : 0;
                 var keyboard = UnityEngine.InputSystem.Keyboard.current;
                 frame.palmMenu = keyboard != null && keyboard.tabKey.isPressed;
                 frame.cancelSpell = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
             }
-#else
-            int prior=active;
-            for(int i=0;i<2;i++)
-            {
-                bool valid=Hand(i,out var pos,out bool down,out bool tracked,out bool fromAim);
-                if (i == 0) leftPalmOpen = frame.palmMenu = tracked && !down && OpenLeftPalm(out frame.spellPalm);
-                if (i == 1)
-                {
-                    frame.rightPinchTracked = tracked && valid && !fromAim;
-                    frame.rightAimTracked = tracked && valid && fromAim;
-                }
-                if (tracked)
-                {
-                    var tip=joints[i].jointLocations[(int)HandJoint.JointIndexTip];
-                    if ((tip.locationStatus & HandLocationStatus.PositionValid)!=0)
-                    {
-                        var world=tip.pose.Position.ToVector3();
-                        if (view.transform.parent) world=view.transform.parent.TransformPoint(world);
-                        frame.trackedTips|=1<<i;
-                        if (i==0) frame.leftIndexTip=world; else frame.rightIndexTip=world;
-                    }
-                }
-                double age=Time.unscaledTimeAsDouble-lastOwnerSample;
-                // A transient switch to the fallback aim pose can report an open hand
-                // for a frame while the fingertips occlude each other.
-                if (active==i && ((!valid && age<.10) || (fromAim && !down && age<.05)))
-                {
-                    frame.owner=i;
-                    frame.awaitingHand=true;
-                    if (handVisuals) handVisuals.SetPose(i,tracked,ref joints[i],false);
-                    continue;
-                }
-                bool edge=valid && down && !pinched[i] && armed[i];
-                pinched[i]=valid && down;
-                if(!valid)armed[i]=false;else if(!down)armed[i]=true;
-                if(handVisuals) handVisuals.SetPose(i,tracked,ref joints[i],pinched[i] && armed[i]);
-                if(view.transform.parent) pos=view.transform.parent.TransformPoint(pos);
-                if(i==0)frame.leftHand=pos;else frame.rightHand=pos;
-                if(pinched[i] && armed[i])frame.pinches|=1<<i;
-                if(edge)frame.pinchEdges|=1<<i;
-                if(active<0 && edge && prior<0)active=i;
-                if(active!=i)continue;
-                frame.owner=i;frame.valid=valid;frame.hand=pos;frame.down=valid && down;
-                frame.handSource=fromAim ? DragHandSource.AimPose : DragHandSource.PinchMidpoint;
-                frame.hasPinchPosition=valid && !fromAim;
-                if (valid) lastOwnerSample=Time.unscaledTimeAsDouble;
-                // Palm rotation is not finger travel. Only use the palm when the tips are unavailable.
-                if (tracked && fromAim)
-                {
-                    var palm=joints[i].jointLocations[(int)HandJoint.JointPalm];
-                    if ((palm.locationStatus & HandLocationStatus.PositionValid)!=0)
-                    {
-                        var local=palm.pose.Position.ToVector3();
-                        frame.hand=view.transform.parent ? view.transform.parent.TransformPoint(local) : local;
-                        frame.handSource=DragHandSource.Palm;
-                    }
-                }
-                if(!frame.down)active=-1;
-            }
 #endif
             return frame;
+#endif
         }
     }
 }
-

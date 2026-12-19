@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
-using ByteDance.PICO.XR;
 
 namespace Battleheart
 {
@@ -9,8 +8,8 @@ namespace Battleheart
     [RequireComponent(typeof(KnightOrders))]
     public sealed class KnightPointer : MonoBehaviour
     {
-        internal const float TableScale = .041f;
-        const float GripForward = .32f, GripBelowEyes = .29f;
+        internal const float TableScale = .0205f;
+        internal const float GripForward = .90f, GripBelowEyes = .40f;
         KnightOrders orders;
         PlazaHealthDisplay healthDisplay;
         UnitHealth heldHero, recentHero;
@@ -66,16 +65,15 @@ namespace Battleheart
             view.allowHDR = false;
             view.GetUniversalAdditionalCameraData().allowXRRendering = true;
             view.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            view.gameObject.AddComponent<PXR_Manager>().eyeTracking = true;
-            input.handVisuals = view.gameObject.AddComponent<SwanHandVisuals>();
             orders.Board.localScale = Vector3.one * TableScale;
-            // Keep passthrough visible while the headset is being put on.
+            // Leave the optical display clear until the first stable head pose.
             sceneMask = view.cullingMask;
             view.cullingMask = 0;
             waitingForFirstView = true;
             if (encounter) encounter.enabled = false;
             cursor = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            cursor.name = "Order cursor";
+            cursor.name = "Station Pro cursor";
+            cursor.layer = LayerMask.NameToLayer("Ignore Raycast");
             cursor.transform.localScale = Vector3.one * .008f;
             cursor.GetComponent<Collider>().enabled = false;
             cursor.SetActive(false);
@@ -87,7 +85,7 @@ namespace Battleheart
         {
             if (input.ConsumeOriginChange())
             {
-                // The system owns the long press. Wait for poses in its new tracking space.
+                // A controller request or a new OpenXR origin needs a fresh, stable pose.
                 placementPending = true;
                 trackedSince = -1;
                 Cancel();
@@ -124,7 +122,7 @@ namespace Battleheart
                 waitingForFirstView = false;
             }
             input.Clear();
-            Debug.Log($"{(positioned ? "BATTLEHEART_SWAN_RECENTERED" : "BATTLEHEART_SWAN_TABLE_READY")} eye={head.position:F3} board={board.position:F3} grip={handle.transform.position:F3}");
+            Debug.Log($"{(positioned ? "ROKID_RECENTERED" : "ROKID_TABLE_READY")} eye={head.position:F3} board={board.position:F3} grip={handle.transform.position:F3}");
             positioned = true;
             placementPending = false;
             return true; // Discard the frame sampled before moving the board.
@@ -138,10 +136,35 @@ namespace Battleheart
 #endif
             if (!Application.isFocused && !Application.isEditor) { Cancel(); return; }
             Step(frame);
+            if (cursor && frame.remote) UpdateRemoteCursor(frame);
+        }
+
+        void UpdateRemoteCursor(PointerFrame frame)
+        {
+            cursor.SetActive(frame.valid && !frame.cancelSpell);
+            if (!cursor.activeSelf) return;
+            // UI panels have no physics collider. Keep a visible reticle over the
+            // panel, spells, and empty space too, including the first launch.
+            Ray ray=frame.ray;
+            float depth=Vector3.Distance(ray.origin,orders.Board.position);
+            if (Physics.Raycast(ray,out var hit,view.farClipPlane,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide))
+                depth=hit.distance;
+            var panel=encounter ? encounter.Panel : null;
+            if (spellBook.RemoteHoverDepth>0) depth=spellBook.RemoteHoverDepth;
+            else if (panel && new Plane(panel.transform.forward,panel.transform.position).Raycast(ray,out var ui))
+                depth=Mathf.Min(depth,ui);
+            cursor.transform.position=ray.GetPoint(Mathf.Max(.05f,depth-.012f));
+            cursor.transform.localScale=Vector3.one*Mathf.Clamp(depth*.007f,.003f,.012f);
         }
 
         internal void Step(PointerFrame frame)
         {
+            if (frame.remote)
+            {
+                if (!frame.valid || frame.cancelSpell) { Cancel("remote"); return; }
+                if (frame.zoomStep!=0 && captured<0 && !frame.down && !handle.Held)
+                    handle.Zoom(frame.zoomStep);
+            }
             if (encounter && encounter.Panel && !handle.Held && captured<0 &&
                 encounter.Panel.Step(frame,frame.valid && frame.down && !wasDown))
             {
@@ -168,7 +191,7 @@ namespace Battleheart
             }
             // Naked-hand drags are owned by the selected unit, not by the current gaze ray.
             // Keep mouse ray picking in the simulator, including its world-space target hits.
-            if (captured>=0 && !frame.mouse)
+            if (captured>=0 && !frame.mouse && !frame.remote)
             {
                 if (frame.down)
                 {
@@ -276,8 +299,9 @@ namespace Battleheart
                     heldHero=hero;
                     direct=near;
                     grabFeet=orders.Board.InverseTransformPoint(hero.transform.position);
-                    pressedPoint=point;
                     pressedDepth=Vector3.Dot(point-ray.origin,ray.direction);
+                    // Assisted picks can snap off-ray. Measure motion from the real press.
+                    pressedPoint=frame.remote ? ray.GetPoint(pressedDepth) : point;
                     handOrigin=frame.hand;
                     handSource=frame.handSource;
                     handDelta=pendingDrag=Vector3.zero;
@@ -286,7 +310,7 @@ namespace Battleheart
                     moved=false;
                     if (cursor) cursor.SetActive(false);
                 }
-                else if (edge && !frame.mouse && !hero && (!hit || orders.IsFloor(h.collider)))
+                else if (edge && !frame.mouse && !frame.remote && !hero && (!hit || orders.IsFloor(h.collider)))
                 {
                     // Let a slightly early pinch meet the gaze sample arriving just after it.
                     retryOwner=frame.owner;
@@ -297,7 +321,8 @@ namespace Battleheart
             else
             {
                 var offset=ray.GetPoint(pressedDepth)-pressedPoint;
-                moved |= orders.Board.InverseTransformVector(offset).sqrMagnitude > .16f*.16f;
+                float threshold=frame.remote ? .42f : .16f;
+                moved |= orders.Board.InverseTransformVector(offset).sqrMagnitude > threshold*threshold;
                 if (moved)
                 {
                     bool floor=hit && target==h.collider.gameObject && orders.IsFloor(h.collider);

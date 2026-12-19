@@ -6,10 +6,8 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/DryStonePlaza/DryStonePlaza.unity
-    guid: 945f36d5fc92447f94d7029ffe3b6ba1
+    path: Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity
+    guid: 860ddd1508d8bad4f87af9a2b39ddc41
   m_configObjects:
-    ByteDance.PICO.XR.Settings: {fileID: 11400000, guid: c800080a8eeb37f45882320bc3404de8,
-      type: 2}
-    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: da29b2031685d944a93d6909fdb19df1,
-      type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: da29b2031685d944a93d6909fdb19df1, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: f533281edab4a46429a0c0cf0bd437db, type: 2}
