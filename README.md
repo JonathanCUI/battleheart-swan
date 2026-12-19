@@ -20,6 +20,14 @@
 
 主机按键可用但暂时没有瞄准姿态时，可以用头向准星开始操作。拖动中若丢失主机姿态、失焦或回正，当前操作取消。松开确认键再重新按下即可继续。
 
+准星空闲时为青色，按住确认键后变为金色。它跟随菜单、英雄血条、握把和法术落点的实际深度。
+
+## 没接眼镜时预览
+
+在 Unity 打开 `FlatJungle.unity`，进入 Play 模式前勾选 **Battleheart → Station Pro preview**。在 Game 窗口用鼠标模拟主机射线，左键确认或拖动，右键取消，方向键上回正，左右缩放。此模式走同一套棋盘摆放、单页引导和法术栏逻辑。退出 Play 后取消勾选可恢复原来的桌面输入。设置仅在当前编辑器会话生效。
+
+预览使用固定的单目视角。真机仍需检查双目对齐、头部跟踪、主机姿态和按键映射。
+
 ## 在 Unity 构建
 
 1. 安装 Unity **6000.6.5f1** 以及 Android Build Support、SDK Platform 36、Build Tools 36、NDK 和 OpenJDK。建议使用独立目录检出此分支。
@@ -31,12 +39,25 @@
 
 ```sh
 "$UNITY_EDITOR_PATH" -batchmode -nographics -quit -projectPath "$PWD" -buildTarget Android -executeMethod SwanSceneCheck.RunRokidInput -logFile -
+"$UNITY_EDITOR_PATH" -batchmode -nographics -projectPath "$PWD" -buildTarget Android -executeMethod SwanSceneCheck.RunRokidScene -logFile -
 "$UNITY_EDITOR_PATH" -batchmode -nographics -quit -projectPath "$PWD" -buildTarget Android -executeMethod RokidBuild.FlatJungle -logFile -
 ```
 
-Windows PowerShell 提供 `./Build.ps1 -Task Check` 和 `./Build.ps1 -Task Build`。产物是 `Builds/Battleheart-Rokid-AR-Studio.apk`，包名 `com.gdgeek.battleheart.rokid`，ARM64、IL2CPP、OpenGLES3。仓库不包含 SDK 压缩包、签名密钥或构建产物。
+第二条命令加载丛林战场并在 Play 模式模拟 Station Pro。脚本会在检查结束后主动退出，请勿加 `-quit`。成功时日志输出 `ROKID_SCENE_OK`。检查覆盖进入营地、选难度、缩放与回正、取消和丢失追踪、释放护盾及骑士实际移动。
+
+Windows PowerShell 对应命令为 `./Build.ps1 -Task Check`、`./Build.ps1 -Task CheckScene` 和 `./Build.ps1 -Task Build`。产物是 `Builds/Battleheart-Rokid-AR-Studio.apk`，包名 `com.gdgeek.battleheart.rokid`，ARM64、IL2CPP、OpenGLES3。仓库不包含 SDK 压缩包、签名密钥或构建产物。
 
 ## 真机验收
+
+在 macOS 或 Linux 上连接 **Station Pro 主机**，先执行 `./Tools/check-rokid-device.sh`。多台设备同时连接时在命令末尾加上目标序列号。可以设置 `ADB` 指定 adb 可执行文件。脚本只读取设备信息，退出码 0 表示符合当前 APK 的 Android 版本和架构要求并检测到已启用的 Rokid OpenXR 运行时包，1 表示有检查项未通过，2 表示未选定可用设备或工具。该检查无法验证眼镜连接和 6DoF 跟踪。
+
+确认型号与运行时后，在已授权调试的主机安装测试包。将下方的 `SERIAL` 替换成 `adb devices -l` 中对应 Station Pro 的序列号。
+
+```sh
+adb -s SERIAL install -r Builds/Battleheart-Rokid-AR-Studio.apk
+adb -s SERIAL shell am start -n com.gdgeek.battleheart.rokid/com.unity3d.player.UnityPlayerActivity
+adb -s SERIAL logcat -s Unity
+```
 
 - 冷启动后能看到双目一致的操作引导。横向移动头部时棋盘保持空间位置。回正、切出和恢复后可以继续操作。
 - 按住英雄移动时战斗降到 20% 速度。松开只执行一次。拖动中按 O、丢失输入或切到后台不会误下令，恢复后时间倍率正常。

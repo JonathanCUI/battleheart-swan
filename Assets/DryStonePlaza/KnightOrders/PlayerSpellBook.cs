@@ -447,6 +447,8 @@ namespace Battleheart
             else moved |= (frame.rightHand-pressPoint).sqrMagnitude > .025f*.025f;
             Vector3 local = default;
             bool valid = moved && orders.SpellGround(aim,eye.farClipPlane,out local);
+            if (remoteDrag && valid)
+                RemoteHoverDepth=Vector3.Dot(orders.Board.TransformPoint(local)-aim.origin,aim.direction);
             if (frame.palmMenu || remoteDrag)
             {
                 PositionMenu(frame);

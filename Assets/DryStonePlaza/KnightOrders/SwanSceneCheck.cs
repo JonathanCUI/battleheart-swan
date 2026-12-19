@@ -12,6 +12,7 @@ using Object = UnityEngine.Object;
 public static class SwanSceneCheck
 {
     const string Key = "BattleheartSwan.SceneCheck";
+    internal static bool IsRokidCheck => SessionState.GetBool(Key+".Rokid",false);
     static KnightOrders orders;
     static KnightPointer pointer;
     static Camera eye;
@@ -97,6 +98,11 @@ public static class SwanSceneCheck
     public static void RunJungleHandle() => RunJungle(".Handle");
     public static void RunJungleHands() => RunJungle(".Hands");
     public static void RunJungleOrders() => RunJungle(".Orders");
+    public static void RunRokidScene()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Run this scene check in batch mode.");
+        RunJungle(".Rokid");
+    }
     public static void RunMageVisuals() => RunJungle(".Fire");
     public static void RunBattleBanners() => RunJungle(".Banner");
     public static void RunJungleAuto() => RunJungle(".Auto");
@@ -171,6 +177,7 @@ public static class SwanSceneCheck
         {
             Expect(EditorApplication.timeSinceStartup<deadline,"Timed out in check phase "+phase);
             if (!EditorApplication.isPlaying || Time.frameCount<2) return;
+            if (IsRokidCheck) { CheckRokidScene(); return; }
             if (!orders)
             {
                 orders = Object.FindFirstObjectByType<KnightOrders>();
@@ -405,6 +412,116 @@ public static class SwanSceneCheck
             else if (phase>=8) CheckCombatRanges();
         }
         catch(Exception ex) { Debug.LogException(ex); Finish(1); }
+    }
+
+    static void CheckRokidScene()
+    {
+        if (!orders)
+        {
+            orders=Object.FindAnyObjectByType<KnightOrders>();
+            eye=Camera.main;
+            pointer=orders.GetComponent<KnightPointer>();
+            orders.OrderIssued+=(actor,enemy,ally)=>{ received++; lastActor=actor; };
+        }
+        var encounter=orders.GetComponent<PlazaEncounter>();
+        var input=eye.GetComponent<SwanPointer>();
+        void Aim(Vector3 target,bool select=false,bool cancel=false,int zoom=0)
+        {
+            // Deliberately offset the ray from the eye to catch depth/parallax mistakes.
+            var origin=eye.transform.position+new Vector3(.09f,-.12f,.08f);
+            pointer.Step(input.SampleRemote(Sight(target),new Ray(origin,target-origin),select,cancel,zoom));
+        }
+        void Click(Vector3 target)
+        {
+            Aim(target);
+            Aim(target,true);
+            Aim(target);
+        }
+        if (phase==0)
+        {
+            if (!(encounter.Panel is CampGuide guide) || !guide.Interactive) return;
+            pointer.enabled=false; // Keep the Editor mouse out of simulated controller frames.
+            var enter=guide.transform.Find("Enter camp").position;
+            Aim(enter);
+            Expect(guide.Interactive && orders.EntryLocked,"Hover must not dismiss the Station guide");
+            var cursor=GameObject.Find("Station Pro cursor");
+            Expect(cursor && Vector3.Distance(cursor.transform.position,enter)<.01f,"Cursor on Enter camp");
+            Click(enter);
+            Expect(!guide.Interactive && received==0,"Enter camp without issuing an order");
+            phase=1;
+            return;
+        }
+        if (phase==1)
+        {
+            var menu=encounter.Banner;
+            if (!menu || !menu.Interactive) return;
+            Click(menu.OptionPosition(BattleDifficulty.Easy));
+            Expect(menu.Selection==BattleDifficulty.Easy && orders.EntryLocked,"Select easy");
+            Click(menu.ButtonPosition);
+            phase=2;
+            return;
+        }
+        if (orders.EntryLocked) return;
+        Expect(encounter.Difficulty==BattleDifficulty.Easy,"Difficulty applied");
+        if (phase==3)
+        {
+            Expect(received==1,"Exactly one move");
+            if (Vector3.Distance(initial,knight.transform.position)<.008f) return;
+            Debug.Log("ROKID_SCENE_OK placement, guide, difficulty, zoom, recenter, tracking loss, cancel, shield, knight move");
+            Finish(0);
+            return;
+        }
+        var board=orders.Board;
+        var grip=board.GetComponentInChildren<BattlefieldHandle>().transform;
+        var pivot=grip.position;
+        Aim(pivot,zoom:1);
+        Expect(Mathf.Abs(board.localScale.x-KnightPointer.TableScale*1.05f)<.00001f &&
+            Vector3.Distance(grip.position,pivot)<.0001f,"Zoom around grip");
+        input.RequestRecenter();
+        eye.transform.position+=Vector3.right*.03f;
+        double now=Time.unscaledTimeAsDouble;
+        Expect(pointer.UpdateTablePlacement(true,now),"Wait for stable pose");
+        pointer.UpdateTablePlacement(true,now+.25);
+        Expect(Vector3.Distance(grip.position,pivot+Vector3.right*.03f)<.0001f &&
+            Mathf.Abs(board.localScale.x-KnightPointer.TableScale*1.05f)<.00001f,"Recenter preserves zoom");
+        Aim(pivot);
+        Aim(pivot,zoom:-1);
+        knight=orders.KnightHealth;
+        display=board.GetComponentInChildren<PlazaHealthDisplay>();
+        display.Refresh(0);
+        var bar=Panel(knight).position;
+        initial=knight.transform.position;
+        var goal=ReachableOffset(knight.transform,4f);
+        Aim(bar);
+        var cursorOnBar=GameObject.Find("Station Pro cursor");
+        Expect(cursorOnBar && Vector3.Distance(cursorOnBar.transform.position,bar)<.012f,"Cursor follows bar depth");
+        Aim(bar,true);
+        Expect(orders.Planning && Mathf.Approximately(Time.timeScale,.2f),"Grab knight bar");
+        Aim(goal,true);
+        Aim(goal,true,true);
+        Aim(goal);
+        Expect(!orders.Planning && received==0 && Mathf.Approximately(Time.timeScale,1f),"O cancels order");
+        Aim(bar);
+        Aim(bar,true);
+        Aim(goal,true);
+        Expect(orders.Planning,"Simulate pose loss during drag");
+        pointer.Step(input.SampleRemote(Sight(goal),null,true,false,0));
+        Aim(bar,true);
+        Expect(!orders.Planning && received==0 && Mathf.Approximately(Time.timeScale,1f),
+            "No command or new drag while Select is held across a tracking gap");
+        Aim(bar);
+        var ward=board.Find("Palm spells/Ward").position;
+        Aim(ward);
+        Aim(ward,true);
+        Aim(initial,true);
+        Aim(initial);
+        Expect(knight.Shielded && received==0,"Cast shield on knight without moving him");
+        Aim(bar);
+        Aim(bar,true);
+        Aim(goal,true);
+        Aim(goal);
+        Expect(received==1 && lastActor==knight.transform && !orders.Planning,"Release commits knight move");
+        phase=3;
     }
 
     static Ray Sight(Vector3 target) => new Ray(eye.transform.position,target-eye.transform.position);
@@ -2196,6 +2313,7 @@ public static class SwanSceneCheck
         SessionState.SetBool(Key + ".Orders",false);
         SessionState.SetBool(Key + ".Fire",false);
         SessionState.SetBool(Key + ".Banner",false);
+        SessionState.SetBool(Key + ".Rokid",false);
         EditorApplication.update-=Poll;
         EditorApplication.Exit(code);
     }

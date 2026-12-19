@@ -9,6 +9,7 @@ namespace Battleheart
         protected int focus=None;
         protected bool closing;
         internal abstract bool Interactive { get; }
+        internal float HoverDepth { get; private set; }
         protected abstract int Hit(Vector3 local);
         protected abstract void Activate(int action);
 
@@ -35,18 +36,19 @@ namespace Battleheart
 
         internal bool Step(PointerFrame frame,bool pressed)
         {
-            if (closing) return true;
             var plane=new Plane(transform.forward,transform.position);
             bool hit=plane.Raycast(frame.ray,out float distance);
             var point=frame.ray.GetPoint(distance);
             var local=transform.InverseTransformPoint(point);
+            HoverDepth=hit && ((RectTransform)transform).rect.Contains(local) ? distance : 0f;
+            if (closing) return true;
             focus=hit ? Hit(local) : None;
             int left=Poke(0,(frame.trackedTips&1)!=0,frame.leftIndexTip);
             int right=Poke(1,(frame.trackedTips&2)!=0,frame.rightIndexTip);
             int action=left!=None ? left : right;
             if (action==None && (frame.pinchEdges!=0 || pressed)) action=focus;
             if (Interactive && action!=None) Activate(action);
-            return action!=None || (hit && ((RectTransform)transform).rect.Contains(local));
+            return action!=None || HoverDepth>0f;
         }
     }
 }

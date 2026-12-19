@@ -128,7 +128,7 @@ namespace Battleheart
         internal bool CanFocus(UnitHealth unit) => unit && unit.isActiveAndEnabled && unit.Alive && !unit.Afraid &&
             knightOrders.isActiveAndEnabled && !knightOrders.EntryLocked && heroes.ContainsKey(unit);
 
-        internal bool StepSkill(PointerFrame frame,float nearest,bool pinch,bool overHero=false)
+        internal bool StepSkill(PointerFrame frame,ref float nearest,bool pinch,bool overHero=false)
         {
             HeroSkillIcon gaze=null;
             foreach (var bar in heroes.Values)

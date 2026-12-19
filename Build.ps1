@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Import','Check','Build')] [string]$Task='Build',
+    [ValidateSet('Import','Check','CheckScene','Build')] [string]$Task='Build',
     [string]$EditorPath=$env:UNITY_EDITOR_PATH
 )
 $ErrorActionPreference='Stop'
@@ -21,6 +21,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $flags=switch ($Task) {
     'Import' {'-quit -executeMethod RokidBuild.Configure'}
     'Check' {'-quit -executeMethod SwanSceneCheck.RunRokidInput'}
+    'CheckScene' {'-executeMethod SwanSceneCheck.RunRokidScene'}
     'Build' {'-quit -executeMethod RokidBuild.FlatJungle'}
 }
 $log=Join-Path $out "$Task.log"
@@ -28,3 +29,6 @@ $argsLine='-batchmode -force-d3d11 -accept-apiupdate -projectPath "{0}" -buildTa
 $unityProcess=Start-Process -FilePath $EditorPath -ArgumentList $argsLine -PassThru -WindowStyle Hidden
 $unityProcess.WaitForExit()
 if ($unityProcess.ExitCode -ne 0) { throw "Unity exited with $($unityProcess.ExitCode). See $log" }
+if ($Task -eq 'CheckScene' -and -not (Select-String -Path $log -SimpleMatch 'ROKID_SCENE_OK' -Quiet)) {
+    throw "The Station Pro scene check did not finish. See $log"
+}

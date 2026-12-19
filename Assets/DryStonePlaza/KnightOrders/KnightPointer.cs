@@ -37,6 +37,8 @@ namespace Battleheart
         Vector3 lastHeadPosition;
         Quaternion lastHeadRotation;
         GameObject cursor;
+        Material cursorMaterial;
+        float cursorDepth;
 
         void Awake()
         {
@@ -56,7 +58,7 @@ namespace Battleheart
             ambient.AddAmbientLight(new Color(.35f,.36f,.4f));
             RenderSettings.ambientProbe = ambient;
             RenderSettings.reflectionIntensity = 0;
-#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!SwanPointer.StationMode) return;
             view.orthographic = false;
             view.nearClipPlane = .025f;
             view.farClipPlane = 12f;
@@ -65,6 +67,10 @@ namespace Battleheart
             view.allowHDR = false;
             view.GetUniversalAdditionalCameraData().allowXRRendering = true;
             view.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+#if UNITY_EDITOR
+            view.transform.rotation=Quaternion.Euler(18,0,0);
+            view.fieldOfView=32f;
+#endif
             orders.Board.localScale = Vector3.one * TableScale;
             // Leave the optical display clear until the first stable head pose.
             sceneMask = view.cullingMask;
@@ -76,9 +82,20 @@ namespace Battleheart
             cursor.layer = LayerMask.NameToLayer("Ignore Raycast");
             cursor.transform.localScale = Vector3.one * .008f;
             cursor.GetComponent<Collider>().enabled = false;
+            var renderer=cursor.GetComponent<Renderer>();
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            cursorMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            renderer.sharedMaterial=cursorMaterial;
             cursor.SetActive(false);
+#if !UNITY_EDITOR
             Application.targetFrameRate = 90;
 #endif
+        }
+
+        void OnDestroy()
+        {
+            if (cursor) Destroy(cursor);
+            if (cursorMaterial) Destroy(cursorMaterial);
         }
 
         internal bool UpdateTablePlacement(bool trackedAndFocused, double now)
@@ -131,33 +148,36 @@ namespace Battleheart
         void Update()
         {
             var frame = input.Read();
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (UpdateTablePlacement(input.HeadReady && Application.isFocused,Time.unscaledTimeAsDouble)) return;
-#endif
+            if (cursor && UpdateTablePlacement(input.HeadReady && (Application.isFocused || Application.isEditor),
+                Time.unscaledTimeAsDouble)) return;
             if (!Application.isFocused && !Application.isEditor) { Cancel(); return; }
             Step(frame);
-            if (cursor && frame.remote) UpdateRemoteCursor(frame);
         }
 
         void UpdateRemoteCursor(PointerFrame frame)
         {
             cursor.SetActive(frame.valid && !frame.cancelSpell);
             if (!cursor.activeSelf) return;
-            // UI panels have no physics collider. Keep a visible reticle over the
-            // panel, spells, and empty space too, including the first launch.
+            // Reuse the winning hit. An independent physics ray would miss the UI,
+            // health bars and grip, causing stereo disparity at the selection point.
             Ray ray=frame.ray;
-            float depth=Vector3.Distance(ray.origin,orders.Board.position);
-            if (Physics.Raycast(ray,out var hit,view.farClipPlane,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide))
-                depth=hit.distance;
-            var panel=encounter ? encounter.Panel : null;
-            if (spellBook.RemoteHoverDepth>0) depth=spellBook.RemoteHoverDepth;
-            else if (panel && new Plane(panel.transform.forward,panel.transform.position).Raycast(ray,out var ui))
-                depth=Mathf.Min(depth,ui);
-            cursor.transform.position=ray.GetPoint(Mathf.Max(.05f,depth-.012f));
-            cursor.transform.localScale=Vector3.one*Mathf.Clamp(depth*.007f,.003f,.012f);
+            float depth=cursorDepth>0 ? cursorDepth : Vector3.Distance(ray.origin,orders.Board.position);
+            var target=ray.GetPoint(depth);
+            var eye=view.transform.position;
+            float size=Mathf.Clamp(Vector3.Distance(eye,target)*.007f,.003f,.012f);
+            cursor.transform.position=Vector3.MoveTowards(target,eye,size*.8f);
+            cursor.transform.localScale=Vector3.one*size;
+            cursorMaterial.color=frame.down ? new Color(1f,.68f,.10f) : new Color(.35f,1f,1f);
         }
 
         internal void Step(PointerFrame frame)
+        {
+            cursorDepth=0f;
+            Dispatch(frame);
+            if (cursor && frame.remote) UpdateRemoteCursor(frame);
+        }
+
+        void Dispatch(PointerFrame frame)
         {
             if (frame.remote)
             {
@@ -168,12 +188,17 @@ namespace Battleheart
             if (encounter && encounter.Panel && !handle.Held && captured<0 &&
                 encounter.Panel.Step(frame,frame.valid && frame.down && !wasDown))
             {
+                cursorDepth=encounter.Panel.HoverDepth;
                 healthDisplay.ResetSkillInput();
                 ClearHover(frame.valid && frame.down);
                 return;
             }
             if (spellBook.Step(frame, captured < 0 && !handle.Held))
             {
+                cursorDepth=spellBook.RemoteHoverDepth;
+                if (frame.remote && cursorDepth<=0 && Physics.Raycast(frame.ray,out var surface,
+                    view.farClipPlane,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide))
+                    cursorDepth=surface.distance;
                 healthDisplay.ResetSkillInput();
                 ClearHover(frame.valid && frame.down);
                 return;
@@ -214,6 +239,7 @@ namespace Battleheart
             bool hit = Physics.Raycast(ray,out var h,view.farClipPlane,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide);
             var target = hit ? h.collider.gameObject : null;
             var point = h.point;
+            if (hit) cursorDepth=h.distance;
             float nearest=hit ? h.distance : view.farClipPlane;
             UnitHealth hero=null;
             bool barHit=false;
@@ -226,6 +252,7 @@ namespace Battleheart
                     target=hero.gameObject;
                     point=barPoint;
                     nearest=Vector3.Dot(point-ray.origin,ray.direction);
+                    cursorDepth=nearest;
                 }
                 else if (hit)
                 {
@@ -241,13 +268,15 @@ namespace Battleheart
                 // A visible grip owns both hands until release, even over a nearby hero.
                 if (handle.Step(frame,nearest,view.transform.position))
                 {
+                    cursorDepth=handle.Held ? handle.DragDepth : handle.HoverDepth;
                     healthDisplay.ResetSkillInput();
                     ClearHover(down);
                     return;
                 }
                 UnitHealth near=edge && frame.hasPinchPosition ? healthDisplay.NearPinch(frame.hand) : null;
-                if (!near && healthDisplay.StepSkill(frame,nearest,edge,hero))
+                if (!near && healthDisplay.StepSkill(frame,ref nearest,edge,hero))
                 {
+                    if (nearest<view.farClipPlane) cursorDepth=nearest;
                     ClearHover(down);
                     return;
                 }
@@ -285,11 +314,7 @@ namespace Battleheart
                     }
                 }
                 healthDisplay.SetFocus(hero);
-                if (cursor)
-                {
-                    cursor.SetActive(hero || target);
-                    if (cursor.activeSelf) cursor.transform.position=point-ray.direction*.005f;
-                }
+                if (hero) cursorDepth=Vector3.Dot(point-ray.origin,ray.direction);
                 if ((edge || retry) && hero && orders.Begin(frame.owner,hero.gameObject))
                 {
                     captured=frame.owner;
@@ -308,7 +333,6 @@ namespace Battleheart
                     rebaseHand=false;
                     peakHeldTravel=0f;
                     moved=false;
-                    if (cursor) cursor.SetActive(false);
                 }
                 else if (edge && !frame.mouse && !frame.remote && !hero && (!hit || orders.IsFloor(h.collider)))
                 {
@@ -349,7 +373,6 @@ namespace Battleheart
             recentHero=null;
             retryOwner=-1;
             healthDisplay.SetFocus(null);
-            if (cursor) cursor.SetActive(false);
             wasDown=down;
         }
 
@@ -387,7 +410,8 @@ namespace Battleheart
         void TraceGesture(string result)
         {
             var selected=orders.TapFeedbackHero;
-            Debug.Log($"BATTLEHEART_GESTURE {result} hero={heldHero?.name} selected={selected?.name} source={handSource} heldPeakMm={peakHeldTravel*1000f:F0}");
+            var source=cursor ? input.Source.ToString() : handSource.ToString();
+            Debug.Log($"BATTLEHEART_GESTURE {result} hero={heldHero?.name} selected={selected?.name} source={source} heldPeakMm={peakHeldTravel*1000f:F0}");
         }
 
         void Cancel(string reason="cancel")

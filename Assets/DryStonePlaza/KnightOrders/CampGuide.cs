@@ -54,7 +54,7 @@ namespace Battleheart
         {
             navigation=Resources.Load<Texture2D>("CampGuide/Navigation");
             if (!navigation) return false;
-            if (Application.platform==RuntimePlatform.Android)
+            if (SwanPointer.StationMode)
             {
                 PrepareStationGuide();
                 return true;

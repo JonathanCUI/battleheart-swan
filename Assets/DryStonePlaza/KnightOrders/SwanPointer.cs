@@ -37,6 +37,23 @@ namespace Battleheart
     // gamepad, so looking it up as a left/right hand misses its aim and buttons.
     public sealed class SwanPointer : MonoBehaviour
     {
+#if UNITY_EDITOR
+        const string PreviewMenu="Battleheart/Station Pro preview";
+        internal static bool StationMode => !Application.isBatchMode ?
+            UnityEditor.SessionState.GetBool(PreviewMenu,false) : SwanSceneCheck.IsRokidCheck;
+
+        [UnityEditor.MenuItem(PreviewMenu)]
+        static void TogglePreview() => UnityEditor.SessionState.SetBool(PreviewMenu,!StationMode);
+
+        [UnityEditor.MenuItem(PreviewMenu,true)]
+        static bool CanTogglePreview()
+        {
+            UnityEditor.Menu.SetChecked(PreviewMenu,StationMode);
+            return !UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode;
+        }
+#else
+        internal static bool StationMode => Application.platform==RuntimePlatform.Android;
+#endif
         public Camera view;
         public AimSource Source { get; private set; }
         public string SourceLabel => Source == AimSource.Controller ? "主机" :
@@ -267,6 +284,21 @@ namespace Battleheart
             var frame = new PointerFrame { ray = headRay, owner = -1 };
             Source = AimSource.Head;
 #if UNITY_EDITOR
+            if (StationMode)
+            {
+                var keys=UnityEngine.InputSystem.Keyboard.current;
+                var mouse=Mouse.current;
+                if (mouse==null || (keys!=null && keys.upArrowKey.wasPressedThisFrame))
+                {
+                    if (mouse!=null) RequestRecenter();
+                    Clear();
+                    return RemoteFrame(headRay);
+                }
+                int zoom=keys==null ? 0 : (keys.rightArrowKey.wasPressedThisFrame ? 1 : 0)
+                    - (keys.leftArrowKey.wasPressedThisFrame ? 1 : 0);
+                var ray=view.ScreenPointToRay(mouse.position.ReadValue());
+                return SampleRemote(headRay,ray,mouse.leftButton.isPressed,mouse.rightButton.isPressed,zoom);
+            }
             if (Mouse.current != null)
             {
                 Source = AimSource.Mouse;

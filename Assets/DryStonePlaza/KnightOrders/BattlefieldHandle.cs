@@ -9,6 +9,8 @@ namespace Battleheart
         Material brass,grip;
         int held;
         internal bool Held => held!=0;
+        internal float HoverDepth { get; private set; }
+        internal float DragDepth => mouseDepth;
         const float MinScale=KnightPointer.TableScale*.75f, MaxScale=KnightPointer.TableScale*1.25f;
         const float MinSpan=.04f;
         bool lit, rebase;
@@ -71,6 +73,7 @@ namespace Battleheart
                 return true;
             }
             bool looking=pickArea.Raycast(frame.ray,out var hit,nearest);
+            HoverDepth=looking ? hit.distance : 0f;
             int previous=held;
             int joining=(previous!=0 || looking) ? frame.pinchEdges : 0;
             held=(previous|joining)&frame.pinches;
@@ -149,6 +152,7 @@ namespace Battleheart
         }
         internal void Cancel()
         {
+            HoverDepth=0f;
             held=0;
             rebase=false;
             SetLight(false);
