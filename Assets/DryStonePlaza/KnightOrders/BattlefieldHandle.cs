@@ -15,7 +15,8 @@ namespace Battleheart
         internal float DragDepth => mouseDepth;
         const float MinScale=KnightPointer.TableScale*.75f, MaxScale=KnightPointer.TableScale*1.25f;
         const float MinSpan=.04f;
-        bool lit, rebase;
+        bool rebase;
+        Color gripColor;
         float startSpan, startScale, mouseDepth;
         Vector3 previousHand, grabLocal, grabWorld;
 
@@ -33,12 +34,13 @@ namespace Battleheart
             board=transform.parent;
             var shader=Shader.Find("Universal Render Pipeline/Lit");
             brass=new Material(shader);
-            brass.color=new Color(.67f,.42f,.15f);
-            brass.SetFloat("_Metallic",.55f);
+            brass.color=new Color(1f,.75f,.36f);
+            brass.SetFloat("_Metallic",.25f);
             brass.SetFloat("_Smoothness",.64f);
-            grip=new Material(shader);
-            grip.color=RestColor;
-            grip.SetFloat("_Smoothness",.32f);
+            // Keep the grip legible in shadow when the board turns on an optical display.
+            var unlit=Shader.Find("Universal Render Pipeline/Unlit");
+            grip=new Material(unlit ? unlit : shader);
+            SetGripColor(false);
             Cylinder("Brass shaft",0f,8.2f,.38f,brass);
             Cylinder("Wrapped grip",0f,5.9f,.46f,grip);
             foreach(float side in new[]{-1f,1f})
@@ -52,7 +54,9 @@ namespace Battleheart
             pickArea.height=8.8f;
             pickArea.isTrigger=true;
         }
-        static readonly Color RestColor=new Color(.19f,.13f,.085f);
+        static readonly Color RestColor=PlazaHealthDisplay.FocusColor;
+        static readonly Color HoverColor=new Color(1f,.97f,.84f);
+        static readonly Color HeldColor=new Color(.32f,1f,.95f);
         void Cylinder(string label,float x,float length,float diameter,Material material)
         {
             var part=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -84,7 +88,7 @@ namespace Battleheart
             int previous=held;
             int joining=(previous!=0 || looking) ? frame.pinchEdges : 0;
             held=(previous|joining)&frame.pinches;
-            SetLight(looking || held!=0);
+            SetGripColor(looking);
             if (held==0)
             {
                 // Only a real button/finger release can place the table.
@@ -160,18 +164,19 @@ namespace Battleheart
             board.SetPositionAndRotation(position,rotation);
             Physics.SyncTransforms();
         }
-        void SetLight(bool value)
+        void SetGripColor(bool looking)
         {
-            if (lit==value) return;
-            lit=value;
-            grip.color=lit ? new Color(.78f,.57f,.26f) : RestColor;
+            var color=Held ? HeldColor : looking ? HoverColor : RestColor;
+            if (gripColor==color) return;
+            gripColor=color;
+            grip.color=color;
         }
         internal void Cancel()
         {
             HoverDepth=0f;
             held=0;
             rebase=false;
-            SetLight(false);
+            SetGripColor(false);
         }
         void OnDestroy()
         {

@@ -48,6 +48,8 @@ namespace Battleheart
         Text prompt;
         Font promptFont;
         double hidePromptAt, trackingLostAt=-1;
+        bool planeHint,lastReady;
+        double nextPlaneHint;
         bool trackingPaused, waitingForTarget, tapEligible;
         double tapDeadline, targetDeadline;
         Ray tapRay;
@@ -123,6 +125,7 @@ namespace Battleheart
 
         void ShowPrompt(string zh,string en)
         {
+            planeHint=false;
             if (!prompt)
             {
                 var plane=CampArt.Plane(view.transform,"Rokid hint",.00035f);
@@ -150,6 +153,30 @@ namespace Battleheart
             prompt.text=prompt.font==promptFont ? zh : en;
             prompt.enabled=true;
             hidePromptAt=Time.unscaledTimeAsDouble+1.7;
+        }
+
+        void HidePlaneHint()
+        {
+            if (planeHint && prompt) prompt.enabled=false;
+            planeHint=false;
+        }
+
+        void UpdatePlaneHint(double now)
+        {
+            if (!handle.Held) { HidePlaneHint(); return; }
+            if (planeHint && now<nextPlaneHint && Planes.Ready==lastReady) return;
+            nextPlaneHint=now+.2;
+            lastReady=Planes.Ready;
+            if (Planes.Ready) ShowPrompt("松手贴合平面","Release to snap");
+            else if (!Planes.Showing) ShowPrompt("寻找桌面中，请缓慢扫视桌面","Slowly look across the tabletop");
+            else if (!float.IsFinite(Planes.Gap)) ShowPrompt("把沙盘中心移到蓝色区域上方","Center the board over the blue area");
+            else if (Planes.Gap<0) ShowPrompt("请抬高沙盘，移到平面上方","Lift the board above the surface");
+            else
+            {
+                int cm=Mathf.CeilToInt(100*(Planes.Gap-RokidTablePlanes.MaxDrop));
+                ShowPrompt($"再降低约 {cm} 厘米即可贴合",$"Lower by about {cm} cm to snap");
+            }
+            planeHint=true;
         }
 
         void PauseForTracking(bool pause)
@@ -253,7 +280,11 @@ namespace Battleheart
                 }
             }
             Step(frame);
-            if (cursor!=null) Planes.Preview(orders.Board,view.transform.parent,handle.Held,now);
+            if (cursor!=null)
+            {
+                Planes.Preview(orders.Board,view.transform.parent,handle.Held,now);
+                UpdatePlaneHint(now);
+            }
         }
 
         void UpdateRemoteCursor(PointerFrame frame)
@@ -693,6 +724,7 @@ namespace Battleheart
             wasDown = false;
             if (waitingForTarget && prompt) prompt.enabled=false;
             waitingForTarget=tapEligible=false;
+            HidePlaneHint();
             Planes.Hide();
             cursor?.Hide();
         }

@@ -498,11 +498,35 @@ public static class SwanSceneCheck
                 board.rotation==rotation && board.localScale==scale,"Release picks the nearest support and preserves yaw");
             handle.Zoom(1);
             Expect(Mathf.Abs(RokidTablePlanes.Bottom(board).y-bottom.y+.065f)<.0001f,"Zoom preserves contact");
-            using (var outline=new Unity.Collections.NativeArray<Vector2>(new[] {
-                Vector2.zero,Vector2.up,Vector2.right },Unity.Collections.Allocator.Temp))
-                Expect(RokidTablePlanes.Contains(outline,new Vector2(.12f,.12f)) &&
-                    !RokidTablePlanes.Contains(outline,new Vector2(.8f,.8f)),"Polygon cuts off empty corners");
-            Debug.Log("ROKID_SNAP_OK held-only preview, range, nearest, release, cancel, zoom, boundary");
+            // The Rokid provider supplies polygon vertices and a zero size.
+            // Drive the full preview and release paths after the native buffer is freed.
+            planes.Stop();
+            board.position=saved;
+            board.localScale=scale;
+            var zeroSize=new AR.BoundedPlane(new AR.TrackableId(8,9),AR.TrackableId.invalidId,
+                new Pose(bottom-Vector3.up*.05f,rotation),Vector2.zero,Vector2.zero,
+                AR.PlaneAlignment.HorizontalUp,AR.TrackingState.Tracking,IntPtr.Zero,AR.PlaneClassifications.None);
+            using (var boundary=new Unity.Collections.NativeArray<Vector2>(new[] {
+                new Vector2(-.2f,-.2f),new Vector2(-.2f,.4f),new Vector2(.4f,-.2f) },Unity.Collections.Allocator.Temp))
+                planes.Observe(zeroSize,boundary);
+            board.position=saved+rotation*new Vector3(.18f,0,.18f);
+            planes.Preview(board,null,true,.5);
+            Expect(planes.Showing && !planes.Ready && !float.IsFinite(planes.Gap) && !planes.Snap(board,null),
+                "The empty corner of a zero-size plane's polygon is not a table");
+            board.position=saved+Vector3.up*.15f;
+            planes.Preview(board,null,true,.6);
+            Expect(planes.Showing && !planes.Ready && Mathf.Abs(planes.Gap-.20f)<.0001f,
+                "The placement hint uses actual distance above the polygon");
+            board.position=saved;
+            planes.Preview(board,null,true,.7);
+            Expect(planes.Showing && planes.Ready && planes.Snap(board,null) && !planes.Showing &&
+                Mathf.Abs(RokidTablePlanes.Bottom(board).y-bottom.y+.05f)<.0001f,
+                "A Rokid zero-size polygon supports preview and snap");
+            using (var empty=new Unity.Collections.NativeArray<Vector2>(3,Unity.Collections.Allocator.Temp))
+                planes.Observe(zeroSize,empty);
+            planes.Preview(board,null,true,.9);
+            Expect(!planes.Showing && !planes.Snap(board,null),"A collapsed outline cannot reuse the previous polygon");
+            Debug.Log("ROKID_SNAP_OK held-only preview, range, nearest, release, cancel, zoom, zero-size polygon, gap");
         }
         finally
         {
