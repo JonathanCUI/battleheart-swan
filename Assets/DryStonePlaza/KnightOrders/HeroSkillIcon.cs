@@ -24,8 +24,7 @@ namespace Battleheart
         const double DescriptionDelay=2.0;
         double gazeBegan;
         internal bool Focused => focused;
-        struct Tip { public bool armed, tracked; public Vector3 previous; }
-        readonly Tip[] tips=new Tip[2];
+        readonly FingerStroke[] tips=new FingerStroke[2], directTips=new FingerStroke[2];
         internal int Cooldown { get; private set; }
         internal double Remaining => System.Math.Max(0.0,readyAt-Time.timeAsDouble);
 
@@ -149,26 +148,20 @@ namespace Battleheart
         }
         const float FingerRetract=-.012f;
         internal bool Retracted(Vector3 position) => Vector3.Dot(position-transform.position,transform.forward)<FingerRetract;
-        internal float PokeFraction(int hand,bool tracked,Vector3 position)
+        internal float PokeFraction(int hand,bool tracked,Vector3 position,bool remote)
         {
-            ref var tip=ref tips[hand];
-            if (!tracked) { tip=default; return float.PositiveInfinity; }
-            var local=transform.InverseTransformPoint(position);
-            // XY in icon pixels, Z in metres, so the finger travel is independent of board zoom.
-            local.z=Vector3.Dot(position-transform.position,transform.forward);
-            float firstContact=float.PositiveInfinity;
-            const float contact=-.002f;
-            if (tip.armed && tip.tracked && tip.previous.z<contact && local.z>=contact)
+            var strokes=remote ? directTips : tips;
+            float fraction=strokes[hand].Contact(transform,tracked,position,remote,out var hit);
+            if (!float.IsFinite(fraction)) return float.PositiveInfinity;
+            float radius=PickRadius;
+            if (remote)
             {
-                float fraction=(contact-tip.previous.z)/(local.z-tip.previous.z);
-                var hit=Vector3.Lerp(tip.previous,local,fraction);
-                if (hit.x*hit.x+hit.y*hit.y<=PickRadius*PickRadius) firstContact=fraction;
-                tip.armed=false;
+                // The health bar immediately below the icon is a hero grab target.
+                if (hit.y < -PickRadius) return float.PositiveInfinity;
+                float pixel=transform.TransformVector(Vector3.right).magnitude;
+                radius+=Mathf.Min(32f,.0035f/Mathf.Max(.00001f,pixel));
             }
-            if (local.z<FingerRetract) tip.armed=true;
-            tip.previous=local;
-            tip.tracked=true;
-            return firstContact;
+            return hit.x*hit.x+hit.y*hit.y<=radius*radius ? fraction : float.PositiveInfinity;
         }
 
         // Highlight and cast immediately. Only a continuous look at this icon
@@ -218,7 +211,12 @@ namespace Battleheart
             tips[0]=tips[1]=default;
             SetGazeFocus(false,Time.unscaledTimeAsDouble);
         }
-        void OnDisable() { if (description) ResetInput(); }
+        internal void ResetPokes() => directTips[0]=directTips[1]=default;
+        void OnDisable()
+        {
+            ResetPokes();
+            if (description) ResetInput();
+        }
         void OnDestroy()
         {
             if (card) Destroy(card.gameObject);

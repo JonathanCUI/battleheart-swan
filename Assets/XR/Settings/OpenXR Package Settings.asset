@@ -2264,7 +2264,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da26ee479548478da14fde8d06179285, type: 3}
   m_Name: RokidARFoundationFeature Android
   m_EditorClassIdentifier: Rokid.Openxr::UnityEngine.XR.OpenXR.Features.RokidARFoundationFeature
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Rokid ARFoundation Support
   version: 0.0.1
   featureIdInternal: com.unity.openxr.feature.RokidARFoundation

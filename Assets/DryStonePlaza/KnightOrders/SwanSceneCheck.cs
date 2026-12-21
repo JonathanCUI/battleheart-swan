@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Battleheart;
+using AR=UnityEngine.XR.ARSubsystems;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -444,6 +445,68 @@ public static class SwanSceneCheck
         catch(Exception ex) { Debug.LogException(ex); Finish(1); }
     }
 
+    static void CheckPlaneSnap(Transform board)
+    {
+        var saved=board.position;
+        var planes=pointer.Planes;
+        var bottom=RokidTablePlanes.Bottom(board);
+        var rotation=board.rotation;
+        var scale=board.localScale;
+        var handle=board.GetComponentInChildren<BattlefieldHandle>();
+        void Plane(ulong id,float below,float side=0,AR.PlaneAlignment alignment=AR.PlaneAlignment.HorizontalUp,
+            AR.TrackingState state=AR.TrackingState.Tracking)
+        {
+            var pose=new Pose(bottom-Vector3.up*below+board.right*side,rotation);
+            planes.Observe(new AR.BoundedPlane(new AR.TrackableId(id,9),AR.TrackableId.invalidId,
+                pose,Vector2.zero,Vector2.one,alignment,state,IntPtr.Zero,AR.PlaneClassifications.None));
+        }
+        try
+        {
+            Plane(1,.101f);
+            Plane(2,-.01f);
+            Plane(3,.04f,.65f);
+            Plane(4,.04f,0,AR.PlaneAlignment.Vertical);
+            Plane(5,.04f,0,AR.PlaneAlignment.HorizontalUp,AR.TrackingState.Limited);
+            Expect(!planes.Snap(board,null) && board.position==saved,
+                "No snap beyond 10 cm, above the board, outside an edge, on a wall or on a lost plane");
+            Plane(6,.10f);
+            Expect(planes.Snap(board,null) && Vector3.Distance(board.position,saved-Vector3.up*.1f)<.0001f,
+                "Base snaps at exactly 10 cm");
+            board.position=saved;
+            Plane(7,.065f);
+            Physics.SyncTransforms();
+            var aim=Sight(handle.transform.position);
+            var down=new PointerFrame { remote=true, valid=true, owner=2, ray=aim,
+                handSide=-1, down=true, pinches=4, pinchEdges=4 };
+            handle.Step(down,12,eye.transform.position);
+            Expect(handle.Held && board.position==saved,"No snap during grip drag");
+            handle.Cancel();
+            Expect(board.position==saved && !handle.Snapped,"Cancelling the grip cannot snap");
+            handle.Step(down,12,eye.transform.position);
+            down.down=false;
+            down.pinchEdges=down.pinches=0;
+            handle.Step(down,12,eye.transform.position);
+            Expect(handle.Snapped && Vector3.Distance(board.position,saved-Vector3.up*.065f)<.0001f &&
+                board.rotation==rotation && board.localScale==scale,"Release picks the nearest support and preserves yaw");
+            handle.Zoom(1);
+            Expect(Mathf.Abs(RokidTablePlanes.Bottom(board).y-bottom.y+.065f)<.0001f,"Zoom preserves contact");
+            using (var outline=new Unity.Collections.NativeArray<Vector2>(new[] {
+                Vector2.zero,Vector2.up,Vector2.right },Unity.Collections.Allocator.Temp))
+                Expect(RokidTablePlanes.Contains(outline,new Vector2(.12f,.12f)) &&
+                    !RokidTablePlanes.Contains(outline,new Vector2(.8f,.8f)),"Polygon cuts off empty corners");
+            Debug.Log("ROKID_SNAP_OK range, nearest, release, cancel, zoom, boundary");
+        }
+        finally
+        {
+            planes.Stop();
+            handle.Cancel();
+            handle.Snapped=false;
+            board.position=saved;
+            board.localScale=scale;
+            Physics.SyncTransforms();
+        }
+    }
+
     static void CheckRokidScene()
     {
         if (!orders)
@@ -518,8 +581,20 @@ public static class SwanSceneCheck
         {
             var menu=encounter.Banner;
             if (!menu || !menu.Interactive) return;
-            Click(menu.OptionPosition(BattleDifficulty.Easy));
-            Expect(menu.Selection==BattleDifficulty.Easy && orders.EntryLocked,"Select easy");
+            var easy=menu.OptionPosition(BattleDifficulty.Easy);
+            var other=menu.OptionPosition(BattleDifficulty.Hard);
+            var poke=new PointerFrame { remote=true, handSide=-1, owner=2, ray=Sight(other),trackedTips=2,
+                rightIndexTip=easy-menu.transform.forward*.025f };
+            pointer.Step(poke);
+            poke.trackedTips=0;
+            pointer.Step(poke);
+            poke.trackedTips=2;
+            poke.rightIndexTip=easy+menu.transform.forward*.003f;
+            pointer.Step(poke);
+            Expect(menu.Selection==BattleDifficulty.Easy && orders.EntryLocked,"Index poke selects without a ray");
+            Expect(!menu.TryPoke(poke),"Resting finger cannot press twice");
+            Aim(other);
+
             Click(menu.ButtonPosition);
             phase=2;
             return;
@@ -543,6 +618,7 @@ public static class SwanSceneCheck
         }
         var board=orders.Board;
         var grip=board.GetComponentInChildren<BattlefieldHandle>().transform;
+        CheckPlaneSnap(board);
         var pivot=grip.position;
         Aim(pivot,zoom:1);
         Expect(Mathf.Abs(board.localScale.x-KnightPointer.TableScale*1.05f)<.00001f &&

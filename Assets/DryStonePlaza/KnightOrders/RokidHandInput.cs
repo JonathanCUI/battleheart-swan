@@ -25,8 +25,9 @@ namespace Battleheart
 
         internal void Clear() => contacts[0]=contacts[1]=default;
 
-        internal bool TryRead(Camera view,int side,out Vector3 world,out bool pressed)
+        internal bool TryRead(Camera view,int side,out Vector3 world,out bool pressed,out Vector3 tip)
         {
+            tip=default;
             double now=Time.unscaledTimeAsDouble;
             if (hands==null || !hands.running)
             {
@@ -52,6 +53,7 @@ namespace Battleheart
                     // Joint positions are relative to the tracking origin, not the head.
                     var point=(index.position+thumb.position)*.5f;
                     var space=view.transform.parent;
+                    tip=space ? space.TransformPoint(index.position) : index.position;
                     if (space) point=space.TransformPoint(point);
                     float gap=Vector3.Distance(index.position,thumb.position);
                     return Filter(point,gap,side,now,out world,out pressed);

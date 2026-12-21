@@ -39,6 +39,7 @@ namespace Battleheart
         UnitHealth focused;
         readonly Sprite[] statusSprites = new Sprite[6];
         readonly HeroSkillIcon[] touched=new HeroSkillIcon[2];
+        readonly HeroSkillIcon[] directTouched=new HeroSkillIcon[2];
 
         internal void RegisterReinforcement(SkeletonTarget unit, SkeletonTarget template)
         {
@@ -152,12 +153,20 @@ namespace Battleheart
                 if (bar.skill.isActiveAndEnabled)
                     bar.skill.SetGazeFocus(bar.skill==gaze || bar.skill==reading,Time.unscaledTimeAsDouble);
 
-            var left=PickPoke(0,(frame.trackedTips&1)!=0,frame.leftIndexTip);
-            var right=PickPoke(1,(frame.trackedTips&2)!=0,frame.rightIndexTip);
+            // Station Pro tips have already been sampled before ray dispatch.
+            if (!frame.remote && TryPoke(frame)) return true;
+            if (gaze && (pinch || frame.pinchEdges!=0)) gaze.Use();
+            return gaze || reading;
+        }
+
+        internal bool TryPoke(PointerFrame frame)
+        {
+            var left=PickPoke(0,(frame.trackedTips&1)!=0,frame.leftIndexTip,frame.remote);
+            var right=PickPoke(1,(frame.trackedTips&2)!=0,frame.rightIndexTip,frame.remote);
             var pressed=left ? left : right;
-            if (pressed) pressed.Use();
-            else if (gaze && (pinch || frame.pinchEdges!=0)) gaze.Use();
-            return gaze || pressed || reading;
+            if (!pressed) return false;
+            pressed.Use();
+            return true;
         }
 
         // Use the visible span from the feet to the bar for selection only.
@@ -208,24 +217,33 @@ namespace Battleheart
             }
             return winner;
         }
-        HeroSkillIcon PickPoke(int hand,bool tracked,Vector3 position)
+        HeroSkillIcon PickPoke(int hand,bool tracked,Vector3 position,bool remote)
         {
-            var last=touched[hand];
-            if (last && (!tracked || !last.isActiveAndEnabled || last.Retracted(position))) touched[hand]=null;
+            var contacts=remote ? directTouched : touched;
+            var last=contacts[hand];
+            if (last && (!last.isActiveAndEnabled || (tracked ? last.Retracted(position) : !remote)))
+                contacts[hand]=null;
             HeroSkillIcon first=null;
             float earliest=float.PositiveInfinity;
             foreach (var bar in heroes.Values)
             {
                 if (!bar.skill.isActiveAndEnabled || !CanFocus(bar.health)) continue;
-                float contact=bar.skill.PokeFraction(hand,tracked,position);
+                float contact=bar.skill.PokeFraction(hand,tracked,position,remote);
                 if (contact>=earliest) continue;
                 earliest=contact;
                 first=bar.skill;
             }
             // One forward stroke cannot fire another hero behind the first icon.
-            if (touched[hand] || !first) return null;
-            touched[hand]=first;
+            if (contacts[hand] || !first) return null;
+            contacts[hand]=first;
             return first;
+        }
+
+        // Independent of hover/reset events from the controller or a missing ray.
+        internal void ResetPokes()
+        {
+            directTouched[0]=directTouched[1]=null;
+            foreach (var bar in heroes.Values) if (bar.skill) bar.skill.ResetPokes();
         }
 
         internal void ResetSkillInput()

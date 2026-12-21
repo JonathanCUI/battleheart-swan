@@ -80,6 +80,7 @@ public static class RokidBuild
             throw new BuildFailedException("Android OpenXR settings could not be created.");
         // This feature selects the Rokid runtime loader packaged in openxr_loader.aar.
         EnableFeature("com.rokid.openxr.feature");
+        EnableFeature("com.unity.openxr.feature.RokidARFoundation");
         EnableFeature("com.unity.openxr.feature.input.rokidcontrollerprofile");
         EnableFeature("com.unity.openxr.feature.input.rokidhandtrackingprofile");
         EnableFeature("com.unity.openxr.feature.input.handtrackingsubsystem");
@@ -98,7 +99,7 @@ public static class RokidBuild
         PlayerSettings.Android.optimizedFramePacing = false;
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
         AssetDatabase.SaveAssets();
-        Debug.Log($"ROKID_XR_READY {PackageId} OpenXR, Station Pro controller, hand tracking, {settings.renderMode}");
+        Debug.Log($"ROKID_XR_READY {PackageId} OpenXR, Station Pro controller, hand tracking, plane detection, {settings.renderMode}");
     }
 
     static void EnableFeature(string id)

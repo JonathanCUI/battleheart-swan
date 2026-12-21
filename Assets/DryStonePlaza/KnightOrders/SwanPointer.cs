@@ -345,11 +345,17 @@ namespace Battleheart
             {
                 for (int side=0;side<2;side++)
                 {
-                    if (!hands.TryRead(view,side,out var contact,out bool closed)) continue;
+                    if (!hands.TryRead(view,side,out var contact,out bool closed,out var tip)) continue;
                     if (side==0) frame.leftHand=contact;
                     else frame.rightHand=contact;
                     frame.trackedGrabs|=1<<side;
                     if (closed) frame.grabDown|=1<<side;
+                    else
+                    {
+                        frame.trackedTips|=1<<side;
+                        if (side==0) frame.leftIndexTip=tip;
+                        else frame.rightIndexTip=tip;
+                    }
                 }
                 FrameGrabEdges(ref frame);
             }

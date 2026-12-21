@@ -69,7 +69,7 @@ namespace Battleheart
         const float HandButtonSize = .046f;
         const float BarButtonSize = 2.1f;
         const float TouchRadius=.025f;
-        static readonly Vector3 BarCenter=new Vector3(-9.2f,-1f,-13.2f);
+        static readonly Vector3 BarCenter=new Vector3(-9.2f,1.2f,-13.2f);
         const float DesktopHoverHeight = Radius * 2f;
         static readonly Color[] Inks = { new Color(.30f,.78f,1f), new Color(1f,.51f,.16f), new Color(1f,.77f,.30f) };
         readonly Sprite[] art = new Sprite[4];

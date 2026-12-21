@@ -9,6 +9,8 @@ namespace Battleheart
         Material brass,grip;
         int held;
         internal bool Held => held!=0;
+        internal System.Func<bool> OnReleased;
+        internal bool Snapped { get; set; }
         internal float HoverDepth { get; private set; }
         internal float DragDepth => mouseDepth;
         const float MinScale=KnightPointer.TableScale*.75f, MaxScale=KnightPointer.TableScale*1.25f;
@@ -83,9 +85,16 @@ namespace Battleheart
             int joining=(previous!=0 || looking) ? frame.pinchEdges : 0;
             held=(previous|joining)&frame.pinches;
             SetLight(looking || held!=0);
-            if (held==0) return previous!=0 || looking;
+            if (held==0)
+            {
+                // Only a real button/finger release can place the table.
+                // Focus loss and interrupted tracking go through Cancel().
+                if (previous!=0 && OnReleased!=null) Snapped=OnReleased();
+                return previous!=0 || looking;
+            }
             if (previous==0)
             {
+                Snapped=false;
                 grabWorld=direct ? frame.hand : hit.point;
                 grabLocal=board.InverseTransformPoint(grabWorld);
                 mouseDepth=hit.distance;
@@ -121,9 +130,11 @@ namespace Battleheart
             if (Held || step==0) return;
             float scale=Mathf.Clamp(board.localScale.x+step*KnightPointer.TableScale*.05f,MinScale,MaxScale);
             if (Mathf.Approximately(board.localScale.x,scale)) return;
+            float bottom=RokidTablePlanes.Bottom(board).y;
             Vector3 pivot=transform.position;
             board.localScale=Vector3.one*scale;
             board.position+=pivot-transform.position;
+            if (Snapped) board.position+=Vector3.up*(bottom-RokidTablePlanes.Bottom(board).y);
             Physics.SyncTransforms();
         }
 

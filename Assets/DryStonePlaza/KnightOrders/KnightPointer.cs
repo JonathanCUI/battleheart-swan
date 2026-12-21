@@ -9,8 +9,8 @@ namespace Battleheart
     [RequireComponent(typeof(KnightOrders))]
     public sealed class KnightPointer : MonoBehaviour
     {
-        // Keep the same apparent board size while bringing its front edge within arm's reach.
-        internal const float TableScale = .0112f;
+        // The near edge stays in reach as the table grows around the grip.
+        internal const float TableScale = .01288f;
         internal const float GripForward = .49f, GripBelowEyes = .22f;
         KnightOrders orders;
         PlazaHealthDisplay healthDisplay;
@@ -42,6 +42,7 @@ namespace Battleheart
         Quaternion lastHeadRotation;
         RokidRayVisual cursor;
         RokidHandVisual handVisual;
+        internal readonly RokidTablePlanes Planes=new RokidTablePlanes();
         int lastHandMask=-1;
         double nextHandLog;
         Text prompt;
@@ -94,6 +95,7 @@ namespace Battleheart
             if (encounter) encounter.enabled = false;
             cursor=RokidRayVisual.Create(view);
             handVisual=new RokidHandVisual(view);
+            handle.OnReleased=SnapTable;
             input.Notice+=ShowPrompt;
             spellBook.Notice+=ShowPrompt;
 #if !UNITY_EDITOR
@@ -109,6 +111,13 @@ namespace Battleheart
             handVisual?.Dispose();
             if (prompt && prompt.transform.parent) Destroy(prompt.transform.parent.gameObject);
             if (promptFont) Destroy(promptFont);
+        }
+
+        bool SnapTable()
+        {
+            if (!Planes.Snap(orders.Board,view.transform.parent)) return false;
+            ShowPrompt("沙盘已贴合平面","Board placed on surface");
+            return true;
         }
 
         void ShowPrompt(string zh,string en)
@@ -149,6 +158,7 @@ namespace Battleheart
             if (pause)
             {
                 Cancel("tracking");
+                Planes.Stop();
                 input.Clear();
                 ShowPrompt("请连接眼镜，抬头看向前方","Check glasses and look ahead");
             }
@@ -190,6 +200,7 @@ namespace Battleheart
             if (forward.sqrMagnitude < .001f) forward = Vector3.Cross(head.right,Vector3.up);
             forward.Normalize();
             var board = orders.Board;
+            handle.Snapped=false;
             board.rotation = Quaternion.LookRotation(forward,Vector3.up);
             Vector3 gripHome = head.position + forward*GripForward - Vector3.up*GripBelowEyes;
             board.position += gripHome - handle.transform.position;
@@ -230,6 +241,7 @@ namespace Battleheart
                     input.RequestRecenter();
                 }
                 if (UpdateTablePlacement(true,now)) return;
+                Planes.Poll(now);
                 if (input.HandsEnabled) handVisual.Draw(frame.grabDown);
                 else handVisual.Hide();
                 if (handVisual.VisibleMask!=lastHandMask && now>=nextHandLog)
@@ -307,7 +319,7 @@ namespace Battleheart
             {
                 if (!frame.down) consumeSelect=false;
                 if (consumeSelect) { frame.down=false; frame.pinches=frame.pinchEdges=0; }
-                if (!frame.cancelSpell && StepDirectGrab(frame))
+                if (!frame.cancelSpell && (TryPoke(frame) || StepDirectGrab(frame)))
                 {
                     // The controller can still point while a grab owns the command.
                     // A press held through release cannot issue a second command.
@@ -327,6 +339,24 @@ namespace Battleheart
             }
             Dispatch(frame);
             if (cursor!=null && frame.remote) UpdateRemoteCursor(frame);
+        }
+
+        bool TryPoke(PointerFrame frame)
+        {
+            var panel=encounter ? encounter.Panel : null;
+            if (grabSide>=0 || captured>=0 || waitingForTarget || spellBook.Aiming || handle.Held || wasDown)
+            {
+                if (panel) panel.ResetPokes();
+                healthDisplay.ResetPokes();
+                return false;
+            }
+            bool pressed=panel ? panel.TryPoke(frame) : !orders.EntryLocked && healthDisplay.TryPoke(frame);
+            if (pressed)
+            {
+                tapEligible=false;
+                Debug.Log($"ROKID_POKE target={(panel ? panel.name : "skill")}");
+            }
+            return pressed;
         }
 
         // Only physical contact starts a hand action. No hand aim pose, gaze
@@ -641,6 +671,11 @@ namespace Battleheart
 
         void Cancel(string reason="cancel")
         {
+            if (reason!="remote" || !input || !input.HandsEnabled)
+            {
+                if (encounter && encounter.Panel) encounter.Panel.ResetPokes();
+                if (healthDisplay) healthDisplay.ResetPokes();
+            }
             if (spellBook) spellBook.Cancel();
             if (handle) handle.Cancel();
             if (captured >= 0)
@@ -658,10 +693,11 @@ namespace Battleheart
             waitingForTarget=tapEligible=false;
             cursor?.Hide();
         }
-        void OnApplicationPause(bool paused) { if (paused) Cancel(); }
-        void OnApplicationFocus(bool focused) { if (!focused) Cancel(); }
+        void OnApplicationPause(bool paused) { if (paused) { Planes.Stop(); Cancel(); } }
+        void OnApplicationFocus(bool focused) { if (!focused) { Planes.Stop(); Cancel(); } }
         void OnDisable()
         {
+            Planes.Stop();
             Cancel();
             handVisual?.Hide();
             if (trackingPaused && orders) PauseForTracking(false);
