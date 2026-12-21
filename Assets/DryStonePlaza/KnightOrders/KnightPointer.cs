@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.Rendering.Universal;
 
 namespace Battleheart
@@ -36,8 +37,19 @@ namespace Battleheart
         double trackedSince = -1;
         Vector3 lastHeadPosition;
         Quaternion lastHeadRotation;
-        GameObject cursor;
-        Material cursorMaterial;
+        RokidRayVisual cursor;
+        RokidHandVisual handVisual;
+        int lastHandMask=-1;
+        double nextHandLog;
+        Text prompt;
+        Font promptFont;
+        double hidePromptAt, trackingLostAt=-1;
+        bool trackingPaused, waitingForTarget, tapEligible;
+        double tapDeadline, targetDeadline;
+        Ray tapRay;
+        AimSource tapSource;
+        const int PromptLayer=30; // Show only the connection prompt before the first pose.
+        internal bool WaitingForTarget => waitingForTarget;
         float cursorDepth;
 
         void Awake()
@@ -74,19 +86,12 @@ namespace Battleheart
             orders.Board.localScale = Vector3.one * TableScale;
             // Leave the optical display clear until the first stable head pose.
             sceneMask = view.cullingMask;
-            view.cullingMask = 0;
+            view.cullingMask = 1<<PromptLayer;
             waitingForFirstView = true;
             if (encounter) encounter.enabled = false;
-            cursor = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            cursor.name = "Station Pro cursor";
-            cursor.layer = LayerMask.NameToLayer("Ignore Raycast");
-            cursor.transform.localScale = Vector3.one * .008f;
-            cursor.GetComponent<Collider>().enabled = false;
-            var renderer=cursor.GetComponent<Renderer>();
-            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-            cursorMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            renderer.sharedMaterial=cursorMaterial;
-            cursor.SetActive(false);
+            cursor=RokidRayVisual.Create(view);
+            handVisual=new RokidHandVisual(view);
+            input.Notice+=ShowPrompt;
 #if !UNITY_EDITOR
             Application.targetFrameRate = 90;
 #endif
@@ -94,8 +99,60 @@ namespace Battleheart
 
         void OnDestroy()
         {
-            if (cursor) Destroy(cursor);
-            if (cursorMaterial) Destroy(cursorMaterial);
+            if (input) input.Notice-=ShowPrompt;
+            cursor?.Dispose();
+            handVisual?.Dispose();
+            if (prompt && prompt.transform.parent) Destroy(prompt.transform.parent.gameObject);
+            if (promptFont) Destroy(promptFont);
+        }
+
+        void ShowPrompt(string zh,string en)
+        {
+            if (!prompt)
+            {
+                var plane=CampArt.Plane(view.transform,"Rokid hint",.00035f);
+                plane.gameObject.layer=PromptLayer;
+                plane.localPosition=new Vector3(0,.158f,1);
+                var rect=(RectTransform)plane;
+                rect.sizeDelta=new Vector2(1150,82);
+                var go=new GameObject("Message",typeof(RectTransform),typeof(Text));
+                go.layer=PromptLayer;
+                prompt=go.GetComponent<Text>();
+                prompt.rectTransform.SetParent(plane,false);
+                prompt.rectTransform.sizeDelta=rect.sizeDelta;
+                promptFont=Font.CreateDynamicFontFromOSFont(new[] { "Noto Sans CJK SC", "Noto Sans SC",
+                    "Droid Sans Fallback", "PingFang SC", "Microsoft YaHei" },48);
+                prompt.font=promptFont && promptFont.HasCharacter('棋') ? promptFont :
+                    Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                prompt.fontSize=48;
+                prompt.resizeTextForBestFit=true;
+                prompt.resizeTextMinSize=28;
+                prompt.resizeTextMaxSize=48;
+                prompt.color=new Color(1,.93f,.65f);
+                prompt.alignment=TextAnchor.MiddleCenter;
+                prompt.raycastTarget=false;
+            }
+            prompt.text=prompt.font==promptFont ? zh : en;
+            prompt.enabled=true;
+            hidePromptAt=Time.unscaledTimeAsDouble+1.7;
+        }
+
+        void PauseForTracking(bool pause)
+        {
+            if (trackingPaused==pause) return;
+            trackingPaused=pause;
+            if (pause)
+            {
+                Cancel("tracking");
+                input.Clear();
+                ShowPrompt("请连接眼镜，抬头看向前方","Check glasses and look ahead");
+            }
+            else
+            {
+                if (prompt) prompt.enabled=false;
+                input.Clear();
+            }
+            if (orders) orders.PauseForTracking(pause);
         }
 
         internal bool UpdateTablePlacement(bool trackedAndFocused, double now)
@@ -134,7 +191,7 @@ namespace Battleheart
             Physics.SyncTransforms();
             if (waitingForFirstView)
             {
-                view.cullingMask = sceneMask;
+                view.cullingMask = sceneMask | (1<<PromptLayer);
                 if (encounter) encounter.enabled = true;
                 waitingForFirstView = false;
             }
@@ -147,34 +204,104 @@ namespace Battleheart
 
         void Update()
         {
+            input.LockController=waitingForTarget && tapSource==AimSource.Controller;
             var frame = input.Read();
-            if (cursor && UpdateTablePlacement(input.HeadReady && (Application.isFocused || Application.isEditor),
-                Time.unscaledTimeAsDouble)) return;
-            if (!Application.isFocused && !Application.isEditor) { Cancel(); return; }
+            double now=Time.unscaledTimeAsDouble;
+            if (prompt && prompt.enabled && !trackingPaused && now>=hidePromptAt) prompt.enabled=false;
+            if (!Application.isFocused && !Application.isEditor) { handVisual?.Hide(); Cancel(); return; }
+            if (cursor!=null)
+            {
+                if (!input.HeadReady)
+                {
+                    handVisual.Hide();
+                    if (trackingLostAt<0) { trackingLostAt=now; Cancel("tracking"); }
+                    if (now-trackingLostAt>.45) PauseForTracking(true);
+                    if (placementPending) trackedSince=-1;
+                    return;
+                }
+                trackingLostAt=-1;
+                if (trackingPaused)
+                {
+                    PauseForTracking(false);
+                    input.RequestRecenter();
+                }
+                if (UpdateTablePlacement(true,now)) return;
+                if (input.HandsEnabled) handVisual.Draw(frame.valid && frame.down ? frame.handSide : -1);
+                else handVisual.Hide();
+                if (handVisual.VisibleMask!=lastHandMask && now>=nextHandLog)
+                {
+                    lastHandMask=handVisual.VisibleMask;
+                    nextHandLog=now+.4;
+                    Debug.Log($"ROKID_HANDS mask={lastHandMask} enabled={input.HandsEnabled} source={input.Source}");
+                }
+            }
             Step(frame);
         }
 
         void UpdateRemoteCursor(PointerFrame frame)
         {
-            cursor.SetActive(frame.valid && !frame.cancelSpell);
-            if (!cursor.activeSelf) return;
-            // Reuse the winning hit. An independent physics ray would miss the UI,
-            // health bars and grip, causing stereo disparity at the selection point.
-            Ray ray=frame.ray;
-            float depth=cursorDepth>0 ? cursorDepth : Vector3.Distance(ray.origin,orders.Board.position);
-            var target=ray.GetPoint(depth);
-            var eye=view.transform.position;
-            float size=Mathf.Clamp(Vector3.Distance(eye,target)*.007f,.003f,.012f);
-            cursor.transform.position=Vector3.MoveTowards(target,eye,size*.8f);
-            cursor.transform.localScale=Vector3.one*size;
-            cursorMaterial.color=frame.down ? new Color(1f,.68f,.10f) : new Color(.35f,1f,1f);
+            if (!frame.valid || frame.cancelSpell) { cursor.Hide(); return; }
+            float depth=cursorDepth>0 ? cursorDepth : Vector3.Distance(frame.ray.origin,orders.Board.position);
+            cursor.Show(frame.ray,frame.ray.GetPoint(depth),frame.down,frame.handSide);
+        }
+
+        // A short stationary press picks an actor or spell. Continue showing its
+        // normal drag preview until a second press, cancellation or timeout.
+        void ResolveTap(ref PointerFrame frame)
+        {
+            if (!frame.valid || frame.cancelSpell) return;
+            double now=Time.unscaledTimeAsDouble;
+            if (waitingForTarget)
+            {
+                if (now>=targetDeadline || input.Source!=tapSource || orders.EntryLocked ||
+                    (captured>=0 && !orders.Planning) || (captured<0 && !spellBook.Aiming))
+                {
+                    frame.valid=false;
+                    input.Clear();
+                    return;
+                }
+                frame.zoomStep=0;
+                if (frame.pinchEdges!=0)
+                {
+                    waitingForTarget=false;
+                    if (prompt) prompt.enabled=false;
+                    frame.down=false;
+                    frame.pinches=frame.pinchEdges=0;
+                    input.Clear(); // Swallow the physical release of this confirmation.
+                }
+                else frame.down=true;
+                return;
+            }
+            if (frame.pinchEdges!=0)
+            {
+                tapRay=frame.ray;
+                tapDeadline=now+.4;
+                tapSource=input.Source;
+                tapEligible=true;
+            }
+            if (!tapEligible) return;
+            if (now>tapDeadline || (moved && captured>=0) || input.Source!=tapSource ||
+                (tapRay.GetPoint(.8f)-frame.ray.GetPoint(.8f)).sqrMagnitude>.014f*.014f)
+                tapEligible=false;
+            if (!frame.down)
+            {
+                if (tapEligible && (captured>=0 || spellBook.Aiming))
+                {
+                    waitingForTarget=true;
+                    targetDeadline=now+4;
+                    frame.down=true;
+                    ShowPrompt("再点目标确认，按 X 取消","Tap a target or press X to cancel");
+                }
+                tapEligible=false;
+            }
         }
 
         internal void Step(PointerFrame frame)
         {
             cursorDepth=0f;
+            if (frame.remote) ResolveTap(ref frame);
             Dispatch(frame);
-            if (cursor && frame.remote) UpdateRemoteCursor(frame);
+            if (cursor!=null && frame.remote) UpdateRemoteCursor(frame);
         }
 
         void Dispatch(PointerFrame frame)
@@ -410,7 +537,7 @@ namespace Battleheart
         void TraceGesture(string result)
         {
             var selected=orders.TapFeedbackHero;
-            var source=cursor ? input.Source.ToString() : handSource.ToString();
+            var source=cursor!=null ? input.Source.ToString() : handSource.ToString();
             Debug.Log($"BATTLEHEART_GESTURE {result} hero={heldHero?.name} selected={selected?.name} source={source} heldPeakMm={peakHeldTravel*1000f:F0}");
         }
 
@@ -429,10 +556,17 @@ namespace Battleheart
             retryOwner=-1;
             if (healthDisplay) { healthDisplay.SetFocus(null); healthDisplay.ResetSkillInput(); }
             wasDown = false;
-            if (cursor) cursor.SetActive(false);
+            if (waitingForTarget && prompt) prompt.enabled=false;
+            waitingForTarget=tapEligible=false;
+            cursor?.Hide();
         }
         void OnApplicationPause(bool paused) { if (paused) Cancel(); }
         void OnApplicationFocus(bool focused) { if (!focused) Cancel(); }
-        void OnDisable() => Cancel();
+        void OnDisable()
+        {
+            Cancel();
+            handVisual?.Hide();
+            if (trackingPaused && orders) PauseForTracking(false);
+        }
     }
 }

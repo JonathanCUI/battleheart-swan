@@ -76,6 +76,7 @@ namespace Battleheart
         double fireLandsAt = double.PositiveInfinity;
         Vector3 firePoint;
         int held = -1;
+        internal bool Aiming => held>=0;
         Vector3 pressPoint;
         bool moved, mouseDrag, remoteDrag, waitForRelease;
         double openSince = -1, pulseStarted;

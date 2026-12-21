@@ -78,9 +78,35 @@ public static class SwanSceneCheck
                 "Do not change aim source at release");
             Read(true);
             var cancelled=Read(true,cancel:true);
-            Expect(cancelled.cancelSpell && !cancelled.valid && !Read(true).valid,"O cancels and disarms");
+            Expect(cancelled.cancelSpell && !cancelled.valid && !Read(true).valid,"X cancels and disarms");
             input.RequestRecenter();
             Expect(input.ConsumeOriginChange() && !input.ConsumeOriginChange(),"One recenter per request");
+            Expect(!input.CheckDoubleO(true,2) && !input.CheckDoubleO(true,2.1) &&
+                !input.CheckDoubleO(false,2.15) && input.CheckDoubleO(true,2.21) &&
+                !input.ConsumeOriginChange(),"O double-click centers only the ray, not the table");
+            Expect(!input.CheckDoubleO(false,2.3) && !input.CheckDoubleO(true,2.4) &&
+                !input.CheckDoubleO(false,2.5) && !input.CheckDoubleO(true,3) &&
+                !input.CheckDoubleO(false,3.1) && input.CheckDoubleO(true,3.4),
+                "O consumes a pair, expires a single press and allows a 400 ms double tap");
+            input.Clear();
+            var hand=new RokidHandInput();
+            bool Filter(bool down,double time,int which,Ray sample,out bool pressed) =>
+                hand.Filter(sample,down,which,time,out _,out pressed,out _);
+            Expect(!Filter(true,0,1,aim,out _) && !Filter(false,.01,1,aim,out _) &&
+                Filter(false,.10,1,aim,out bool heldOpen) && !heldOpen,"Require open hand before pinch");
+            Expect(Filter(true,.11,1,aim,out bool bounced) && !bounced &&
+                Filter(true,.14,1,aim,out bool pressed) && pressed,"Debounced pinch");
+            Expect(Filter(false,.15,1,head,out bool ending) && ending &&
+                hand.Filter(head,false,1,.18,out var final,out bool released,out int side) &&
+                side==1 && !released && final.direction==aim.direction,"Open fingers keep the aimed point");
+            Expect(!Filter(false,.2,-1,aim,out _),"Drop hand on lost pose");
+            PointerFrame Choose(bool down,int which,bool button=false) =>
+                input.ChooseRay(head,head,true,button,false,0,aim,down,which,5);
+            Expect(Choose(false,0).valid && Choose(true,0).pinchEdges==4 &&
+                input.Source==AimSource.LeftHand && !Choose(false,1).valid,"Changing hands cancels");
+            Expect(Choose(false,1).valid && Choose(true,1).down && !Choose(true,1,true).valid &&
+                !Choose(false,-1,true).valid,"Do not hand off a pinch to a held controller");
+            Expect(Choose(false,-1).valid && Choose(false,-1,true).pinchEdges==4,"Controller recovers after neutral");
             Debug.Log("ROKID_INPUT_OK");
         }
         finally { Object.DestroyImmediate(obj); }
@@ -104,7 +130,7 @@ public static class SwanSceneCheck
         // Let the Editor finish startup callbacks before Play Mode reloads the domain.
         EditorApplication.delayCall+=()=>
         {
-            try { RunJungle(".Rokid"); }
+            try { RunRokidInput(); RunJungle(".Rokid"); }
             catch (Exception ex) { Debug.LogException(ex); Finish(1); }
         };
     }
@@ -430,11 +456,11 @@ public static class SwanSceneCheck
         }
         var encounter=orders.GetComponent<PlazaEncounter>();
         var input=eye.GetComponent<SwanPointer>();
-        void Aim(Vector3 target,bool select=false,bool cancel=false,int zoom=0)
+        void Aim(Vector3 target,bool select=false,bool cancel=false,int zoom=0,int hand=-1)
         {
             // Deliberately offset the ray from the eye to catch depth/parallax mistakes.
             var origin=eye.transform.position+new Vector3(.09f,-.12f,.08f);
-            pointer.Step(input.SampleRemote(Sight(target),new Ray(origin,target-origin),select,cancel,zoom));
+            pointer.Step(input.SampleRemote(Sight(target),new Ray(origin,target-origin),select,cancel,zoom,hand));
         }
         void Click(Vector3 target)
         {
@@ -451,6 +477,26 @@ public static class SwanSceneCheck
             Expect(guide.Interactive && orders.EntryLocked,"Hover must not dismiss the Station guide");
             var cursor=GameObject.Find("Station Pro cursor");
             Expect(cursor && Vector3.Distance(cursor.transform.position,enter)<.01f,"Cursor on Enter camp");
+            var beam=cursor.GetComponentInChildren<RokidRayVisual>();
+            Vector3[] points=null;
+            Expect(beam && beam.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals.XRInteractorLineVisual>().enabled &&
+                beam.GetLinePoints(ref points,out int count) && count==2 &&
+                Vector3.Distance(points[0],points[1])>.3f && Vector3.Distance(points[1],enter)<.025f,
+                "Rokid SDK beam spans the scene and terminates at the guide");
+            var models=new RokidHandVisual(eye);
+            var joints=new Vector3[26];
+            joints[0]=Vector3.forward*.4f;
+            for (int f=0;f<5;f++)
+                for (int j=0;j<4;j++)
+                    joints[2+5*f+j]=new Vector3((2-f)*.019f,.07f+j*.021f,.4f);
+            models.DrawJoints(0,joints,false);
+            models.DrawJoints(1,joints,true);
+            Expect(models.VisibleMask==3,"Render open and pinching hand models");
+            models.DrawJoints(1,null,false);
+            Expect(models.VisibleMask==1,"Remove only the hand that loses tracking");
+            models.Hide();
+            Expect(models.VisibleMask==0,"Hide hands when tracking stops");
+            models.Dispose();
             Click(enter);
             Expect(!guide.Interactive && received==0,"Enter camp without issuing an order");
             phase=1;
@@ -472,7 +518,7 @@ public static class SwanSceneCheck
         {
             Expect(received==1,"Exactly one move");
             if (Vector3.Distance(initial,knight.transform.position)<.008f) return;
-            Debug.Log("ROKID_SCENE_OK placement, guide, difficulty, zoom, recenter, tracking loss, cancel, shield, knight move");
+            Debug.Log("ROKID_SCENE_OK beam, guide, difficulty, zoom, recenter, tracking loss, cancel, hand shield, two-tap spell, knight move");
             Finish(0);
             return;
         }
@@ -497,6 +543,10 @@ public static class SwanSceneCheck
         var bar=Panel(knight).position;
         initial=knight.transform.position;
         var goal=ReachableOffset(knight.transform,4f);
+        orders.PauseForTracking(true);
+        Expect(Time.timeScale==0,"Missing tracking pauses battle");
+        orders.PauseForTracking(false);
+        Expect(Mathf.Approximately(Time.timeScale,1),"Battle clock recovers");
         Aim(bar);
         var cursorOnBar=GameObject.Find("Station Pro cursor");
         Expect(cursorOnBar && Vector3.Distance(cursorOnBar.transform.position,bar)<.012f,"Cursor follows bar depth");
@@ -505,7 +555,7 @@ public static class SwanSceneCheck
         Aim(goal,true);
         Aim(goal,true,true);
         Aim(goal);
-        Expect(!orders.Planning && received==0 && Mathf.Approximately(Time.timeScale,1f),"O cancels order");
+        Expect(!orders.Planning && received==0 && Mathf.Approximately(Time.timeScale,1f),"X cancels order");
         Aim(bar);
         Aim(bar,true);
         Aim(goal,true);
@@ -516,11 +566,20 @@ public static class SwanSceneCheck
             "No command or new drag while Select is held across a tracking gap");
         Aim(bar);
         var ward=board.Find("Palm spells/Ward").position;
-        Aim(ward);
-        Aim(ward,true);
-        Aim(initial,true);
-        Aim(initial);
+        Aim(ward,hand:0);
+        Aim(ward,true,hand:0);
+        Aim(initial,true,hand:0);
+        Aim(initial,hand:0);
         Expect(knight.Shielded && received==0,"Cast shield on knight without moving him");
+        var rally=board.Find("Palm spells/Rally").position;
+        Click(rally);
+        Expect(pointer.WaitingForTarget && !knight.Inspired,"Select spell without casting");
+        Click(initial);
+        Expect(!pointer.WaitingForTarget && knight.Inspired,"Second click casts the spell");
+        Click(bar);
+        Expect(pointer.WaitingForTarget && orders.Planning,"Tap to pick a hero");
+        Aim(goal,cancel:true);
+        Expect(!pointer.WaitingForTarget && !orders.Planning && received==0,"Cancel two-tap command");
         Aim(bar);
         Aim(bar,true);
         Aim(goal,true);

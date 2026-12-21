@@ -96,16 +96,21 @@ namespace Battleheart
             transform.localRotation=Quaternion.Euler(13,0,0);
             group=gameObject.AddComponent<CanvasGroup>();
             group.alpha=0;
-            CampArt.Picture(transform,"Camp frame",CampArt.UV(0,0,1280,720),0,0,1920,1080);
+            // The central field between the crest and lower leaves spans roughly
+            // y=245..515 on the atlas. Keep the button below that field.
+            CampArt.Picture(transform,"Camp frame",CampArt.UV(0,0,1280,720),0,50,2240,1260);
             stationFont=Font.CreateDynamicFontFromOSFont(
-                new[] { "Noto Sans CJK SC", "Noto Sans SC", "Droid Sans Fallback" }, 50);
-            bool chinese=stationFont && stationFont.HasCharacter('棋');
+                new[] { "Noto Sans CJK SC", "Noto Sans SC", "Droid Sans Fallback",
+                        "PingFang SC", "Microsoft YaHei" }, 50);
+            bool chinese=stationFont && stationFont.HasCharacter('棋') && stationFont.HasCharacter('捏');
             var font=chinese ? stationFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            void Line(float y, string zh, string en, bool title=false)
+            var gold=new Color(1f,.91f,.66f);
+            var mint=new Color(.68f,1f,.87f);
+            void Line(float y, string zh, string en, Color tint, bool title=false)
             {
                 var label=new GameObject("Station controls",typeof(RectTransform),typeof(Text)).GetComponent<Text>();
                 label.rectTransform.SetParent(transform,false);
-                label.rectTransform.sizeDelta=new Vector2(900,74);
+                label.rectTransform.sizeDelta=title ? new Vector2(700,68) : new Vector2(888,56);
                 label.rectTransform.anchoredPosition=new Vector2(0,y);
                 label.font=font;
                 label.fontSize=title ? 54 : 46;
@@ -113,14 +118,17 @@ namespace Battleheart
                 label.resizeTextMinSize=32;
                 label.resizeTextMaxSize=label.fontSize;
                 label.alignment=TextAnchor.MiddleCenter;
-                label.color=title ? new Color(1,.9f,.62f) : Color.white;
+                label.color=tint;
                 label.text=chinese ? zh : en;
                 label.raycastTarget=false;
             }
-            Line(131,"Station Pro 操作","Station Pro controls",true);
-            Line(45,"指向英雄，按住确认键拖至目标后松开","Hold Select on a hero, drag and release");
-            Line(-39,"点按技能图标，拖动左下方法术至战场","Click skills or drag spells from lower left");
-            Line(-123,"上键回正  ·  左右键缩放  ·  O 键取消","Up to recenter, Left/Right to zoom, O to cancel");
+            Line(188,"指挥英雄","Command your heroes",gold,true);
+            Line(116,"举起一只手，张开瞄准，捏合拖动后松开","Raise an open hand to aim. Pinch, drag and release.",Color.white);
+            Line(56,"或用主机瞄准英雄，按住确认键拖至目标","Or aim at a hero and hold Select to drag.",Color.white);
+            Line(-4,"也可先点英雄或法术，再点目标","Or tap a hero or spell, then tap a target.",Color.white);
+            Line(-75,"X 取消    双击 O 校准射线","X to cancel. Double-tap O to align the ray.",mint);
+            Line(-133,"上键重置棋盘    左右键缩放","Up resets the board. Left and Right zoom.",mint);
+            Line(-191,"下键切换自动手势与仅主机模式","Down switches between auto and controller only.",mint);
             next=Image("Enter camp",0,Row,460,153);
             next.uvRect=Tile(0,384,2);
         }

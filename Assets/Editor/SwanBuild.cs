@@ -9,6 +9,7 @@ using UnityEditor.XR.OpenXR.Features;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.XR.OpenXR;
+using UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals;
 
 public static class RokidBuild
 {
@@ -16,6 +17,40 @@ public static class RokidBuild
     const string Scene = "Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity";
     const string Apk = "Builds/Battleheart-Rokid-AR-Studio.apk";
     const string PackageId = "com.gdgeek.battleheart.rokid";
+    const string RayPrefab = "Assets/Resources/RokidSdkRay.prefab";
+
+    // Only take the SDK visual components. Its controller root also binds
+    // application exit, and a second interactor would pick through our menus.
+    [MenuItem("Battleheart/Refresh ray from Rokid SDK")]
+    public static void ImportRay()
+    {
+        var sdk=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.rokid.openxr/package.json");
+        var sample=Path.Combine(sdk.resolvedPath,"Samples~/Prefabs/RokidController.prefab");
+        var temp=AssetDatabase.GenerateUniqueAssetPath("Assets/Editor/RokidRayImport.prefab");
+        var beam=new GameObject("RokidSdkRay");
+        beam.SetActive(false);
+        try
+        {
+            File.Copy(sample,temp);
+            AssetDatabase.ImportAsset(temp,ImportAssetOptions.ForceSynchronousImport);
+            var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(temp);
+            var visual=prefab.GetComponentInChildren<XRInteractorLineVisual>(true);
+            if (!visual) throw new BuildFailedException("RokidController has no XRInteractorLineVisual.");
+            EditorUtility.CopySerialized(visual.GetComponent<LineRenderer>(),beam.AddComponent<LineRenderer>());
+            var line=beam.AddComponent<XRInteractorLineVisual>();
+            EditorUtility.CopySerialized(visual,line);
+            line.overrideInteractorLineLength=false;
+            line.overrideInteractorLineOrigin=false;
+            if (!PrefabUtility.SaveAsPrefabAsset(beam,RayPrefab))
+                throw new BuildFailedException("Could not save the Rokid controller ray.");
+            Debug.Log($"ROKID_SDK_RAY {sdk.version} {visual.name} width={line.lineWidth}");
+        }
+        finally
+        {
+            Object.DestroyImmediate(beam);
+            AssetDatabase.DeleteAsset(temp);
+        }
+    }
 
     [MenuItem("Battleheart/Configure Rokid AR Studio")]
     public static void Configure()
@@ -24,6 +59,7 @@ public static class RokidBuild
             throw new BuildFailedException("Switch to Android in Build Profiles or launch Unity with -buildTarget Android.");
         if (EditorApplication.isPlayingOrWillChangePlaymode)
             throw new BuildFailedException("Exit Play Mode before configuring Rokid AR Studio.");
+        if (!AssetDatabase.LoadAssetAtPath<GameObject>(RayPrefab)) ImportRay();
 
         var xr = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(Group);
         if (!xr || !xr.Manager)
@@ -45,6 +81,8 @@ public static class RokidBuild
         // This feature selects the Rokid runtime loader packaged in openxr_loader.aar.
         EnableFeature("com.rokid.openxr.feature");
         EnableFeature("com.unity.openxr.feature.input.rokidcontrollerprofile");
+        EnableFeature("com.unity.openxr.feature.input.rokidhandtrackingprofile");
+        EnableFeature("com.unity.openxr.feature.input.handtrackingsubsystem");
         settings.renderMode = OpenXRSettings.RenderMode.SinglePassInstanced;
         EditorUtility.SetDirty(settings);
 
@@ -60,7 +98,7 @@ public static class RokidBuild
         PlayerSettings.Android.optimizedFramePacing = false;
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
         AssetDatabase.SaveAssets();
-        Debug.Log($"ROKID_XR_READY {PackageId} OpenXR, Station Pro controller, {settings.renderMode}");
+        Debug.Log($"ROKID_XR_READY {PackageId} OpenXR, Station Pro controller, hand tracking, {settings.renderMode}");
     }
 
     static void EnableFeature(string id)
