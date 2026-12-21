@@ -10,7 +10,7 @@ namespace Battleheart
     public sealed class KnightPointer : MonoBehaviour
     {
         // The near edge stays in reach as the table grows around the grip.
-        internal const float TableScale = .01288f;
+        internal const float TableScale = .0148f;
         internal const float GripForward = .49f, GripBelowEyes = .22f;
         KnightOrders orders;
         PlazaHealthDisplay healthDisplay;
@@ -109,6 +109,7 @@ namespace Battleheart
             if (spellBook) spellBook.Notice-=ShowPrompt;
             cursor?.Dispose();
             handVisual?.Dispose();
+            Planes.Dispose();
             if (prompt && prompt.transform.parent) Destroy(prompt.transform.parent.gameObject);
             if (promptFont) Destroy(promptFont);
         }
@@ -252,6 +253,7 @@ namespace Battleheart
                 }
             }
             Step(frame);
+            if (cursor!=null) Planes.Preview(orders.Board,view.transform.parent,handle.Held,now);
         }
 
         void UpdateRemoteCursor(PointerFrame frame)
@@ -691,6 +693,7 @@ namespace Battleheart
             wasDown = false;
             if (waitingForTarget && prompt) prompt.enabled=false;
             waitingForTarget=tapEligible=false;
+            Planes.Hide();
             cursor?.Hide();
         }
         void OnApplicationPause(bool paused) { if (paused) { Planes.Stop(); Cancel(); } }

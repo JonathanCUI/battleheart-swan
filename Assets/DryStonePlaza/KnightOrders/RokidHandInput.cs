@@ -25,9 +25,12 @@ namespace Battleheart
 
         internal void Clear() => contacts[0]=contacts[1]=default;
 
-        internal bool TryRead(Camera view,int side,out Vector3 world,out bool pressed,out Vector3 tip)
+        // The return value describes the filtered grab only. A fingertip can
+        // already be usable while the grab is arming or the thumb is hidden.
+        internal bool TryRead(Camera view,int side,out Vector3 world,out bool pressed,out Vector3 tip,out bool canPoke)
         {
             tip=default;
+            canPoke=false;
             double now=Time.unscaledTimeAsDouble;
             if (hands==null || !hands.running)
             {
@@ -46,20 +49,45 @@ namespace Battleheart
                     XRHandSubsystem.UpdateSuccessFlags.RightHandJoints;
                 var hand=side==0 ? hands.leftHand : hands.rightHand;
                 if ((hands.updateSuccessFlags&updated)!=0 && hand.isTracked &&
-                    hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb) &&
                     hand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var index) &&
                     !IsFist(hand,index.position))
                 {
                     // Joint positions are relative to the tracking origin, not the head.
-                    var point=(index.position+thumb.position)*.5f;
                     var space=view.transform.parent;
                     tip=space ? space.TransformPoint(index.position) : index.position;
-                    if (space) point=space.TransformPoint(point);
-                    float gap=Vector3.Distance(index.position,thumb.position);
-                    return Filter(point,gap,side,now,out world,out pressed);
+                    bool hasThumb=hand.GetJoint(XRHandJointID.ThumbTip).TryGetPose(out var thumb);
+                    float gap=hasThumb ? Vector3.Distance(index.position,thumb.position) : float.NaN;
+                    // Veto a closing pinch immediately. A visible thumb joint
+                    // can still indicate a pinch when its tip disappears.
+                    bool pinching=hasThumb ? gap<OpenDistance :
+                        hand.GetJoint(XRHandJointID.ThumbDistal).TryGetPose(out var distal) &&
+                        Vector3.Distance(index.position,distal.position)<OpenDistance;
+                    canPoke=float.IsFinite(tip.sqrMagnitude) && !pinching &&
+                        IndexExtended(hand,index.position);
+                    if (hasThumb)
+                    {
+                        var point=(index.position+thumb.position)*.5f;
+                        if (space) point=space.TransformPoint(point);
+                        return Filter(point,gap,side,now,out world,out pressed);
+                    }
                 }
             }
             return Filter(default,float.NaN,side,now,out world,out pressed);
+        }
+
+        static bool IndexExtended(XRHand hand,Vector3 tip)
+        {
+            if (!hand.GetJoint(XRHandJointID.IndexProximal).TryGetPose(out var knuckle)) return false;
+            if (hand.GetJoint(XRHandJointID.IndexIntermediate).TryGetPose(out var joint))
+            {
+                var first=joint.position-knuckle.position;
+                var rest=tip-joint.position;
+                // Allow a relaxed bend of up to 60 degrees, independent of hand size.
+                return Vector3.Dot(first,rest)>.5f*first.magnitude*rest.magnitude;
+            }
+            // Some providers can lose the middle joint behind the fingertip.
+            return hand.GetJoint(XRHandJointID.Wrist).TryGetPose(out var wrist) &&
+                (tip-wrist.position).sqrMagnitude>1.6f*(knuckle.position-wrist.position).sqrMagnitude;
         }
 
         // A closed fist can bring thumb and index together too. Compare each

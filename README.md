@@ -6,7 +6,7 @@
 
 ## 开始游戏
 
-戴好眼镜并连接 Station Pro，面向前方等待 6DoF 头部跟踪稳定。略微低头约 20° 找到棋盘。近侧握把默认在眼前 49 cm、下方 22 cm，可下令区域约 45 × 25 cm。可直接捏住横杆拉近棋盘。
+戴好眼镜并连接 Station Pro，面向前方等待 6DoF 头部跟踪稳定。略微低头约 20° 找到棋盘。近侧握把默认在眼前 49 cm、下方 22 cm，可下令区域约 51 × 29 cm。可直接捏住横杆拉近棋盘。
 
 **先校准射线。** 看向前方，将主机对准视野中央，快速连按两次 **O**（间隔不超过 450 毫秒）。单按 O 不会取消当前操作。双击会结束未完成的拖动或选点，调用 Rokid 的主机姿态校准，不重新摆放棋盘。
 
@@ -22,7 +22,7 @@
 
 **戳按钮时**，将食指从按钮前方伸向图标，按下后退回约 2 厘米再戳。手指停留在按钮上不会连续触发。
 
-**吸附到桌面时**，先看向桌面，让眼镜识别水平面。用手或主机抓住横杆，把沙盘移到桌面上方 10 厘米内再松开。识别到沙盘底部中心正下方的水平面时，底座会贴上最近的平面，朝向和缩放保持不变。看到“沙盘已贴合平面”表示成功。没有识别到合适的平面时，沙盘会停在松开的位置。吸附只在松开横杆时触发，X 取消或追踪丢失都不会吸附。
+**吸附到桌面时**，先看向桌面，让眼镜识别水平面。用手或主机抓住横杆，把沙盘移到桌面上方 10 厘米内再松开。只有抓住横杆时才显示扫描结果。半透明蓝色和边线标出已识别的水平面，绿色表示此时松手就能吸附。放下、取消或追踪中断后会立即隐藏。识别到沙盘底部中心正下方的水平面时，底座会贴上最近的平面，朝向和缩放保持不变。看到“沙盘已贴合平面”表示成功。没有识别到合适的平面时，沙盘会停在松开的位置。吸附只在松开横杆时触发，X 取消或追踪丢失都不会吸附。
 
 主机还可以先点选英雄或法术，4 秒内再点目标。法术的灰圈表示没有有效目标，空放不会消耗冷却时间。护盾和强化需要覆盖己方英雄，火雨需要覆盖敌人。
 
@@ -56,10 +56,12 @@
 ```sh
 "$UNITY_EDITOR_PATH" -batchmode -nographics -quit -projectPath "$PWD" -buildTarget Android -executeMethod SwanSceneCheck.RunRokidInput -logFile -
 "$UNITY_EDITOR_PATH" -batchmode -nographics -projectPath "$PWD" -buildTarget Android -executeMethod SwanSceneCheck.RunRokidScene -logFile -
-"$UNITY_EDITOR_PATH" -batchmode -nographics -quit -projectPath "$PWD" -buildTarget Android -executeMethod RokidBuild.FlatJungle -logFile -
+"$UNITY_EDITOR_PATH" -batchmode -quit -projectPath "$PWD" -buildTarget Android -executeMethod RokidBuild.FlatJungle -logFile -
 ```
 
 第二条命令加载丛林战场并在 Play 模式模拟 Station Pro。脚本会在检查结束后主动退出，请勿加 `-quit`。成功时日志输出 `ROKID_SCENE_OK`。检查覆盖 O 双击与长按、射线起止点、模拟双手的显示与隐藏、进入营地、食指戳选难度、缩放与回正、平面投影边界和 10 厘米吸附距离、取消和丢失追踪、保持主机指向时抓取法术、空放后重试、抓住握把、二次点选、手和主机分别下令及骑士实际移动。
+
+打包时保留图形设备以便 Unity 生成 Android 启动图标。启动页和 Android 自适应图标使用同一份 CJC 标志，Unity 导入时反转 RGB 并保留透明度，背景为黑色。
 
 Windows PowerShell 对应命令为 `./Build.ps1 -Task Check`、`./Build.ps1 -Task CheckScene` 和 `./Build.ps1 -Task Build`。产物是 `Builds/Battleheart-Rokid-AR-Studio.apk`，包名 `com.gdgeek.battleheart.rokid`，ARM64、IL2CPP、OpenGLES3。仓库不包含 SDK 压缩包、签名密钥或构建产物。
 
@@ -77,7 +79,7 @@ adb -s SERIAL logcat -s Unity
 
 - 在引导页双击 O。检查两次 `ROKID_O` 和一次 `ROKID_RAY_RECENTER result=0`，确认射线回到前方且棋盘不移动。单按或长按一次不应取消选择。
 - 张开一只手，观察 `ROKID_HANDS mask`（1 左、2 右、3 双手）。保持主机指向别处，捏住英雄、握把或法术。查看 `ROKID_GRAB`（side=0 左手，side=1 右手）和 `ROKID_SELECT source=Controller`，确认手部抓取与主机点选相互独立。
-- 用左右手食指戳按菜单与技能，核对 `ROKID_POKE`。检查 `ROKID_PLANES horizontal` 数量。把沙盘移到真实桌面上方，在 10 厘米以内与以外各松手一次，核对 `ROKID_SNAP dropMm` 或 `ROKID_SNAP skipped`，缩放后底座应继续贴住桌面。
+- 用左右手食指戳按菜单与技能，核对 `ROKID_POKE`。检查 `ROKID_PLANES horizontal` 数量。仅在抓住横杆时显示平面，检查蓝色与绿色切换，松手后不应残留。把沙盘移到真实桌面上方，在 10 厘米以内与以外各松手一次，核对 `ROKID_SNAP dropMm` 或 `ROKID_SNAP skipped`，缩放后底座应继续贴住桌面。
 - 冷启动后能看到双目一致的操作引导。横向移动头部时棋盘保持空间位置。回正、切出和恢复后可以继续操作。
 - 按住英雄移动时战斗降到 20% 速度。松开只执行一次。拖动中按 X、丢失输入或切到后台不会误下令，恢复后时间倍率正常。
 - 核对三种法术的预览、松手施放、取消和冷却。测试六波战斗、结算和重开，检查火雨、阴影与血条在双眼下的可读性。

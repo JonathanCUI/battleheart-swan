@@ -88,6 +88,19 @@ public static class RokidBuild
         EditorUtility.SetDirty(settings);
 
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
+        // Both XR splash and launcher use the same inverted CJC mark. Keep
+        // alpha intact so no opaque white square is projected into the glasses.
+        const string markPath="Assets/Branding/CJC-Studio-Transparent.png";
+        var mark=AssetDatabase.LoadAssetAtPath<Texture2D>(markPath);
+        if (!mark) throw new BuildFailedException("Missing launcher logo "+markPath);
+        PlayerSettings.SplashScreen.backgroundColor=Color.black;
+        foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
+        {
+            var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+            foreach (var icon in icons)
+                icon.SetTextures(Enumerable.Repeat(mark, icon.maxLayerCount).ToArray());
+            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+        }
         PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
         PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -133,3 +146,28 @@ public static class RokidBuild
         Debug.Log($"ROKID_APK_OK {Apk} {report.summary.totalSize} bytes");
     }
 }
+
+#if UNITY_ANDROID
+// Android 10+ uses the adaptive launcher resource. Set the background color
+// explicitly, and keep the white mark within the launcher's mask safe zone.
+public sealed class RokidLauncher : UnityEditor.Android.IPostGenerateGradleAndroidProject
+{
+    public int callbackOrder => 100;
+
+    public void OnPostGenerateGradleAndroidProject(string path)
+    {
+        if (PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android)!="com.gdgeek.battleheart.rokid") return;
+        var res=Path.Combine(path,"..","launcher","src","main","res");
+        var folder=Path.Combine(res,"mipmap-anydpi-v26");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder,"app_icon.xml"),
+            @"<adaptive-icon xmlns:android=""http://schemas.android.com/apk/res/android"">
+    <background android:drawable=""@android:color/black""/>
+    <foreground>
+        <inset android:drawable=""@mipmap/ic_launcher_foreground"" android:inset=""14%""/>
+    </foreground>
+</adaptive-icon>");
+        Debug.Log("ROKID_LAUNCHER black background, CJC foreground");
+    }
+}
+#endif

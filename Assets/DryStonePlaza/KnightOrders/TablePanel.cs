@@ -25,7 +25,7 @@ namespace Battleheart
             sampledAt=now;
             var local=panel.InverseTransformPoint(position);
             local.z=Vector3.Dot(position-panel.position,panel.forward);
-            float contact=remote ? -.005f : -.002f;
+            float contact=remote ? -.010f : -.002f;
             float fraction=float.PositiveInfinity;
             if (armed && previous.z<contact && local.z>=contact)
             {
@@ -37,7 +37,7 @@ namespace Battleheart
                     hit=Vector3.Lerp(previous,local,fraction);
                 }
             }
-            if (local.z<(remote ? -.014f : -.012f))
+            if (local.z<(remote ? -.019f : -.012f))
             {
                 armed=true;
                 armedAt=position;
@@ -66,12 +66,12 @@ namespace Battleheart
             if (!float.IsFinite(fraction)) return None;
             int action=Hit(p);
             if (!remote || action!=None) return action;
-            // Allow a 3 mm miss at an outer edge. Never guess between adjacent
+            // Allow a 5 mm miss at an outer edge. Never guess between adjacent
             // difficulty options or between a difficulty and the start button.
             for (int i=0;i<4;i++)
             {
                 var axis=i<2 ? transform.right : transform.up;
-                int candidate=Hit(p+transform.InverseTransformVector(axis*((i%2==0) ? .003f : -.003f)));
+                int candidate=Hit(p+transform.InverseTransformVector(axis*((i%2==0) ? .005f : -.005f)));
                 if (candidate==None) continue;
                 if (action!=None && action!=candidate) return None;
                 action=candidate;

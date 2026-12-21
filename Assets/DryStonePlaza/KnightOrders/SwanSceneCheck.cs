@@ -467,9 +467,15 @@ public static class SwanSceneCheck
             Plane(3,.04f,.65f);
             Plane(4,.04f,0,AR.PlaneAlignment.Vertical);
             Plane(5,.04f,0,AR.PlaneAlignment.HorizontalUp,AR.TrackingState.Limited);
-            Expect(!planes.Snap(board,null) && board.position==saved,
+            planes.Preview(board,null,false,0);
+            Expect(!planes.Showing,"Never display scanned planes on an idle board");
+            planes.Preview(board,null,true,.1);
+            Expect(planes.Showing && !planes.Ready,"Out-of-range surfaces appear only during a grab");
+            Expect(!planes.Snap(board,null) && board.position==saved && !planes.Showing,
                 "No snap beyond 10 cm, above the board, outside an edge, on a wall or on a lost plane");
             Plane(6,.10f);
+            planes.Preview(board,null,true,.2);
+            Expect(planes.Showing && planes.Ready,"Snap preview turns green at the release threshold");
             Expect(planes.Snap(board,null) && Vector3.Distance(board.position,saved-Vector3.up*.1f)<.0001f,
                 "Base snaps at exactly 10 cm");
             board.position=saved;
@@ -480,8 +486,10 @@ public static class SwanSceneCheck
                 handSide=-1, down=true, pinches=4, pinchEdges=4 };
             handle.Step(down,12,eye.transform.position);
             Expect(handle.Held && board.position==saved,"No snap during grip drag");
+            planes.Preview(board,null,handle.Held,.3);
             handle.Cancel();
-            Expect(board.position==saved && !handle.Snapped,"Cancelling the grip cannot snap");
+            planes.Preview(board,null,handle.Held,.31);
+            Expect(!planes.Showing && board.position==saved && !handle.Snapped,"Cancelling the grip cannot snap");
             handle.Step(down,12,eye.transform.position);
             down.down=false;
             down.pinchEdges=down.pinches=0;
@@ -494,7 +502,7 @@ public static class SwanSceneCheck
                 Vector2.zero,Vector2.up,Vector2.right },Unity.Collections.Allocator.Temp))
                 Expect(RokidTablePlanes.Contains(outline,new Vector2(.12f,.12f)) &&
                     !RokidTablePlanes.Contains(outline,new Vector2(.8f,.8f)),"Polygon cuts off empty corners");
-            Debug.Log("ROKID_SNAP_OK range, nearest, release, cancel, zoom, boundary");
+            Debug.Log("ROKID_SNAP_OK held-only preview, range, nearest, release, cancel, zoom, boundary");
         }
         finally
         {
