@@ -64,6 +64,9 @@ namespace Battleheart
             part.transform.localScale=new Vector3(diameter,length*.5f,diameter);
         }
 
+        internal bool NearGrip(Vector3 point) =>
+            (pickArea.ClosestPoint(point)-point).sqrMagnitude<=.021f*.021f;
+
         internal bool Step(PointerFrame frame,float nearest,Vector3 eye)
         {
             // A missed tip sample must not turn a two-hand pinch into a one-hand move.
@@ -72,7 +75,9 @@ namespace Battleheart
                 rebase=true;
                 return true;
             }
-            bool looking=pickArea.Raycast(frame.ray,out var hit,nearest);
+            bool direct=frame.remote && frame.handSide>=0;
+            RaycastHit hit=default;
+            bool looking=direct ? NearGrip(frame.hand) : pickArea.Raycast(frame.ray,out hit,nearest);
             HoverDepth=looking ? hit.distance : 0f;
             int previous=held;
             int joining=(previous!=0 || looking) ? frame.pinchEdges : 0;
@@ -81,7 +86,7 @@ namespace Battleheart
             if (held==0) return previous!=0 || looking;
             if (previous==0)
             {
-                grabWorld=hit.point;
+                grabWorld=direct ? frame.hand : hit.point;
                 grabLocal=board.InverseTransformPoint(grabWorld);
                 mouseDepth=hit.distance;
             }
@@ -102,7 +107,7 @@ namespace Battleheart
             }
             else
             {
-                var hand=(frame.mouse || frame.remote) ? frame.ray.GetPoint(mouseDepth) : held==1 ? frame.leftHand : frame.rightHand;
+                var hand=direct ? frame.hand : (frame.mouse || frame.remote) ? frame.ray.GetPoint(mouseDepth) : held==1 ? frame.leftHand : frame.rightHand;
                 if (!changed) grabWorld+=hand-previousHand;
                 previousHand=hand;
                 if (changed) return true;

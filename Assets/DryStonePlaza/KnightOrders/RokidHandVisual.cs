@@ -28,7 +28,7 @@ namespace Battleheart
             models[1]=new HandMesh("Rokid right hand",material);
         }
 
-        internal void Draw(int pinchingSide)
+        internal void Draw(int pinchingMask)
         {
             if (source==null || !source.running)
             {
@@ -55,7 +55,7 @@ namespace Battleheart
                     valid=hand.GetJoint(XRHandJointIDUtility.FromIndex(i)).TryGetPose(out var pose);
                     points[i]=space ? space.TransformPoint(pose.position) : pose.position;
                 }
-                DrawJoints(side,valid ? points : null,side==pinchingSide);
+                DrawJoints(side,valid ? points : null,(pinchingMask & (1<<side))!=0);
             }
         }
 

@@ -190,16 +190,17 @@ namespace Battleheart
             return winner;
         }
 
-        internal UnitHealth NearPinch(Vector3 pinch)
+        internal UnitHealth NearPinch(Vector3 pinch,bool directGrab=false)
         {
             float scale=knightOrders.Board.TransformVector(Vector3.up).magnitude;
-            float best=Mathf.Clamp(scale*.48f+.004f,.013f,.033f);
+            float best=directGrab ? .027f : Mathf.Clamp(scale*.48f+.004f,.013f,.033f);
             UnitHealth winner=null;
             foreach(var bar in heroes.Values)
             {
                 if(!CanFocus(bar.health) || !bar.panel.gameObject.activeInHierarchy) continue;
                 Vector3 feet=bar.health.transform.position;
-                if(pinch.y<feet.y-.008f || pinch.y>bar.panel.position.y+.006f) continue;
+                float margin=directGrab ? .023f : .006f;
+                if(pinch.y<feet.y-(directGrab ? margin : .008f) || pinch.y>bar.panel.position.y+margin) continue;
                 float gap=Vector3.ProjectOnPlane(pinch-feet,Vector3.up).magnitude;
                 if(gap>=best) continue;
                 best=gap;

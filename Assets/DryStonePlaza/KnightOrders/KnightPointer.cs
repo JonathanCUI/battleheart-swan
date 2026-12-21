@@ -9,8 +9,9 @@ namespace Battleheart
     [RequireComponent(typeof(KnightOrders))]
     public sealed class KnightPointer : MonoBehaviour
     {
-        internal const float TableScale = .0205f;
-        internal const float GripForward = .90f, GripBelowEyes = .40f;
+        // Keep the same apparent board size while bringing its front edge within arm's reach.
+        internal const float TableScale = .0112f;
+        internal const float GripForward = .49f, GripBelowEyes = .22f;
         KnightOrders orders;
         PlazaHealthDisplay healthDisplay;
         UnitHealth heldHero, recentHero;
@@ -24,6 +25,8 @@ namespace Battleheart
         Camera view;
         SwanPointer input;
         int captured = -1;
+        int grabSide=-1;
+        bool consumeSelect;
         Vector3 pressedPoint, handOrigin, handDelta, pendingDrag;
         DragHandSource handSource;
         bool rebaseHand;
@@ -92,6 +95,7 @@ namespace Battleheart
             cursor=RokidRayVisual.Create(view);
             handVisual=new RokidHandVisual(view);
             input.Notice+=ShowPrompt;
+            spellBook.Notice+=ShowPrompt;
 #if !UNITY_EDITOR
             Application.targetFrameRate = 90;
 #endif
@@ -100,6 +104,7 @@ namespace Battleheart
         void OnDestroy()
         {
             if (input) input.Notice-=ShowPrompt;
+            if (spellBook) spellBook.Notice-=ShowPrompt;
             cursor?.Dispose();
             handVisual?.Dispose();
             if (prompt && prompt.transform.parent) Destroy(prompt.transform.parent.gameObject);
@@ -204,7 +209,6 @@ namespace Battleheart
 
         void Update()
         {
-            input.LockController=waitingForTarget && tapSource==AimSource.Controller;
             var frame = input.Read();
             double now=Time.unscaledTimeAsDouble;
             if (prompt && prompt.enabled && !trackingPaused && now>=hidePromptAt) prompt.enabled=false;
@@ -226,7 +230,7 @@ namespace Battleheart
                     input.RequestRecenter();
                 }
                 if (UpdateTablePlacement(true,now)) return;
-                if (input.HandsEnabled) handVisual.Draw(frame.valid && frame.down ? frame.handSide : -1);
+                if (input.HandsEnabled) handVisual.Draw(frame.grabDown);
                 else handVisual.Hide();
                 if (handVisual.VisibleMask!=lastHandMask && now>=nextHandLog)
                 {
@@ -242,7 +246,7 @@ namespace Battleheart
         {
             if (!frame.valid || frame.cancelSpell) { cursor.Hide(); return; }
             float depth=cursorDepth>0 ? cursorDepth : Vector3.Distance(frame.ray.origin,orders.Board.position);
-            cursor.Show(frame.ray,frame.ray.GetPoint(depth),frame.down,frame.handSide);
+            cursor.Show(frame.ray,frame.ray.GetPoint(depth),frame.down);
         }
 
         // A short stationary press picks an actor or spell. Continue showing its
@@ -299,9 +303,98 @@ namespace Battleheart
         internal void Step(PointerFrame frame)
         {
             cursorDepth=0f;
-            if (frame.remote) ResolveTap(ref frame);
+            if (frame.remote)
+            {
+                if (!frame.down) consumeSelect=false;
+                if (consumeSelect) { frame.down=false; frame.pinches=frame.pinchEdges=0; }
+                if (!frame.cancelSpell && StepDirectGrab(frame))
+                {
+                    // The controller can still point while a grab owns the command.
+                    // A press held through release cannot issue a second command.
+                    if (frame.down) consumeSelect=true;
+                    if (frame.valid)
+                    {
+                        if (Physics.Raycast(frame.ray,out var hit,view.farClipPlane,
+                            Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide))
+                            cursorDepth=hit.distance;
+                        if (healthDisplay.PickHeroBar(frame.ray,cursorDepth>0 ? cursorDepth : view.farClipPlane,out var bar))
+                            cursorDepth=Vector3.Dot(bar-frame.ray.origin,frame.ray.direction);
+                    }
+                    UpdateRemoteCursor(frame);
+                    return;
+                }
+                ResolveTap(ref frame);
+            }
             Dispatch(frame);
             if (cursor!=null && frame.remote) UpdateRemoteCursor(frame);
+        }
+
+        // Only physical contact starts a hand action. No hand aim pose, gaze
+        // target, controller hover or remote tap can substitute for contact.
+        bool StepDirectGrab(PointerFrame inputFrame)
+        {
+            bool start=grabSide<0;
+            if (start)
+            {
+                if (inputFrame.grabEdges==0 || inputFrame.down || wasDown || captured>=0 ||
+                    waitingForTarget || spellBook.Aiming || handle.Held) return false;
+                for (int side=0;side<2;side++)
+                {
+                    if ((inputFrame.trackedGrabs & inputFrame.grabEdges & (1<<side))==0) continue;
+                    var contact=side==0 ? inputFrame.leftHand : inputFrame.rightHand;
+                    if (encounter && encounter.Panel)
+                    {
+                        if (!encounter.Panel.TryGrab(contact)) continue;
+                        Debug.Log($"ROKID_GRAB side={side} target=menu");
+                        return true;
+                    }
+                    if (orders.EntryLocked) continue;
+                    if (spellBook.NearBadge(contact) || handle.NearGrip(contact))
+                    {
+                        grabSide=side;
+                        break;
+                    }
+                    var hero=healthDisplay.NearPinch(contact,true);
+                    if (!hero || !orders.Begin(side,hero.gameObject)) continue;
+                    grabSide=captured=side;
+                    heldHero=hero;
+                    direct=true;
+                    grabFeet=orders.Board.InverseTransformPoint(hero.transform.position);
+                    handOrigin=contact;
+                    handDelta=pendingDrag=Vector3.zero;
+                    handSource=DragHandSource.PinchMidpoint;
+                    rebaseHand=moved=false;
+                    peakHeldTravel=0f;
+                    break;
+                }
+                if (grabSide<0) return false;
+                recentHero=null;
+                tapEligible=false;
+                healthDisplay.ResetSkillInput();
+                healthDisplay.SetFocus(heldHero);
+            }
+            int mask=1<<grabSide;
+            if ((inputFrame.trackedGrabs & mask)==0 || orders.EntryLocked)
+            {
+                Cancel("tracking");
+                return true;
+            }
+            bool down=(inputFrame.grabDown & mask)!=0;
+            var grab=new PointerFrame
+            {
+                remote=true, valid=true, handSide=grabSide,
+                hand=grabSide==0 ? inputFrame.leftHand : inputFrame.rightHand,
+                handSource=DragHandSource.PinchMidpoint,
+                owner=2, down=down, pinches=down ? 4 : 0, pinchEdges=start ? 4 : 0
+            };
+            if (captured>=0) DragHeroByHand(grab);
+            else if (handle.Held || (start && handle.NearGrip(grab.hand) && !spellBook.NearBadge(grab.hand)))
+                handle.Step(grab,0,view.transform.position);
+            else spellBook.Step(grab,true);
+            if (start)
+                Debug.Log($"ROKID_GRAB side={grabSide} target={(heldHero ? heldHero.name : handle.Held ? "grip" : "spell")}");
+            if (!down) { grabSide=-1; wasDown=false; }
+            return true;
         }
 
         void Dispatch(PointerFrame frame)
@@ -345,20 +438,7 @@ namespace Battleheart
             // Keep mouse ray picking in the simulator, including its world-space target hits.
             if (captured>=0 && !frame.mouse && !frame.remote)
             {
-                if (frame.down)
-                {
-                    UpdateHeldHand(frame);
-                    if (moved)
-                    {
-                        var offset=handDelta;
-                        float distance=offset.magnitude;
-                        if (!direct && distance>PrecisionTravel)
-                            offset*=1f+(ReachGain-1f)*(distance-PrecisionTravel)/distance;
-                        orders.AimBoard(captured,grabFeet+orders.Board.InverseTransformVector(offset));
-                    }
-                }
-                else Release(); // Opening fingers never moves the last visible endpoint.
-                wasDown=frame.down;
+                DragHeroByHand(frame);
                 return;
             }
 
@@ -512,6 +592,24 @@ namespace Battleheart
             healthDisplay.SetFocus(null);
         }
 
+        void DragHeroByHand(PointerFrame frame)
+        {
+            if (frame.down)
+            {
+                UpdateHeldHand(frame);
+                if (moved)
+                {
+                    var offset=handDelta;
+                    float distance=offset.magnitude;
+                    if (!direct && distance>PrecisionTravel)
+                        offset*=1f+(ReachGain-1f)*(distance-PrecisionTravel)/distance;
+                    orders.AimBoard(captured,grabFeet+orders.Board.InverseTransformVector(offset));
+                }
+            }
+            else Release(); // Opening fingers never moves the last visible endpoint.
+            wasDown=frame.down;
+        }
+
         void UpdateHeldHand(PointerFrame frame)
         {
             // Palm, fingertip midpoint and aim pose have different physical origins.
@@ -537,7 +635,7 @@ namespace Battleheart
         void TraceGesture(string result)
         {
             var selected=orders.TapFeedbackHero;
-            var source=cursor!=null ? input.Source.ToString() : handSource.ToString();
+            var source=grabSide==0 ? "LeftHand" : grabSide==1 ? "RightHand" : cursor!=null ? input.Source.ToString() : handSource.ToString();
             Debug.Log($"BATTLEHEART_GESTURE {result} hero={heldHero?.name} selected={selected?.name} source={source} heldPeakMm={peakHeldTravel*1000f:F0}");
         }
 
@@ -550,7 +648,7 @@ namespace Battleheart
                 orders.End(captured,true);
                 TraceGesture(reason);
             }
-            captured = -1;
+            captured = grabSide = -1;
             heldHero = null;
             recentHero=null;
             retryOwner=-1;

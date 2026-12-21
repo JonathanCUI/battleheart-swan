@@ -87,7 +87,7 @@ namespace Battleheart
             mesh.colors32=colors;
         }
 
-        internal void Show(Ray ray,Vector3 target,bool pressed,int handSide)
+        internal void Show(Ray ray,Vector3 target,bool pressed)
         {
             var toTarget=target-eye.position;
             float depth=toTarget.magnitude;
@@ -118,7 +118,7 @@ namespace Battleheart
                 lateral.sqrMagnitude<.08f*.08f*along*along)
             {
                 along=Mathf.Min(.48f,depth*.62f);
-                lateral=(right*(handSide==0 ? -.16f : .16f)-up*.23f)*along;
+                lateral=(right*.16f-up*.23f)*along;
                 source=axis*along+lateral;
             }
             var direction=lateral.normalized;

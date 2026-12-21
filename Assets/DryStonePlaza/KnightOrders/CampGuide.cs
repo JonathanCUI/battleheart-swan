@@ -123,12 +123,12 @@ namespace Battleheart
                 label.raycastTarget=false;
             }
             Line(188,"指挥英雄","Command your heroes",gold,true);
-            Line(116,"举起一只手，张开瞄准，捏合拖动后松开","Raise an open hand to aim. Pinch, drag and release.",Color.white);
-            Line(56,"或用主机瞄准英雄，按住确认键拖至目标","Or aim at a hero and hold Select to drag.",Color.white);
-            Line(-4,"也可先点英雄或法术，再点目标","Or tap a hero or spell, then tap a target.",Color.white);
+            Line(116,"手靠近英雄或法术，捏住拖动，松开放下","Pinch near a hero or spell, drag and release.",Color.white);
+            Line(56,"主机射线瞄准，按住确认键拖至目标","Aim the controller and hold Select to drag.",Color.white);
+            Line(-4,"也可用主机点选英雄或法术，再点目标","Or tap a hero or spell, then tap a target.",Color.white);
             Line(-75,"X 取消    双击 O 校准射线","X to cancel. Double-tap O to align the ray.",mint);
             Line(-133,"上键重置棋盘    左右键缩放","Up resets the board. Left and Right zoom.",mint);
-            Line(-191,"下键切换自动手势与仅主机模式","Down switches between auto and controller only.",mint);
+            Line(-191,"下键开启或关闭近手抓取","Down toggles direct hand grabs.",mint);
             next=Image("Enter camp",0,Row,460,153);
             next.uvRect=Tile(0,384,2);
         }

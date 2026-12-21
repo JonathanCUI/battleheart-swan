@@ -34,6 +34,16 @@ namespace Battleheart
             return touch;
         }
 
+        internal bool TryGrab(Vector3 contact)
+        {
+            if (!Interactive || Mathf.Abs(Vector3.Dot(contact-transform.position,transform.forward))>.032f)
+                return false;
+            int action=Hit(transform.InverseTransformPoint(contact));
+            if (action==None) return false;
+            Activate(action);
+            return true;
+        }
+
         internal bool Step(PointerFrame frame,bool pressed)
         {
             var plane=new Plane(transform.forward,transform.position);

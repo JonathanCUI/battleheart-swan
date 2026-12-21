@@ -71,11 +71,9 @@ public static class SwanSceneCheck
             var drag=Read(true,zoom:-1);
             Expect(drag.pinchEdges==0 && drag.down && drag.zoomStep==0,"No repeat or zoom during drag");
             Expect(!Read(true,false).valid && !Read(true).valid,"Lost controller cancels and requires neutral");
-            Read(false,false);
-            Expect(Read(true,false).ray.direction==Vector3.forward,"Head fallback can start an order");
-            var release=Read(false);
-            Expect(release.valid && !release.down && release.ray.direction==Vector3.forward,
-                "Do not change aim source at release");
+            Expect(!Read(false,false).valid && !Read(true,false).valid && !Read(true).valid,
+                "A lost controller cannot aim with a hand or the head");
+            Expect(Read(false).valid,"Neutral controller restarts the beam");
             Read(true);
             var cancelled=Read(true,cancel:true);
             Expect(cancelled.cancelSpell && !cancelled.valid && !Read(true).valid,"X cancels and disarms");
@@ -90,23 +88,24 @@ public static class SwanSceneCheck
                 "O consumes a pair, expires a single press and allows a 400 ms double tap");
             input.Clear();
             var hand=new RokidHandInput();
-            bool Filter(bool down,double time,int which,Ray sample,out bool pressed) =>
-                hand.Filter(sample,down,which,time,out _,out pressed,out _);
-            Expect(!Filter(true,0,1,aim,out _) && !Filter(false,.01,1,aim,out _) &&
-                Filter(false,.10,1,aim,out bool heldOpen) && !heldOpen,"Require open hand before pinch");
-            Expect(Filter(true,.11,1,aim,out bool bounced) && !bounced &&
-                Filter(true,.14,1,aim,out bool pressed) && pressed,"Debounced pinch");
-            Expect(Filter(false,.15,1,head,out bool ending) && ending &&
-                hand.Filter(head,false,1,.18,out var final,out bool released,out int side) &&
-                side==1 && !released && final.direction==aim.direction,"Open fingers keep the aimed point");
-            Expect(!Filter(false,.2,-1,aim,out _),"Drop hand on lost pose");
-            PointerFrame Choose(bool down,int which,bool button=false) =>
-                input.ChooseRay(head,head,true,button,false,0,aim,down,which,5);
-            Expect(Choose(false,0).valid && Choose(true,0).pinchEdges==4 &&
-                input.Source==AimSource.LeftHand && !Choose(false,1).valid,"Changing hands cancels");
-            Expect(Choose(false,1).valid && Choose(true,1).down && !Choose(true,1,true).valid &&
-                !Choose(false,-1,true).valid,"Do not hand off a pinch to a held controller");
-            Expect(Choose(false,-1).valid && Choose(false,-1,true).pinchEdges==4,"Controller recovers after neutral");
+            var point=new Vector3(.1f,-.2f,.45f);
+            bool Filter(float gap,double time,int side,out bool pressed) =>
+                hand.Filter(point,gap,side,time,out _,out pressed);
+            Expect(!Filter(.01f,0,1,out _) && !Filter(.05f,.01,1,out _) &&
+                Filter(.05f,.10,1,out bool heldOpen) && !heldOpen,"Require an open hand before grabbing");
+            Expect(Filter(.01f,.11,1,out bool bounced) && !bounced &&
+                Filter(.01f,.14,1,out bool pressed) && pressed,"Debounced grab");
+            Expect(!Filter(float.NaN,.14,0,out _) && Filter(.04f,.15,1,out bool ending) && ending &&
+                hand.Filter(Vector3.zero,.04f,1,.18,out var final,out bool released) &&
+                !released && final==point,"Opening fingers freezes the other hand's last contact");
+            Expect(!Filter(float.NaN,.2,1,out _) && !Filter(.01f,.24,1,out _),"Reopen after losing a hand");
+            var sample=Read(false);
+            sample.grabDown=3;
+            input.FrameGrabEdges(ref sample);
+            Expect(sample.grabEdges==3 && sample.valid && sample.ray.direction==aim.direction &&
+                sample.pinchEdges==0,"Neither hand changes or clicks the controller ray");
+            input.FrameGrabEdges(ref sample);
+            Expect(sample.grabEdges==0 && Read(true).pinchEdges==4,"Hands never consume a controller press");
             Debug.Log("ROKID_INPUT_OK");
         }
         finally { Object.DestroyImmediate(obj); }
@@ -456,11 +455,20 @@ public static class SwanSceneCheck
         }
         var encounter=orders.GetComponent<PlazaEncounter>();
         var input=eye.GetComponent<SwanPointer>();
-        void Aim(Vector3 target,bool select=false,bool cancel=false,int zoom=0,int hand=-1)
+        void Aim(Vector3 target,bool select=false,bool cancel=false,int zoom=0)
         {
             // Deliberately offset the ray from the eye to catch depth/parallax mistakes.
             var origin=eye.transform.position+new Vector3(.09f,-.12f,.08f);
-            pointer.Step(input.SampleRemote(Sight(target),new Ray(origin,target-origin),select,cancel,zoom,hand));
+            pointer.Step(input.SampleRemote(Sight(target),new Ray(origin,target-origin),select,cancel,zoom));
+        }
+        void Grab(Vector3 at,bool closed,Vector3 controller,int side=0,bool select=false)
+        {
+            var frame=input.SampleRemote(Sight(controller),Sight(controller),select,false,0);
+            frame.trackedGrabs=1<<side;
+            frame.grabDown=closed ? 1<<side : 0;
+            frame.leftHand=frame.rightHand=at;
+            input.FrameGrabEdges(ref frame);
+            pointer.Step(frame);
         }
         void Click(Vector3 target)
         {
@@ -481,7 +489,7 @@ public static class SwanSceneCheck
             Vector3[] points=null;
             Expect(beam && beam.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals.XRInteractorLineVisual>().enabled &&
                 beam.GetLinePoints(ref points,out int count) && count==2 &&
-                Vector3.Distance(points[0],points[1])>.3f && Vector3.Distance(points[1],enter)<.025f,
+                Vector3.Distance(points[0],points[1])>.15f && Vector3.Distance(points[1],enter)<.025f,
                 "Rokid SDK beam spans the scene and terminates at the guide");
             var models=new RokidHandVisual(eye);
             var joints=new Vector3[26];
@@ -497,8 +505,12 @@ public static class SwanSceneCheck
             models.Hide();
             Expect(models.VisibleMask==0,"Hide hands when tracking stops");
             models.Dispose();
-            Click(enter);
-            Expect(!guide.Interactive && received==0,"Enter camp without issuing an order");
+            Grab(enter+Vector3.up*.2f,true,enter);
+            Expect(guide.Interactive,"A remote pinch cannot click the controller target");
+            Grab(enter,false,enter);
+            Grab(enter,true,enter+Vector3.right*.18f);
+            Grab(enter,false,enter);
+            Expect(!guide.Interactive && received==0,"Grab the menu button with a separate controller ray");
             phase=1;
             return;
         }
@@ -518,7 +530,14 @@ public static class SwanSceneCheck
         {
             Expect(received==1,"Exactly one move");
             if (Vector3.Distance(initial,knight.transform.position)<.008f) return;
-            Debug.Log("ROKID_SCENE_OK beam, guide, difficulty, zoom, recenter, tracking loss, cancel, hand shield, two-tap spell, knight move");
+            var start=knight.transform.position;
+            var destination=ReachableOffset(knight.transform,4f);
+            Grab(start+Vector3.up*.012f,true,start,1);
+            Grab(destination+Vector3.up*.012f,true,start,1);
+            Grab(destination+Vector3.up*.012f,true,start,1);
+            Grab(destination+Vector3.up*.012f,false,start,1);
+            Expect(received==2 && !orders.Planning,"Direct grab issues exactly one more command on release");
+            Debug.Log("ROKID_SCENE_OK controller beam plus direct grabs, guide, difficulty, zoom, recenter, tracking loss, cancel, empty cast, hand shield, two-tap spell, knight move");
             Finish(0);
             return;
         }
@@ -566,16 +585,42 @@ public static class SwanSceneCheck
             "No command or new drag while Select is held across a tracking gap");
         Aim(bar);
         var ward=board.Find("Palm spells/Ward").position;
-        Aim(ward,hand:0);
-        Aim(ward,true,hand:0);
-        Aim(initial,true,hand:0);
-        Aim(initial,hand:0);
+        var recipients=new System.Collections.Generic.List<UnitHealth>();
+        bool triedEmpty=false;
+        for (int x=-12;x<=12 && !triedEmpty;x+=4)
+        {
+            if (!orders.Surface(new Vector3(x,0,4),out var floor)) continue;
+            orders.FindSpellTargets(PlayerSpell.Ward,floor,recipients,true);
+            if (recipients.Count!=0) continue;
+            Grab(ward,true,bar);
+            Grab(board.TransformPoint(floor)+Vector3.up*.04f,true,bar);
+            Grab(board.TransformPoint(floor)+Vector3.up*.04f,false,bar);
+            triedEmpty=true;
+        }
+        Expect(triedEmpty && !knight.Shielded,"Empty preview must not apply a shield or consume its cooldown");
+        Grab(ward,true,bar);
+        Expect(!orders.Planning && !pointer.WaitingForTarget && cursorOnBar.activeSelf &&
+            Vector3.Distance(cursorOnBar.transform.position,bar)<.012f,
+            "The controller stays on the hero while a hand holds a spell");
+        Grab(initial+Vector3.up*.04f,true,bar);
+        Grab(initial+Vector3.up*.04f,false,bar);
         Expect(knight.Shielded && received==0,"Cast shield on knight without moving him");
         var rally=board.Find("Palm spells/Rally").position;
         Click(rally);
         Expect(pointer.WaitingForTarget && !knight.Inspired,"Select spell without casting");
         Click(initial);
         Expect(!pointer.WaitingForTarget && knight.Inspired,"Second click casts the spell");
+        Grab(initial+Vector3.up*.012f,true,ward,1);
+        Expect(orders.Planning && !pointer.WaitingForTarget,"Direct hand can grab hero away from the ray");
+        Grab(goal+Vector3.up*.012f,true,bar,1,true);
+        Grab(goal+Vector3.up*.012f,true,bar,1,true);
+        Aim(goal);
+        Expect(!orders.Planning && received==0,"Tracking loss cancels a grab even with a controller present");
+        Grab(goal,false,bar,1);
+        Grab(grip.position,true,bar,1);
+        Expect(grip.GetComponent<BattlefieldHandle>().Held,"Direct hand holds the grip");
+        Grab(grip.position,false,bar,1);
+        Expect(!grip.GetComponent<BattlefieldHandle>().Held,"Opening fingers releases the grip");
         Click(bar);
         Expect(pointer.WaitingForTarget && orders.Planning,"Tap to pick a hero");
         Aim(goal,cancel:true);

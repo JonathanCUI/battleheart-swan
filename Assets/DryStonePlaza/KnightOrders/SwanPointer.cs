@@ -31,6 +31,8 @@ namespace Battleheart
         public bool valid, down, mouse;
         public bool remote;
         internal int handSide;
+        // These are independent of the controller button and its ray.
+        internal int trackedGrabs, grabDown, grabEdges;
         public int zoomStep;
         public int owner;
     }
@@ -68,9 +70,7 @@ namespace Battleheart
         double previousO=double.NegativeInfinity;
         readonly RokidHandInput hands=new RokidHandInput();
         internal bool HandsEnabled { get; private set; }=true;
-        internal bool LockController { get; set; }
-        double preferRemoteUntil;
-        bool UsingHand => Source==AimSource.LeftHand || Source==AimSource.RightHand;
+        int previousGrabs;
         internal event System.Action<string,string> Notice;
         int originChanged;
         XRInputSubsystem trackingSpace;
@@ -124,6 +124,7 @@ namespace Battleheart
             // Wait for a neutral sample after a tracking gap, focus loss or
             // recenter. A key held across the interruption cannot start a drag.
             armed = held = false;
+            previousGrabs=0;
             hands.Clear();
 #if UNITY_ANDROID && !UNITY_EDITOR
             smoothedAt=-1;
@@ -314,7 +315,6 @@ namespace Battleheart
                     else Notice?.Invoke("请对准前方再双击 O","Point forward and double-click O");
                 }
                 catch (System.Exception e) { Debug.LogWarning("Ray recenter unavailable: "+e.Message); }
-                preferRemoteUntil=now+2;
                 Clear();
                 return RemoteFrame(headRay);
             }
@@ -340,14 +340,28 @@ namespace Battleheart
                     return RemoteFrame(headRay);
                 }
             }
-            bool canUseHand=HandsEnabled && (!held || UsingHand);
-            Ray handRay=default;
-            bool pinch=false;
-            int side=-1;
-            if (canUseHand) hands.TryRead(view,out handRay,out pinch,out side);
-            return ChooseRay(headRay,ray,haveButtons,select,cancel,zoom,handRay,pinch,side,now);
+            var frame=SampleRemote(headRay,ray,haveButtons && select,cancel,zoom);
+            if (HandsEnabled && !cancel)
+            {
+                for (int side=0;side<2;side++)
+                {
+                    if (!hands.TryRead(view,side,out var contact,out bool closed)) continue;
+                    if (side==0) frame.leftHand=contact;
+                    else frame.rightHand=contact;
+                    frame.trackedGrabs|=1<<side;
+                    if (closed) frame.grabDown|=1<<side;
+                }
+                FrameGrabEdges(ref frame);
+            }
+            return frame;
         }
 #endif
+
+        internal void FrameGrabEdges(ref PointerFrame frame)
+        {
+            frame.grabEdges=frame.grabDown & ~previousGrabs;
+            previousGrabs=frame.grabDown;
+        }
 
         internal bool CheckDoubleO(bool down,double now)
         {
@@ -365,68 +379,32 @@ namespace Battleheart
         void ToggleHands()
         {
             HandsEnabled=!HandsEnabled;
-            Notice?.Invoke(HandsEnabled ? "手势与主机" : "仅主机",
-                HandsEnabled ? "Hands + controller" : "Controller only");
+            Notice?.Invoke(HandsEnabled ? "主机射线与近手抓取" : "仅主机",
+                HandsEnabled ? "Controller + direct grab" : "Controller only");
         }
 
         static PointerFrame RemoteFrame(Ray ray) =>
             new PointerFrame { remote=true, owner=RemoteOwner, ray=ray, handSide=-1 };
 
-        internal PointerFrame ChooseRay(Ray headRay,Ray? controllerRay,bool haveButtons,bool select,
-            bool cancel,int zoom,Ray handRay,bool pinch,int side,double now)
-        {
-            if (select || cancel || zoom!=0) preferRemoteUntil=now+1.25;
-            if (cancel) return SampleRemote(headRay,controllerRay,false,true,0);
-            if (!held && select && (UsingHand || (Source==AimSource.Controller && !controllerRay.HasValue)))
-            {
-                // The first click switches away from the hand. Do not select an
-                // unseen target with the newly active controller or head ray.
-                Clear();
-                Source=controllerRay.HasValue ? AimSource.Controller : AimSource.Head;
-                return RemoteFrame(headRay);
-            }
-            if (held && UsingHand)
-            {
-                // Losing the selected hand, or pressing Select to switch mid-drag,
-                // cancels instead of committing an order at the other ray's position.
-                if (select || side!=(Source==AimSource.LeftHand ? 0 : 1))
-                {
-                    Clear();
-                    return RemoteFrame(headRay);
-                }
-                return SampleRemote(headRay,handRay,pinch,false,0,side);
-            }
-            if (!held && side>=0 && HandsEnabled && !LockController && (!haveButtons || now>=preferRemoteUntil))
-            {
-                // An already closed hand must reopen when returning from the controller.
-                if (!UsingHand && pinch) return RemoteFrame(headRay);
-                return SampleRemote(headRay,handRay,pinch,false,0,side);
-            }
-            if (!haveButtons)
-            {
-                armed=held=false;
-                return RemoteFrame(headRay);
-            }
-            return SampleRemote(headRay,controllerRay,select,false,zoom);
-        }
-
-        internal PointerFrame SampleRemote(Ray headRay, Ray? controllerRay, bool select, bool cancel, int zoom,
-            int side=-1)
+        internal PointerFrame SampleRemote(Ray headRay, Ray? controllerRay, bool select, bool cancel, int zoom)
         {
             var frame=RemoteFrame(headRay);
-            if (cancel || (held && Source!=AimSource.Head && !controllerRay.HasValue))
+            if (cancel)
             {
-                frame.cancelSpell=cancel;
+                frame.cancelSpell=true;
                 Clear();
                 return frame;
             }
-            if (!held)
+            // Losing the Station pose must never redirect Select to a hand or the head.
+            // Keep the independent grab state alive, even without a controller.
+            if (!controllerRay.HasValue)
             {
-                Source=side==0 ? AimSource.LeftHand : side==1 ? AimSource.RightHand :
-                    controllerRay.HasValue ? AimSource.Controller : AimSource.Head;
+                armed=held=false;
+                Source=AimSource.Head;
+                return frame;
             }
-            if (Source!=AimSource.Head) frame.ray=controllerRay.Value;
-            frame.handSide=side;
+            Source=AimSource.Controller;
+            frame.ray=controllerRay.Value;
             if (!select) armed=true;
             if (!armed) return frame;
             frame.valid=true;
@@ -472,8 +450,15 @@ namespace Battleheart
                 var ray=view.ScreenPointToRay(mouse.position.ReadValue());
                 bool hand=HandsEnabled && keys!=null && keys.leftShiftKey.isPressed;
                 bool down=mouse.leftButton.isPressed;
-                return ChooseRay(headRay,ray,true,down && !hand,mouse.rightButton.isPressed || (keys!=null && keys.xKey.isPressed),zoom,
-                    ray,hand && down,hand ? 1 : -1,Time.unscaledTimeAsDouble);
+                frame=SampleRemote(headRay,ray,down && !hand,mouse.rightButton.isPressed || (keys!=null && keys.xKey.isPressed),zoom);
+                if (hand && !frame.cancelSpell && Physics.Raycast(ray,out var hit,view.farClipPlane,~0,QueryTriggerInteraction.Collide))
+                {
+                    frame.trackedGrabs=2;
+                    frame.rightHand=hit.point;
+                    if (down) frame.grabDown=2;
+                }
+                FrameGrabEdges(ref frame);
+                return frame;
             }
             Source = AimSource.Head;
             if (Mouse.current != null)
