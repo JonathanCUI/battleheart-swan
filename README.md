@@ -1,69 +1,91 @@
-# Battleheart Swan
+# Battleheart Swan · Rokid AR Studio
 
-[下载 Swan 丛林战场 APK](https://github.com/JonathanCUI/battleheart-swan/releases/download/v0.1.8/Battleheart-FlatJungle-Swan-v0.1.8.apk) · [更新说明](RELEASE_NOTES.md)
+面向 **Rokid Max Pro + Station Pro** 的丛林战场移植分支，支持主机射线和双手近距离抓取。基于 [JonathanCUI/battleheart-swan 的 c1fcd55](https://github.com/JonathanCUI/battleheart-swan/tree/c1fcd55bb99110fa6df3602a011d655839669b80)。上游 PICO 版保留在 [main](https://github.com/gdgeek/battleheart-swan/tree/main)，其 [原始说明](README.PICO.md) 与发布记录只适用于 Swan。
 
-当前发布版使用 Unity **6000.3.29f1**、URP、PICO XR 和 Android ARM64。丛林战场的应用标识为 `com.picovibe.battleheart.flatjungle`。
+当前为 AR Studio 测试版。只用主机就可以操作，裸手模式需要设备提供手部追踪。
 
-## 当前丛林战场
+## 开始游戏
 
-在 Unity 的 Project 窗口打开 `Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity`，点击 Play 即可进入近期迭代的四人战斗。队伍由剑盾骑士、女弩手、老法师和骑鹿治疗者组成。玩家可通过掌上菜单拖放范围减伤、攻击强化和火雨。场景包含六波敌人，以及林缘营地、符文石碑和断墙。
+戴好眼镜并连接 Station Pro，面向前方等待 6DoF 头部跟踪稳定。略微低头约 20° 找到棋盘。近侧握把默认在眼前 49 cm、下方 22 cm，可下令区域约 51 × 29 cm。可直接捏住横杆拉近棋盘。
 
-每次重新启动游戏，英雄入场后都会显示三页新手引导。点「跳过」或在最后一页点「进入营地」即可选择难度。再来一局、切换难度或从后台恢复游戏时，引导不会重复出现。
+**先校准射线。** 看向前方，将主机对准视野中央，快速连按两次 **O**（间隔不超过 450 毫秒）。单按 O 不会取消当前操作。双击会结束未完成的拖动或选点，调用 Rokid 的主机姿态校准，不重新摆放棋盘。
 
-注视并捏合难度按钮，或用指尖直接戳选。初次默认中等，点「确定」后才开始刷怪。结算时可以改选难度，也可以直接沿用上一局的选择。
+**射线只跟随主机。** 手伸进视野不会改变主机指向。另一只手可以直接接近物体，用拇指和食指捏住它。手在空中捏合不会点击射线指向的目标。拖动或等待第二次点选时，游戏只处理已开始的那条指令，防止松手误操作。抓取期间可以继续转动主机瞄准。
 
-| 难度 | 敌人血量 | 敌人攻击力（含中毒伤害） |
-| --- | ---: | ---: |
-| 简单 | 80% | 80% |
-| 中等 | 100% | 100% |
-| 困难 | 125% | 125% |
+| 操作 | Station Pro | 左手或右手 |
+|---|---|---|
+| 进入营地、选难度、确认、重开 | 对准按钮，点按确认键 | 伸出食指轻戳按钮，也可在按钮旁捏合 |
+| 移动、集火、治疗 | 按住英雄或血条，拖至地面、敌人或队友后松开 | 靠近英雄，捏住拖至目标后松开 |
+| 护盾、强化、火雨 | 从左下角拖动法术，看到目标被圈住后松开 | 捏住图标，移至目标上方后松开 |
+| 移动棋盘 | 指向近侧横杆，按住确认键拖动 | 捏住横杆移动 |
+| 英雄技能 | 对准图标，点按确认键 | 伸出食指轻戳技能图标 |
 
-倍率以中等难度为基准，适用于普通敌人、烬翼及其召唤的林狼。英雄的生命、攻击、治疗和技能冷却在三档难度下保持一致。
+**戳按钮时**，将食指从按钮前方伸向图标，按下后退回约 2 厘米再戳。手指停留在按钮上不会连续触发。
 
-英雄的技能图标常驻。注视同一图标满两秒可读说明，冷却时也会显示剩余秒数。捏合或用指尖戳图标可以直接施放，无需等待读秒。嘲讽、瞄准射击、炎爆术和群体治疗的冷却时间依次为 14、12、15 和 18 秒。
+**把沙盘放到桌面上**
 
-在 Unity 菜单选择 **Battleheart → Build Flat Jungle PICO APK**，生成 `Builds/Battleheart-FlatJungle-PICO.apk`。批处理构建使用 `-buildTarget Android -executeMethod SwanBuild.FlatJungle -quit`。
+1. 缓慢扫视桌面。用主机指向近侧的亮金色横杆，变成暖白色时按住确认键。也可以直接伸手捏住横杆。抓住时握柄变成亮青色。
+2. 只有抓住横杆时才会显示扫描结果。半透明蓝色和边线标出已识别的水平面。若提示正在寻找桌面，继续扫视桌面及边缘。
+3. 把沙盘底部中心移到蓝色区域上方，根据提示降低高度。底座与平面相距 10 厘米以内时，最近的可吸附平面变绿。松手后底座贴合桌面，朝向和缩放保持不变。看到“沙盘已贴合平面”表示成功。
+4. 松开、取消或追踪中断后，扫描颜色和距离提示会隐藏。没有合适的平面时，沙盘停在松开的位置。按 X 取消或追踪丢失时不会吸附。
 
-## 首次打开
+主机还可以先点选英雄或法术，4 秒内再点目标。法术的灰圈表示没有有效目标，空放不会消耗冷却时间。护盾和强化需要覆盖己方英雄，火雨需要覆盖敌人。
 
-1. 在 Unity Hub 安装 **6000.3.29f1**，勾选 Android Build Support 及其 SDK、NDK 和 OpenJDK 模块。
-2. 克隆仓库。角色包 `Assets/Fantasy animated characters pack` 和场景包 `Assets/Z ! MOBA Environment Art Pack` 都随工程提供。当前工程使用适配后的材质。要取回伙伴交付时的两套原始目录，可下载 [伙伴原始美术快照](https://github.com/JonathanCUI/battleheart-swan/tree/partner-art-20261127)。
-3. 打开工程前，将已获授权的 **PICO XR SDK 6.1.1** 整个目录复制到 `Packages/LocalPackages/com.bytedance.pico.xr/`。持有伙伴工程包的开发者可从压缩包内的 `BattleheartMR/Packages/LocalPackages/com.bytedance.pico.xr/` 复制。确认目标目录直接包含 `package.json`，其中 `name` 为 `com.bytedance.pico.xr`、`version` 为 `6.1.1`。
-4. 用指定版本的编辑器打开工程，等待包解析和素材导入完成，然后打开入口场景。
+| 主机按键 | 功能 |
+|---|---|
+| **X** | 取消拖动或待确认的指令 |
+| **双击 O** | 校准主机射线，保留棋盘位置 |
+| **上** | 按当前朝向重新摆放棋盘，保留缩放与战斗进度 |
+| **下** | 关闭或开启双手抓取和食指戳按，主机射线始终可用 |
+| **左、右** | 空闲时缩小、放大棋盘，每次 5%，范围 75% 到 125% |
 
-## 棋盘摆放与指令
+主机射线使用 Rokid OpenXR 示例中 `RokidController` 的 `XRInteractorLineVisual` 和 `LineRenderer`，终点贴合菜单、血条、握把和法术落点。青色圆环表示瞄准，金色表示按下。手部模型由每只手 21 个追踪关节驱动，捏合时拇指与食指变为金色。追踪数据不完整时隐藏对应手。
 
-戴上 Swan，允许眼动权限。坐稳并面向希望摆放棋盘的方向。头部追踪就绪后，棋盘水平摆在面前，近侧黄铜横杆在双眼前方约 32 厘米、下方约 29 厘米。
+主机姿态丢失时隐藏射线。双手独立追踪，仍可直接抓取。失焦、回正或拖动时追踪中断会取消指令。恢复后先松开确认键或张开手，再重新选择。头部追踪持续中断会暂停战斗。
 
-- 看向黄铜横杆，握把亮起后，单手用拇指和食指捏住并移动。横杆会带着整个战场水平转向你，松手后场景固定，转头不会带动棋盘。
-- 双手同时捏住或在拖动中加上另一只手，拉开放大，靠拢缩小。范围为初始尺寸的 75%～125%。松开一只手可以继续拖动。
-- 换座或转向后，长按头显侧边的系统回正键约两秒。横杆会回到当前座位前方的初始相对位置，保留棋盘缩放和战斗进度。
+## 没接眼镜时预览
 
-1. 看向英雄或血条，边框会泛金。轻捏后在 0.4 秒内松开，英雄脚下的绿圈亮 0.5 秒，再用 0.18 秒淡出。英雄继续原来的行动。
-2. 看向英雄或血条并捏住，沿棋盘平面移动手指即可拖动。也可以在英雄身旁直接捏取。战斗以正常速度的 20% 继续。指向空地时，半透明淡绿线连接英雄脚下的小点和落点处的实心圆。吸附敌人后，整条线和两端变为柔和的暖红色。治疗者吸附队友时变为亮绿色。终点圆与空地落点大小相同，吸附后跟随目标移动。拖回空地，整条线恢复淡绿。
-3. 在有效目标上松手即可下令并恢复正常速度。整条线变实、略微加粗，终点圆放大，起点圆保持原大小，随后一起在约 0.2 秒内淡出。拖到棋盘外松手或丢失追踪时，本次指令取消，战斗自动恢复正常速度。
+在 Unity 打开 `FlatJungle.unity`，进入 Play 模式前勾选 **Battleheart → Station Pro preview**。在 Game 窗口用鼠标模拟主机射线，左键确认或拖动，按住左 Shift 可在有碰撞体的位置模拟右手接触，左键捏合。X 或右键取消，下键切换手势，上键重新摆放棋盘，左右键缩放。双击 O 只测试按键识别，实际校准要在主机上验证。此模式走同一套棋盘摆放、单页引导和法术栏逻辑。退出 Play 后取消勾选可恢复原来的桌面输入。设置仅在当前编辑器会话生效。
 
-## 旧版石板广场
+预览使用固定的单目视角。真机仍需检查双目对齐、头部跟踪、主机姿态和按键映射。
 
-三人场景位于 `Assets/DryStonePlaza/DryStonePlaza.unity`，应用标识为 `com.picovibe.battleheart.swan6`。三位英雄的技能冷却均为 10 秒。
+## 在 Unity 构建
 
-| 英雄 | 技能 | 效果 |
-| --- | --- | --- |
-| 战士 | 群体嘲讽 | 战士周围 12 米内的所有存活敌人转而追击他，持续 5 秒。冷却 10 秒，范围内没有敌人时保留技能。 |
-| 弓箭手 | 瞄准射击 | 向当前攻击目标射出强化箭，命中造成三倍普攻伤害。有射程内的有效目标时可用。 |
-| 牧师 | 群体治疗 | 包括牧师自己在内，每名存活的队员立即恢复三倍普通治疗量，最高回满。 |
+1. 安装 Unity **6000.6.5f1** 以及 Android Build Support、SDK Platform 36、Build Tools 36、NDK 和 OpenJDK。建议使用独立目录检出此分支。
+2. 打开工程，等待 Unity Package Manager 解析依赖。[包配置](Packages/manifest.json) 使用 [Rokid 官方仓库](https://npm.rokid.com/com.rokid.openxr) 中的 `com.rokid.openxr@3.0.3`，配合 Unity OpenXR 1.18.0、XRI 3.6.1 和 URP 17.6。无需 PICO SDK。不要另外安装另一套 XR Loader 或叠加 UXR 输入组件。
+3. 在 Build Profiles 切换到 Android。打开 [FlatJungle.unity](Assets/BattlefieldStudies/FlatJungle/FlatJungle.unity)。选择 **Battleheart → Configure Rokid AR Studio** 核对配置。Android 只启用 OpenXR 加载器，启用 Rokid Openxr Support、Rokid ARFoundation Support、Rokid Controller Profile、Rokid HandTracking Profile 和 Hand Tracking Subsystem。更新 SDK 后可用 **Battleheart → Refresh ray from Rokid SDK** 重新生成射线预制体。
+4. 选择 **Battleheart → Check Rokid input** 运行输入回归。选择 **Battleheart → Build Rokid AR Studio APK** 会再次检查输入并应用构建配置。
 
-战士的自动索敌半径为 6.5 个场景单位，弓箭手的自动索敌半径为 8，手动射程为 40。两人锁定敌人后会持续攻击，拖向地面会先走到落点再继续打原目标。拖向另一名敌人即可主动转火；当前敌人死亡后才会重新索敌。牧师的治疗距离也是 40，空闲时会照顾受伤队友。视线畅通时，远程角色可以隔着整个广场原地出手。治疗弹在法杖向前伸得最远时从杖尖飞出。
+从工程根目录也可以直接调用安装了对应 Android 模块的编辑器。将 `UNITY_EDITOR_PATH` 指向 Unity 可执行文件。
 
-眼动不可用时，瞄准会回退到头部朝向。在编辑器中可用鼠标按住英雄并拖到目标。关卡保留伙伴场景中的六波敌人、角色动画、投射物、受击和恢复特效。
-
-## 石板广场的验证与构建
-
-关闭打开本工程的编辑器，在工程根目录的 PowerShell 运行以下命令。脚本使用 Unity Hub 的 Windows 默认安装位置。自定义安装可通过参数 `-EditorPath` 或环境变量 `UNITY_EDITOR_PATH` 指定 `Unity.exe` 的完整路径。
-
-```powershell
-.\Build.ps1 -Task Check
-.\Build.ps1 -Task Build
+```sh
+"$UNITY_EDITOR_PATH" -batchmode -nographics -quit -projectPath "$PWD" -buildTarget Android -executeMethod SwanSceneCheck.RunRokidInput -logFile -
+"$UNITY_EDITOR_PATH" -batchmode -nographics -projectPath "$PWD" -buildTarget Android -executeMethod SwanSceneCheck.RunRokidScene -logFile -
+"$UNITY_EDITOR_PATH" -batchmode -quit -projectPath "$PWD" -buildTarget Android -executeMethod RokidBuild.FlatJungle -logFile -
 ```
 
-第一条在 Play Mode 中向实际输入处理器送入模拟的视线和捏合数据，检查走位、攻击、治疗和追踪中断。第二条生成 `Builds/Battleheart-Swan-Unity6.apk`。也可从 Unity 编辑器的 **Battleheart → Build Swan APK** 菜单构建。
+第二条命令加载丛林战场并在 Play 模式模拟 Station Pro。脚本会在检查结束后主动退出，请勿加 `-quit`。成功时日志输出 `ROKID_SCENE_OK`。检查覆盖 O 双击与长按、射线起止点、模拟双手的显示与隐藏、进入营地、食指戳选难度、缩放与回正、平面投影边界和 10 厘米吸附距离、取消和丢失追踪、保持主机指向时抓取法术、空放后重试、抓住握把、二次点选、手和主机分别下令及骑士实际移动。
+
+打包时保留图形设备以便 Unity 生成 Android 启动图标。启动页和 Android 自适应图标使用同一份 CJC 标志，Unity 导入时反转 RGB 并保留透明度，背景为黑色。
+
+Windows PowerShell 对应命令为 `./Build.ps1 -Task Check`、`./Build.ps1 -Task CheckScene` 和 `./Build.ps1 -Task Build`。产物是 `Builds/Battleheart-Rokid-AR-Studio.apk`，包名 `com.gdgeek.battleheart.rokid`，ARM64、IL2CPP、OpenGLES3。仓库不包含 SDK 压缩包、签名密钥或构建产物。
+
+## 真机验收
+
+在 macOS 或 Linux 上连接 **Station Pro 主机**，先执行 `./Tools/check-rokid-device.sh`。多台设备同时连接时在命令末尾加上目标序列号。可以设置 `ADB` 指定 adb 可执行文件。脚本只读取设备信息，退出码 0 表示符合当前 APK 的 Android 版本和架构要求并检测到已启用的 Rokid OpenXR 运行时包，1 表示有检查项未通过，2 表示未选定可用设备或工具。该检查无法验证眼镜连接和 6DoF 跟踪。
+
+确认型号与运行时后，在已授权调试的主机安装测试包。将下方的 `SERIAL` 替换成 `adb devices -l` 中对应 Station Pro 的序列号。
+
+```sh
+adb -s SERIAL install -r Builds/Battleheart-Rokid-AR-Studio.apk
+adb -s SERIAL shell am start -n com.gdgeek.battleheart.rokid/com.unity3d.player.UnityPlayerActivity
+adb -s SERIAL logcat -s Unity
+```
+
+- 在引导页双击 O。检查两次 `ROKID_O` 和一次 `ROKID_RAY_RECENTER result=0`，确认射线回到前方且棋盘不移动。单按或长按一次不应取消选择。
+- 张开一只手，观察 `ROKID_HANDS mask`（1 左、2 右、3 双手）。保持主机指向别处，捏住英雄、握把或法术。查看 `ROKID_GRAB`（side=0 左手，side=1 右手）和 `ROKID_SELECT source=Controller`，确认手部抓取与主机点选相互独立。
+- 用左右手食指戳按菜单与技能，核对 `ROKID_POKE`。检查 `ROKID_PLANES horizontal` 数量和 `ROKID_PLANE` 的轮廓顶点数。Rokid OpenXR 3.0.3 返回的矩形尺寸可能是零，有有效多边形时仍可贴合。仅在抓住横杆时显示平面，检查蓝色与绿色切换，松手后不应残留。把沙盘移到真实桌面上方，在 10 厘米以内与以外各松手一次。用 `ROKID_SURFACE` 核对底部中心是否在轮廓内及高度差，检查 `ROKID_SNAP dropMm` 或 `ROKID_SNAP skipped`。缩放后底座应继续贴住桌面。
+- 冷启动后能看到双目一致的操作引导。横向移动头部时棋盘保持空间位置。回正、切出和恢复后可以继续操作。
+- 按住英雄移动时战斗降到 20% 速度。松开只执行一次。拖动中按 X、丢失输入或切到后台不会误下令，恢复后时间倍率正常。
+- 核对三种法术的预览、松手施放、取消和冷却。测试六波战斗、结算和重开，检查火雨、阴影与血条在双眼下的可读性。
+- 如果遇到空场，先核对 Station Pro 的 OpenXR 运行时和 6DoF 跟踪状态。检查日志中的 `ROKID_TABLE_READY`、`ROKID_RECENTERED`。编辑器鼠标仍用于桌面调试，Tab 显示原有模拟法术菜单。

@@ -9,9 +9,14 @@ namespace Battleheart
         Material brass,grip;
         int held;
         internal bool Held => held!=0;
+        internal System.Func<bool> OnReleased;
+        internal bool Snapped { get; set; }
+        internal float HoverDepth { get; private set; }
+        internal float DragDepth => mouseDepth;
         const float MinScale=KnightPointer.TableScale*.75f, MaxScale=KnightPointer.TableScale*1.25f;
         const float MinSpan=.04f;
-        bool lit, rebase;
+        bool rebase;
+        Color gripColor;
         float startSpan, startScale, mouseDepth;
         Vector3 previousHand, grabLocal, grabWorld;
 
@@ -29,12 +34,13 @@ namespace Battleheart
             board=transform.parent;
             var shader=Shader.Find("Universal Render Pipeline/Lit");
             brass=new Material(shader);
-            brass.color=new Color(.67f,.42f,.15f);
-            brass.SetFloat("_Metallic",.55f);
+            brass.color=new Color(1f,.75f,.36f);
+            brass.SetFloat("_Metallic",.25f);
             brass.SetFloat("_Smoothness",.64f);
-            grip=new Material(shader);
-            grip.color=RestColor;
-            grip.SetFloat("_Smoothness",.32f);
+            // Keep the grip legible in shadow when the board turns on an optical display.
+            var unlit=Shader.Find("Universal Render Pipeline/Unlit");
+            grip=new Material(unlit ? unlit : shader);
+            SetGripColor(false);
             Cylinder("Brass shaft",0f,8.2f,.38f,brass);
             Cylinder("Wrapped grip",0f,5.9f,.46f,grip);
             foreach(float side in new[]{-1f,1f})
@@ -48,7 +54,9 @@ namespace Battleheart
             pickArea.height=8.8f;
             pickArea.isTrigger=true;
         }
-        static readonly Color RestColor=new Color(.19f,.13f,.085f);
+        static readonly Color RestColor=PlazaHealthDisplay.FocusColor;
+        static readonly Color HoverColor=new Color(1f,.97f,.84f);
+        static readonly Color HeldColor=new Color(.32f,1f,.95f);
         void Cylinder(string label,float x,float length,float diameter,Material material)
         {
             var part=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -62,6 +70,9 @@ namespace Battleheart
             part.transform.localScale=new Vector3(diameter,length*.5f,diameter);
         }
 
+        internal bool NearGrip(Vector3 point) =>
+            (pickArea.ClosestPoint(point)-point).sqrMagnitude<=.021f*.021f;
+
         internal bool Step(PointerFrame frame,float nearest,Vector3 eye)
         {
             // A missed tip sample must not turn a two-hand pinch into a one-hand move.
@@ -70,15 +81,25 @@ namespace Battleheart
                 rebase=true;
                 return true;
             }
-            bool looking=pickArea.Raycast(frame.ray,out var hit,nearest);
+            bool direct=frame.remote && frame.handSide>=0;
+            RaycastHit hit=default;
+            bool looking=direct ? NearGrip(frame.hand) : pickArea.Raycast(frame.ray,out hit,nearest);
+            HoverDepth=looking ? hit.distance : 0f;
             int previous=held;
             int joining=(previous!=0 || looking) ? frame.pinchEdges : 0;
             held=(previous|joining)&frame.pinches;
-            SetLight(looking || held!=0);
-            if (held==0) return previous!=0 || looking;
+            SetGripColor(looking);
+            if (held==0)
+            {
+                // Only a real button/finger release can place the table.
+                // Focus loss and interrupted tracking go through Cancel().
+                if (previous!=0 && OnReleased!=null) Snapped=OnReleased();
+                return previous!=0 || looking;
+            }
             if (previous==0)
             {
-                grabWorld=hit.point;
+                Snapped=false;
+                grabWorld=direct ? frame.hand : hit.point;
                 grabLocal=board.InverseTransformPoint(grabWorld);
                 mouseDepth=hit.distance;
             }
@@ -99,13 +120,26 @@ namespace Battleheart
             }
             else
             {
-                var hand=frame.mouse ? frame.ray.GetPoint(mouseDepth) : held==1 ? frame.leftHand : frame.rightHand;
+                var hand=direct ? frame.hand : (frame.mouse || frame.remote) ? frame.ray.GetPoint(mouseDepth) : held==1 ? frame.leftHand : frame.rightHand;
                 if (!changed) grabWorld+=hand-previousHand;
                 previousHand=hand;
                 if (changed) return true;
             }
             Place(eye,scale);
             return true;
+        }
+
+        internal void Zoom(int step)
+        {
+            if (Held || step==0) return;
+            float scale=Mathf.Clamp(board.localScale.x+step*KnightPointer.TableScale*.05f,MinScale,MaxScale);
+            if (Mathf.Approximately(board.localScale.x,scale)) return;
+            float bottom=RokidTablePlanes.Bottom(board).y;
+            Vector3 pivot=transform.position;
+            board.localScale=Vector3.one*scale;
+            board.position+=pivot-transform.position;
+            if (Snapped) board.position+=Vector3.up*(bottom-RokidTablePlanes.Bottom(board).y);
+            Physics.SyncTransforms();
         }
 
         void Place(Vector3 eye,float scale)
@@ -130,17 +164,19 @@ namespace Battleheart
             board.SetPositionAndRotation(position,rotation);
             Physics.SyncTransforms();
         }
-        void SetLight(bool value)
+        void SetGripColor(bool looking)
         {
-            if (lit==value) return;
-            lit=value;
-            grip.color=lit ? new Color(.78f,.57f,.26f) : RestColor;
+            var color=Held ? HeldColor : looking ? HoverColor : RestColor;
+            if (gripColor==color) return;
+            gripColor=color;
+            grip.color=color;
         }
         internal void Cancel()
         {
+            HoverDepth=0f;
             held=0;
             rebase=false;
-            SetLight(false);
+            SetGripColor(false);
         }
         void OnDestroy()
         {

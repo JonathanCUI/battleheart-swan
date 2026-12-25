@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Battleheart;
+using AR=UnityEngine.XR.ARSubsystems;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,6 +13,7 @@ using Object = UnityEngine.Object;
 public static class SwanSceneCheck
 {
     const string Key = "BattleheartSwan.SceneCheck";
+    internal static bool IsRokidCheck => SessionState.GetBool(Key+".Rokid",false);
     static KnightOrders orders;
     static KnightPointer pointer;
     static Camera eye;
@@ -51,6 +53,65 @@ public static class SwanSceneCheck
     static UnitHealth rangeRecipient;
     static float enemyHp;
 
+    [MenuItem("Battleheart/Check Rokid input")]
+    public static void RunRokidInput()
+    {
+        var obj=new GameObject("Station Pro input check") { hideFlags=HideFlags.HideAndDontSave };
+        try
+        {
+            var input=obj.AddComponent<SwanPointer>();
+            var head=new Ray(Vector3.zero,Vector3.forward);
+            var aim=new Ray(Vector3.right,Vector3.down);
+            PointerFrame Read(bool select, bool tracked=true, bool cancel=false, int zoom=0) =>
+                input.SampleRemote(head,tracked ? aim : (Ray?)null,select,cancel,zoom);
+            Expect(!Read(true).valid,"Ignore Select held at startup");
+            Expect(Read(false,zoom:1).zoomStep==1,"Right zooms when idle");
+            var press=Read(true);
+            Expect(press.remote && press.owner==2 && press.down && press.pinches==4 &&
+                press.pinchEdges==4 && press.ray.direction==Vector3.down,"Station Pro Select starts a ray drag");
+            var drag=Read(true,zoom:-1);
+            Expect(drag.pinchEdges==0 && drag.down && drag.zoomStep==0,"No repeat or zoom during drag");
+            Expect(!Read(true,false).valid && !Read(true).valid,"Lost controller cancels and requires neutral");
+            Expect(!Read(false,false).valid && !Read(true,false).valid && !Read(true).valid,
+                "A lost controller cannot aim with a hand or the head");
+            Expect(Read(false).valid,"Neutral controller restarts the beam");
+            Read(true);
+            var cancelled=Read(true,cancel:true);
+            Expect(cancelled.cancelSpell && !cancelled.valid && !Read(true).valid,"X cancels and disarms");
+            input.RequestRecenter();
+            Expect(input.ConsumeOriginChange() && !input.ConsumeOriginChange(),"One recenter per request");
+            Expect(!input.CheckDoubleO(true,2) && !input.CheckDoubleO(true,2.1) &&
+                !input.CheckDoubleO(false,2.15) && input.CheckDoubleO(true,2.21) &&
+                !input.ConsumeOriginChange(),"O double-click centers only the ray, not the table");
+            Expect(!input.CheckDoubleO(false,2.3) && !input.CheckDoubleO(true,2.4) &&
+                !input.CheckDoubleO(false,2.5) && !input.CheckDoubleO(true,3) &&
+                !input.CheckDoubleO(false,3.1) && input.CheckDoubleO(true,3.4),
+                "O consumes a pair, expires a single press and allows a 400 ms double tap");
+            input.Clear();
+            var hand=new RokidHandInput();
+            var point=new Vector3(.1f,-.2f,.45f);
+            bool Filter(float gap,double time,int side,out bool pressed) =>
+                hand.Filter(point,gap,side,time,out _,out pressed);
+            Expect(!Filter(.01f,0,1,out _) && !Filter(.05f,.01,1,out _) &&
+                Filter(.05f,.10,1,out bool heldOpen) && !heldOpen,"Require an open hand before grabbing");
+            Expect(Filter(.01f,.11,1,out bool bounced) && !bounced &&
+                Filter(.01f,.14,1,out bool pressed) && pressed,"Debounced grab");
+            Expect(!Filter(float.NaN,.14,0,out _) && Filter(.04f,.15,1,out bool ending) && ending &&
+                hand.Filter(Vector3.zero,.04f,1,.18,out var final,out bool released) &&
+                !released && final==point,"Opening fingers freezes the other hand's last contact");
+            Expect(!Filter(float.NaN,.2,1,out _) && !Filter(.01f,.24,1,out _),"Reopen after losing a hand");
+            var sample=Read(false);
+            sample.grabDown=3;
+            input.FrameGrabEdges(ref sample);
+            Expect(sample.grabEdges==3 && sample.valid && sample.ray.direction==aim.direction &&
+                sample.pinchEdges==0,"Neither hand changes or clicks the controller ray");
+            input.FrameGrabEdges(ref sample);
+            Expect(sample.grabEdges==0 && Read(true).pinchEdges==4,"Hands never consume a controller press");
+            Debug.Log("ROKID_INPUT_OK");
+        }
+        finally { Object.DestroyImmediate(obj); }
+    }
+
     public static void Run()
     {
         EditorSceneManager.OpenScene("Assets/DryStonePlaza/DryStonePlaza.unity");
@@ -63,6 +124,16 @@ public static class SwanSceneCheck
     public static void RunJungleHandle() => RunJungle(".Handle");
     public static void RunJungleHands() => RunJungle(".Hands");
     public static void RunJungleOrders() => RunJungle(".Orders");
+    public static void RunRokidScene()
+    {
+        if (!Application.isBatchMode) throw new InvalidOperationException("Run this scene check in batch mode.");
+        // Let the Editor finish startup callbacks before Play Mode reloads the domain.
+        EditorApplication.delayCall+=()=>
+        {
+            try { RunRokidInput(); RunJungle(".Rokid"); }
+            catch (Exception ex) { Debug.LogException(ex); Finish(1); }
+        };
+    }
     public static void RunMageVisuals() => RunJungle(".Fire");
     public static void RunBattleBanners() => RunJungle(".Banner");
     public static void RunJungleAuto() => RunJungle(".Auto");
@@ -137,6 +208,7 @@ public static class SwanSceneCheck
         {
             Expect(EditorApplication.timeSinceStartup<deadline,"Timed out in check phase "+phase);
             if (!EditorApplication.isPlaying || Time.frameCount<2) return;
+            if (IsRokidCheck) { CheckRokidScene(); return; }
             if (!orders)
             {
                 orders = Object.FindFirstObjectByType<KnightOrders>();
@@ -373,6 +445,302 @@ public static class SwanSceneCheck
         catch(Exception ex) { Debug.LogException(ex); Finish(1); }
     }
 
+    static void CheckPlaneSnap(Transform board)
+    {
+        var saved=board.position;
+        var planes=pointer.Planes;
+        var bottom=RokidTablePlanes.Bottom(board);
+        var rotation=board.rotation;
+        var scale=board.localScale;
+        var handle=board.GetComponentInChildren<BattlefieldHandle>();
+        void Plane(ulong id,float below,float side=0,AR.PlaneAlignment alignment=AR.PlaneAlignment.HorizontalUp,
+            AR.TrackingState state=AR.TrackingState.Tracking)
+        {
+            var pose=new Pose(bottom-Vector3.up*below+board.right*side,rotation);
+            planes.Observe(new AR.BoundedPlane(new AR.TrackableId(id,9),AR.TrackableId.invalidId,
+                pose,Vector2.zero,Vector2.one,alignment,state,IntPtr.Zero,AR.PlaneClassifications.None));
+        }
+        try
+        {
+            Plane(1,.101f);
+            Plane(2,-.01f);
+            Plane(3,.04f,.65f);
+            Plane(4,.04f,0,AR.PlaneAlignment.Vertical);
+            Plane(5,.04f,0,AR.PlaneAlignment.HorizontalUp,AR.TrackingState.Limited);
+            planes.Preview(board,null,false,0);
+            Expect(!planes.Showing,"Never display scanned planes on an idle board");
+            planes.Preview(board,null,true,.1);
+            Expect(planes.Showing && !planes.Ready,"Out-of-range surfaces appear only during a grab");
+            Expect(!planes.Snap(board,null) && board.position==saved && !planes.Showing,
+                "No snap beyond 10 cm, above the board, outside an edge, on a wall or on a lost plane");
+            Plane(6,.10f);
+            planes.Preview(board,null,true,.2);
+            Expect(planes.Showing && planes.Ready,"Snap preview turns green at the release threshold");
+            Expect(planes.Snap(board,null) && Vector3.Distance(board.position,saved-Vector3.up*.1f)<.0001f,
+                "Base snaps at exactly 10 cm");
+            board.position=saved;
+            Plane(7,.065f);
+            Physics.SyncTransforms();
+            var aim=Sight(handle.transform.position);
+            var down=new PointerFrame { remote=true, valid=true, owner=2, ray=aim,
+                handSide=-1, down=true, pinches=4, pinchEdges=4 };
+            handle.Step(down,12,eye.transform.position);
+            Expect(handle.Held && board.position==saved,"No snap during grip drag");
+            planes.Preview(board,null,handle.Held,.3);
+            handle.Cancel();
+            planes.Preview(board,null,handle.Held,.31);
+            Expect(!planes.Showing && board.position==saved && !handle.Snapped,"Cancelling the grip cannot snap");
+            handle.Step(down,12,eye.transform.position);
+            down.down=false;
+            down.pinchEdges=down.pinches=0;
+            handle.Step(down,12,eye.transform.position);
+            Expect(handle.Snapped && Vector3.Distance(board.position,saved-Vector3.up*.065f)<.0001f &&
+                board.rotation==rotation && board.localScale==scale,"Release picks the nearest support and preserves yaw");
+            handle.Zoom(1);
+            Expect(Mathf.Abs(RokidTablePlanes.Bottom(board).y-bottom.y+.065f)<.0001f,"Zoom preserves contact");
+            // The Rokid provider supplies polygon vertices and a zero size.
+            // Drive the full preview and release paths after the native buffer is freed.
+            planes.Stop();
+            board.position=saved;
+            board.localScale=scale;
+            var zeroSize=new AR.BoundedPlane(new AR.TrackableId(8,9),AR.TrackableId.invalidId,
+                new Pose(bottom-Vector3.up*.05f,rotation),Vector2.zero,Vector2.zero,
+                AR.PlaneAlignment.HorizontalUp,AR.TrackingState.Tracking,IntPtr.Zero,AR.PlaneClassifications.None);
+            using (var boundary=new Unity.Collections.NativeArray<Vector2>(new[] {
+                new Vector2(-.2f,-.2f),new Vector2(-.2f,.4f),new Vector2(.4f,-.2f) },Unity.Collections.Allocator.Temp))
+                planes.Observe(zeroSize,boundary);
+            board.position=saved+rotation*new Vector3(.18f,0,.18f);
+            planes.Preview(board,null,true,.5);
+            Expect(planes.Showing && !planes.Ready && !float.IsFinite(planes.Gap) && !planes.Snap(board,null),
+                "The empty corner of a zero-size plane's polygon is not a table");
+            board.position=saved+Vector3.up*.15f;
+            planes.Preview(board,null,true,.6);
+            Expect(planes.Showing && !planes.Ready && Mathf.Abs(planes.Gap-.20f)<.0001f,
+                "The placement hint uses actual distance above the polygon");
+            board.position=saved;
+            planes.Preview(board,null,true,.7);
+            Expect(planes.Showing && planes.Ready && planes.Snap(board,null) && !planes.Showing &&
+                Mathf.Abs(RokidTablePlanes.Bottom(board).y-bottom.y+.05f)<.0001f,
+                "A Rokid zero-size polygon supports preview and snap");
+            using (var empty=new Unity.Collections.NativeArray<Vector2>(3,Unity.Collections.Allocator.Temp))
+                planes.Observe(zeroSize,empty);
+            planes.Preview(board,null,true,.9);
+            Expect(!planes.Showing && !planes.Snap(board,null),"A collapsed outline cannot reuse the previous polygon");
+            Debug.Log("ROKID_SNAP_OK held-only preview, range, nearest, release, cancel, zoom, zero-size polygon, gap");
+        }
+        finally
+        {
+            planes.Stop();
+            handle.Cancel();
+            handle.Snapped=false;
+            board.position=saved;
+            board.localScale=scale;
+            Physics.SyncTransforms();
+        }
+    }
+
+    static void CheckRokidScene()
+    {
+        if (!orders)
+        {
+            orders=Object.FindAnyObjectByType<KnightOrders>();
+            eye=Camera.main;
+            pointer=orders.GetComponent<KnightPointer>();
+            orders.OrderIssued+=(actor,enemy,ally)=>{ received++; lastActor=actor; };
+        }
+        var encounter=orders.GetComponent<PlazaEncounter>();
+        var input=eye.GetComponent<SwanPointer>();
+        void Aim(Vector3 target,bool select=false,bool cancel=false,int zoom=0)
+        {
+            // Deliberately offset the ray from the eye to catch depth/parallax mistakes.
+            var origin=eye.transform.position+new Vector3(.09f,-.12f,.08f);
+            pointer.Step(input.SampleRemote(Sight(target),new Ray(origin,target-origin),select,cancel,zoom));
+        }
+        void Grab(Vector3 at,bool closed,Vector3 controller,int side=0,bool select=false)
+        {
+            var frame=input.SampleRemote(Sight(controller),Sight(controller),select,false,0);
+            frame.trackedGrabs=1<<side;
+            frame.grabDown=closed ? 1<<side : 0;
+            frame.leftHand=frame.rightHand=at;
+            input.FrameGrabEdges(ref frame);
+            pointer.Step(frame);
+        }
+        void Click(Vector3 target)
+        {
+            Aim(target);
+            Aim(target,true);
+            Aim(target);
+        }
+        if (phase==0)
+        {
+            if (!(encounter.Panel is CampGuide guide) || !guide.Interactive) return;
+            pointer.enabled=false; // Keep the Editor mouse out of simulated controller frames.
+            var enter=guide.transform.Find("Enter camp").position;
+            Aim(enter);
+            Expect(guide.Interactive && orders.EntryLocked,"Hover must not dismiss the Station guide");
+            var cursor=GameObject.Find("Station Pro cursor");
+            Expect(cursor && Vector3.Distance(cursor.transform.position,enter)<.01f,"Cursor on Enter camp");
+            var beam=cursor.GetComponentInChildren<RokidRayVisual>();
+            Vector3[] points=null;
+            Expect(beam && beam.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.Visuals.XRInteractorLineVisual>().enabled &&
+                beam.GetLinePoints(ref points,out int count) && count==2 &&
+                Vector3.Distance(points[0],points[1])>.15f && Vector3.Distance(points[1],enter)<.025f,
+                "Rokid SDK beam spans the scene and terminates at the guide");
+            var models=new RokidHandVisual(eye);
+            var joints=new Vector3[26];
+            joints[0]=Vector3.forward*.4f;
+            for (int f=0;f<5;f++)
+                for (int j=0;j<4;j++)
+                    joints[2+5*f+j]=new Vector3((2-f)*.019f,.07f+j*.021f,.4f);
+            models.DrawJoints(0,joints,false);
+            models.DrawJoints(1,joints,true);
+            Expect(models.VisibleMask==3,"Render open and pinching hand models");
+            models.DrawJoints(1,null,false);
+            Expect(models.VisibleMask==1,"Remove only the hand that loses tracking");
+            models.Hide();
+            Expect(models.VisibleMask==0,"Hide hands when tracking stops");
+            models.Dispose();
+            Grab(enter+Vector3.up*.2f,true,enter);
+            Expect(guide.Interactive,"A remote pinch cannot click the controller target");
+            Grab(enter,false,enter);
+            Grab(enter,true,enter+Vector3.right*.18f);
+            Grab(enter,false,enter);
+            Expect(!guide.Interactive && received==0,"Grab the menu button with a separate controller ray");
+            phase=1;
+            return;
+        }
+        if (phase==1)
+        {
+            var menu=encounter.Banner;
+            if (!menu || !menu.Interactive) return;
+            var easy=menu.OptionPosition(BattleDifficulty.Easy);
+            var other=menu.OptionPosition(BattleDifficulty.Hard);
+            var poke=new PointerFrame { remote=true, handSide=-1, owner=2, ray=Sight(other),trackedTips=2,
+                rightIndexTip=easy-menu.transform.forward*.025f };
+            pointer.Step(poke);
+            poke.trackedTips=0;
+            pointer.Step(poke);
+            poke.trackedTips=2;
+            poke.rightIndexTip=easy+menu.transform.forward*.003f;
+            pointer.Step(poke);
+            Expect(menu.Selection==BattleDifficulty.Easy && orders.EntryLocked,"Index poke selects without a ray");
+            Expect(!menu.TryPoke(poke),"Resting finger cannot press twice");
+            Aim(other);
+
+            Click(menu.ButtonPosition);
+            phase=2;
+            return;
+        }
+        if (orders.EntryLocked) return;
+        Expect(encounter.Difficulty==BattleDifficulty.Easy,"Difficulty applied");
+        if (phase==3)
+        {
+            Expect(received==1,"Exactly one move");
+            if (Vector3.Distance(initial,knight.transform.position)<.008f) return;
+            var start=knight.transform.position;
+            var destination=ReachableOffset(knight.transform,4f);
+            Grab(start+Vector3.up*.012f,true,start,1);
+            Grab(destination+Vector3.up*.012f,true,start,1);
+            Grab(destination+Vector3.up*.012f,true,start,1);
+            Grab(destination+Vector3.up*.012f,false,start,1);
+            Expect(received==2 && !orders.Planning,"Direct grab issues exactly one more command on release");
+            Debug.Log("ROKID_SCENE_OK controller beam plus direct grabs, guide, difficulty, zoom, recenter, tracking loss, cancel, empty cast, hand shield, two-tap spell, knight move");
+            Finish(0);
+            return;
+        }
+        var board=orders.Board;
+        var grip=board.GetComponentInChildren<BattlefieldHandle>().transform;
+        CheckPlaneSnap(board);
+        var pivot=grip.position;
+        Aim(pivot,zoom:1);
+        Expect(Mathf.Abs(board.localScale.x-KnightPointer.TableScale*1.05f)<.00001f &&
+            Vector3.Distance(grip.position,pivot)<.0001f,"Zoom around grip");
+        input.RequestRecenter();
+        eye.transform.position+=Vector3.right*.03f;
+        double now=Time.unscaledTimeAsDouble;
+        Expect(pointer.UpdateTablePlacement(true,now),"Wait for stable pose");
+        pointer.UpdateTablePlacement(true,now+.25);
+        Expect(Vector3.Distance(grip.position,pivot+Vector3.right*.03f)<.0001f &&
+            Mathf.Abs(board.localScale.x-KnightPointer.TableScale*1.05f)<.00001f,"Recenter preserves zoom");
+        Aim(pivot);
+        Aim(pivot,zoom:-1);
+        knight=orders.KnightHealth;
+        display=board.GetComponentInChildren<PlazaHealthDisplay>();
+        display.Refresh(0);
+        var bar=Panel(knight).position;
+        initial=knight.transform.position;
+        var goal=ReachableOffset(knight.transform,4f);
+        orders.PauseForTracking(true);
+        Expect(Time.timeScale==0,"Missing tracking pauses battle");
+        orders.PauseForTracking(false);
+        Expect(Mathf.Approximately(Time.timeScale,1),"Battle clock recovers");
+        Aim(bar);
+        var cursorOnBar=GameObject.Find("Station Pro cursor");
+        Expect(cursorOnBar && Vector3.Distance(cursorOnBar.transform.position,bar)<.012f,"Cursor follows bar depth");
+        Aim(bar,true);
+        Expect(orders.Planning && Mathf.Approximately(Time.timeScale,.2f),"Grab knight bar");
+        Aim(goal,true);
+        Aim(goal,true,true);
+        Aim(goal);
+        Expect(!orders.Planning && received==0 && Mathf.Approximately(Time.timeScale,1f),"X cancels order");
+        Aim(bar);
+        Aim(bar,true);
+        Aim(goal,true);
+        Expect(orders.Planning,"Simulate pose loss during drag");
+        pointer.Step(input.SampleRemote(Sight(goal),null,true,false,0));
+        Aim(bar,true);
+        Expect(!orders.Planning && received==0 && Mathf.Approximately(Time.timeScale,1f),
+            "No command or new drag while Select is held across a tracking gap");
+        Aim(bar);
+        var ward=board.Find("Palm spells/Ward").position;
+        var recipients=new System.Collections.Generic.List<UnitHealth>();
+        bool triedEmpty=false;
+        for (int x=-12;x<=12 && !triedEmpty;x+=4)
+        {
+            if (!orders.Surface(new Vector3(x,0,4),out var floor)) continue;
+            orders.FindSpellTargets(PlayerSpell.Ward,floor,recipients,true);
+            if (recipients.Count!=0) continue;
+            Grab(ward,true,bar);
+            Grab(board.TransformPoint(floor)+Vector3.up*.04f,true,bar);
+            Grab(board.TransformPoint(floor)+Vector3.up*.04f,false,bar);
+            triedEmpty=true;
+        }
+        Expect(triedEmpty && !knight.Shielded,"Empty preview must not apply a shield or consume its cooldown");
+        Grab(ward,true,bar);
+        Expect(!orders.Planning && !pointer.WaitingForTarget && cursorOnBar.activeSelf &&
+            Vector3.Distance(cursorOnBar.transform.position,bar)<.012f,
+            "The controller stays on the hero while a hand holds a spell");
+        Grab(initial+Vector3.up*.04f,true,bar);
+        Grab(initial+Vector3.up*.04f,false,bar);
+        Expect(knight.Shielded && received==0,"Cast shield on knight without moving him");
+        var rally=board.Find("Palm spells/Rally").position;
+        Click(rally);
+        Expect(pointer.WaitingForTarget && !knight.Inspired,"Select spell without casting");
+        Click(initial);
+        Expect(!pointer.WaitingForTarget && knight.Inspired,"Second click casts the spell");
+        Grab(initial+Vector3.up*.012f,true,ward,1);
+        Expect(orders.Planning && !pointer.WaitingForTarget,"Direct hand can grab hero away from the ray");
+        Grab(goal+Vector3.up*.012f,true,bar,1,true);
+        Grab(goal+Vector3.up*.012f,true,bar,1,true);
+        Aim(goal);
+        Expect(!orders.Planning && received==0,"Tracking loss cancels a grab even with a controller present");
+        Grab(goal,false,bar,1);
+        Grab(grip.position,true,bar,1);
+        Expect(grip.GetComponent<BattlefieldHandle>().Held,"Direct hand holds the grip");
+        Grab(grip.position,false,bar,1);
+        Expect(!grip.GetComponent<BattlefieldHandle>().Held,"Opening fingers releases the grip");
+        Click(bar);
+        Expect(pointer.WaitingForTarget && orders.Planning,"Tap to pick a hero");
+        Aim(goal,cancel:true);
+        Expect(!pointer.WaitingForTarget && !orders.Planning && received==0,"Cancel two-tap command");
+        Aim(bar);
+        Aim(bar,true);
+        Aim(goal,true);
+        Aim(goal);
+        Expect(received==1 && lastActor==knight.transform && !orders.Planning,"Release commits knight move");
+        phase=3;
+    }
+
     static Ray Sight(Vector3 target) => new Ray(eye.transform.position,target-eye.transform.position);
     static void CheckSeatedPlacement()
     {
@@ -384,7 +752,7 @@ public static class SwanSceneCheck
         var localKnight=board.InverseTransformPoint(knight.transform.position);
         void CheckHome(Vector3 heading)
         {
-            var expected=eye.transform.position+heading*.32f-Vector3.up*.29f;
+            var expected=eye.transform.position+heading*KnightPointer.GripForward-Vector3.up*KnightPointer.GripBelowEyes;
             Expect(Vector3.Distance(grip.position,expected)<.0001f && Vector3.Angle(board.up,Vector3.up)<.05f &&
                 Vector3.Angle(board.forward,heading)<.05f,"Level board and reachable grip at the current seated eye pose");
             Expect(Vector3.Distance(board.InverseTransformPoint(knight.transform.position),localKnight)<.0001f && received==0,
@@ -404,7 +772,7 @@ public static class SwanSceneCheck
             eye.transform.SetPositionAndRotation(new Vector3(-1.2f,.98f,1.7f),Quaternion.Euler(90f,-75f,0));
             Expect(!pointer.UpdateTablePlacement(true,2) && board.position==manual,"Turning the head leaves the manually placed board fixed");
 
-            ByteDance.PICO.XR.PXR_Plugin.System.RecenterSuccess.Invoke();
+            eye.GetComponent<SwanPointer>().RequestRecenter();
             pointer.UpdateTablePlacement(false,3);
             pointer.UpdateTablePlacement(true,3.3);
             eye.transform.position+=new Vector3(.62f,.4f,-.3f); // Runtime switches reference spaces after the key callback.
@@ -429,7 +797,7 @@ public static class SwanSceneCheck
             pointer.UpdateTablePlacement(true,5.55);
             CheckHome(Vector3.forward); // A device-relative origin can legitimately be at zero.
             Expect(board.localScale==scale*1.2f,"Unity recenter preserves manual zoom");
-            Debug.Log("BATTLEHEART_SEATED_HOME_OK tracked startup, PICO and Unity events, live eye height, level yaw, retained zoom");
+            Debug.Log("BATTLEHEART_SEATED_HOME_OK tracked startup, controller and Unity events, live eye height, level yaw, retained zoom");
         }
         finally
         {
@@ -2162,6 +2530,7 @@ public static class SwanSceneCheck
         SessionState.SetBool(Key + ".Orders",false);
         SessionState.SetBool(Key + ".Fire",false);
         SessionState.SetBool(Key + ".Banner",false);
+        SessionState.SetBool(Key + ".Rokid",false);
         EditorApplication.update-=Poll;
         EditorApplication.Exit(code);
     }

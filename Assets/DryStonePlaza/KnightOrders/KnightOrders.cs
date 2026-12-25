@@ -94,6 +94,15 @@ namespace Battleheart
         internal double BattleTimeAsDouble => Time.timeAsDouble;
         internal float BattleTime => (float)BattleTimeAsDouble;
 
+        bool trackingPaused;
+        internal void PauseForTracking(bool paused)
+        {
+            if (trackingPaused==paused) return;
+            if (paused && !Planning && castStopAge<0) normalTimeScale=Time.timeScale;
+            trackingPaused=paused;
+            ApplyBattleSpeed();
+        }
+
         void SetPlanning(bool value)
         {
             if (Planning==value) return;
@@ -120,7 +129,7 @@ namespace Battleheart
                 factor = Mathf.SmoothStep(0f, 1f, (castStopAge - CastStopHold) / CastStopRecovery);
                 if (castStopAge >= CastStopHold + CastStopRecovery) castStopAge = -1f;
             }
-            Time.timeScale = normalTimeScale * (Planning ? PlanningSpeed : 1f) * factor;
+            Time.timeScale = trackingPaused ? 0 : normalTimeScale * (Planning ? PlanningSpeed : 1f) * factor;
         }
         Transform Target => aimedAlly ? aimedAlly.transform : aimedEnemy ? aimedEnemy.transform : null;
         internal void Impact(Transform from,Transform to,Vector3 point) =>
@@ -203,8 +212,9 @@ namespace Battleheart
 
         void OnDisable()
         {
-            if (Planning || castStopAge >= 0f)
+            if (Planning || trackingPaused || castStopAge >= 0f)
             {
+                trackingPaused=false;
                 castStopAge = -1f;
                 Planning = false;
                 ApplyBattleSpeed();

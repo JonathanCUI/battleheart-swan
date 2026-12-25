@@ -24,32 +24,52 @@ namespace Battleheart
             return found;
         }
 
-        internal void FindSpellTargets(PlayerSpell spell, Vector3 center, List<UnitHealth> result)
+        // Only help a near miss. Move the preview onto supported ground, then
+        // collect recipients again using exactly the same four-unit radius.
+        internal Vector3 FindSpellTargets(PlayerSpell spell, Vector3 center, List<UnitHealth> result, bool assist=false)
         {
             result.Clear();
-            float radiusSquared = PlayerSpellBook.Radius * PlayerSpellBook.Radius;
-            if (spell == PlayerSpell.Flame)
+            const float radius=PlayerSpellBook.Radius, reach=radius+.90f;
+            float nearest=reach*reach;
+            Vector3 offset=default;
+            bool hostile=spell==PlayerSpell.Flame;
+            int count=hostile ? enemies.Length : Party.Length;
+            for (int i=0; i<count; i++)
             {
-                foreach (var enemy in enemies)
-                    if (enemy && enemy.Alive && FlatSquare(LocalPosition(enemy.transform) - center) <= radiusSquared)
-                        result.Add(enemy.GetComponent<UnitHealth>());
-                return;
+                if (hostile && (!enemies[i] || !enemies[i].Alive)) continue;
+                if (!hostile && (!Party[i] || !Party[i].isActiveAndEnabled || !Party[i].Alive)) continue;
+                var unit=hostile ? enemies[i].transform : Party[i].transform;
+                var delta=LocalPosition(unit)-center;
+                float distance=FlatSquare(delta);
+                if (distance<=radius*radius)
+                    result.Add(hostile ? enemies[i].GetComponent<UnitHealth>() : Party[i]);
+                else if (assist && distance<nearest)
+                {
+                    nearest=distance;
+                    offset=new Vector3(delta.x,0,delta.z);
+                }
             }
-            foreach (var hero in Party)
+            if (result.Count==0 && offset.sqrMagnitude>0)
             {
-                if (!hero || !hero.isActiveAndEnabled || !hero.Alive || FlatSquare(LocalPosition(hero.transform) - center) > radiusSquared) continue;
-                result.Add(hero);
+                var adjusted=center+offset.normalized*(Mathf.Sqrt(nearest)-radius+.15f);
+                var probe=new Ray(board.TransformPoint(adjusted)+board.up*.025f,-board.up);
+                if (SpellGround(probe,.05f,out var ground))
+                    return FindSpellTargets(spell,ground,result,false);
             }
+            return center;
         }
 
         internal float SpellFootRadius(UnitHealth unit) => radii[unit.transform] + .23f;
     }
 
-    // World-space menus use metres at the hand. Ground markers use the board's local game units.
+    // The Station Pro bar and ground markers use board units. The palm simulator uses metres.
     internal sealed class PlayerSpellBook : MonoBehaviour
     {
         internal const float Radius = 4f;
         const float HandButtonSize = .046f;
+        const float BarButtonSize = 2.1f;
+        const float TouchRadius=.025f;
+        static readonly Vector3 BarCenter=new Vector3(-9.2f,1.2f,-13.2f);
         const float DesktopHoverHeight = Radius * 2f;
         static readonly Color[] Inks = { new Color(.30f,.78f,1f), new Color(1f,.51f,.16f), new Color(1f,.77f,.30f) };
         readonly Sprite[] art = new Sprite[4];
@@ -75,8 +95,12 @@ namespace Battleheart
         double fireLandsAt = double.PositiveInfinity;
         Vector3 firePoint;
         int held = -1;
+        int dragSide=-1;
+        bool DirectDrag => remoteDrag && dragSide>=0;
+        internal bool Aiming => held>=0;
+        internal event System.Action<string,string> Notice;
         Vector3 pressPoint;
-        bool moved, mouseDrag, waitForRelease;
+        bool moved, mouseDrag, remoteDrag, waitForRelease;
         double openSince = -1, pulseStarted;
         Color pulseColor;
 
@@ -120,7 +144,7 @@ namespace Battleheart
             for (int i = 0; i < buttons.Length; i++)
             {
                 var button = buttons[i] = Picture(menu, ((PlayerSpell)i).ToString(), art[i]);
-                button.transform.localPosition = new Vector3((i-1)*1.35f, i==1 ? .77f : 0, 0);
+                button.transform.localPosition = ButtonOffset(i, false);
                 var label = new GameObject("Cooldown", typeof(RectTransform), typeof(Text));
                 label.transform.SetParent(button.transform, false);
                 var text = timers[i] = label.GetComponent<Text>();
@@ -165,8 +189,27 @@ namespace Battleheart
             tether.enabled = false;
         }
 
+        static Vector3 ButtonOffset(int i, bool bar) =>
+            new Vector3((i-1)*1.35f, !bar && i==1 ? .77f : 0, 0);
+
         void PositionMenu(PointerFrame frame)
         {
+            Transform parent = frame.remote ? orders.Board : eye.transform;
+            if (menu.parent != parent)
+            {
+                menu.SetParent(parent, false);
+                for (int i=0; i<buttons.Length; i++)
+                    buttons[i].transform.localPosition = ButtonOffset(i, frame.remote);
+            }
+            if (frame.remote)
+            {
+                // Keep the three badges to the left of the grip and outside the command surface.
+                menu.localPosition = BarCenter;
+                menu.localRotation = Quaternion.Euler(26f,0,0);
+                menu.localScale = Vector3.one * BarButtonSize;
+                menu.gameObject.SetActive(true);
+                return;
+            }
             float size;
             Vector3 center;
             if (frame.mouse)
@@ -188,10 +231,31 @@ namespace Battleheart
             menu.gameObject.SetActive(true);
         }
 
+        internal float RemoteHoverDepth { get; private set; }
+
+        internal bool NearBadge(Vector3 world) => orders && orders.isActiveAndEnabled &&
+            !orders.EntryLocked && ClosestBadge(world)>=0;
+
+        int ClosestBadge(Vector3 world)
+        {
+            float best=TouchRadius*TouchRadius;
+            int slot=-1;
+            for (int i=0;i<buttons.Length;i++)
+            {
+                // The bar tilts around X. Its three centres all lie on that axis.
+                // This also works before the first input frame places the bar.
+                var center=orders.Board.TransformPoint(BarCenter+ButtonOffset(i,true)*BarButtonSize);
+                float distance=(world-center).sqrMagnitude;
+                if (distance<=best) { best=distance; slot=i; }
+            }
+            return slot;
+        }
+
         int Pick(PointerFrame frame)
         {
+            if (frame.remote && frame.handSide>=0) return ClosestBadge(frame.hand);
             Vector3 p;
-            if (frame.mouse)
+            if (frame.mouse || frame.remote)
             {
                 var plane = new Plane(menu.forward,menu.position);
                 if (!plane.Raycast(frame.ray,out var t)) return -1;
@@ -211,6 +275,8 @@ namespace Battleheart
                 float dist = ((Vector2)(local-buttons[i].transform.localPosition)).sqrMagnitude;
                 if (dist<best) { best=dist; slot=i; }
             }
+            if (slot>=0 && frame.remote)
+                RemoteHoverDepth=Vector3.Dot(p-frame.ray.origin,frame.ray.direction);
             return slot;
         }
 
@@ -231,12 +297,13 @@ namespace Battleheart
 
         internal bool Step(PointerFrame frame, bool available)
         {
+            RemoteHoverDepth=0;
             if (waitForRelease)
             {
                 waitForRelease = frame.down || frame.awaitingHand;
                 return true;
             }
-            if (!available || !orders.isActiveAndEnabled || orders.EntryLocked || frame.cancelSpell)
+            if (!orders.isActiveAndEnabled || orders.EntryLocked || frame.cancelSpell || (!available && held>=0))
             {
                 bool consumed = held >= 0;
                 Cancel();
@@ -244,32 +311,40 @@ namespace Battleheart
                 return consumed;
             }
             if (held >= 0) return Drag(frame);
-            if (!frame.palmMenu)
+            if (!frame.remote && (!available || !frame.palmMenu))
             {
                 HideMenu();
                 return false;
             }
             if (openSince < 0) openSince = Time.unscaledTimeAsDouble;
-            if (!frame.mouse && Time.unscaledTimeAsDouble-openSince < .12) return false;
+            if (!frame.mouse && !frame.remote && Time.unscaledTimeAsDouble-openSince < .12) return false;
             PositionMenu(frame);
-            int hover = Pick(frame);
+            int hover = available && (!frame.remote || frame.valid) ? Pick(frame) : -1;
             PaintMenu(hover);
             if (hover < 0) return false;
-            int hand = frame.mouse ? 2 : 1;
+            int hand = frame.mouse || frame.remote ? 2 : 1;
             if (frame.valid && frame.owner==hand && (frame.pinchEdges & (1<<hand))!=0)
             {
-                if (ready[hover] > Time.timeAsDouble) { HideMenu(); waitForRelease=true; return true; }
+                if (ready[hover] > Time.timeAsDouble)
+                {
+                    if (!frame.remote) HideMenu();
+                    waitForRelease=true;
+                    return true;
+                }
                 held = hover;
                 lastFingerTime = Time.unscaledTimeAsDouble;
                 Debug.Log($"BATTLEHEART_PALM pick {(PlayerSpell)held}");
                 orders.Sound.At(BattleCue.PickSpell, menu.position);
                 mouseDrag = frame.mouse;
-                pressPoint = mouseDrag ? eye.WorldToScreenPoint(frame.ray.GetPoint(1f)) : frame.rightHand;
+                remoteDrag = frame.remote;
+                dragSide=frame.handSide;
+                pressPoint = DirectDrag ? frame.hand :
+                    mouseDrag ? eye.WorldToScreenPoint(frame.ray.GetPoint(1f)) : frame.rightHand;
                 carried.sprite = art[hover];
                 Color32 lineColor = Color.Lerp(Inks[hover], Color.white, .48f);
                 for (int i = 0; i < ribbonColors.Length; i++) ribbonColors[i] = lineColor;
                 tetherMesh.colors32 = ribbonColors;
-                carried.transform.parent.localScale = menu.localScale * .70f;
+                carried.transform.parent.localScale = menu.lossyScale * .70f;
                 FollowPointer(frame);
                 carried.enabled = true;
                 moved = false;
@@ -281,7 +356,13 @@ namespace Battleheart
         void FollowPointer(PointerFrame frame)
         {
             var point = frame.rightHand + orders.Board.up * (.20f * carried.transform.parent.lossyScale.x);
-            if (mouseDrag)
+            if (DirectDrag) point=frame.hand;
+            else if (remoteDrag)
+            {
+                float depth = Vector3.Dot(menu.position-frame.ray.origin, frame.ray.direction);
+                point = frame.ray.GetPoint(Mathf.Max(.1f,depth));
+            }
+            else if (mouseDrag)
             {
                 var screen = eye.WorldToScreenPoint(frame.ray.GetPoint(1f));
                 screen.z = eye.nearClipPlane + .08f;
@@ -301,12 +382,17 @@ namespace Battleheart
         void ShowAim(Vector3 local)
         {
             var board = orders.Board;
-            Color ink = Inks[held];
+            local=orders.FindSpellTargets((PlayerSpell)held,local,targets,remoteDrag);
+            Color ink = remoteDrag && targets.Count==0 ? new Color(.64f,.64f,.64f) : Inks[held];
             var center = board.TransformPoint(local + Vector3.up * .055f);
             area.transform.position = center;
             area.color = ink;
             Vector3 up = board.up;
-            if (mouseDrag)
+            if (remoteDrag && !DirectDrag)
+            {
+                carried.transform.position = center + board.TransformVector(Vector3.up * 2.5f);
+            }
+            else if (mouseDrag)
             {
                 // The mouse supplies the ground position in lieu of a tracked hand.
                 float height = board.TransformVector(Vector3.up * DesktopHoverHeight).magnitude;
@@ -344,7 +430,6 @@ namespace Battleheart
             tetherMesh.RecalculateBounds();
             Color light = Color.Lerp(ink, Color.white, .40f);
 
-            orders.FindSpellTargets((PlayerSpell)held, local, targets);
             for (int i = 0; i < targets.Count; i++)
             {
                 if (i == footprints.Count)
@@ -371,13 +456,15 @@ namespace Battleheart
 
         bool Drag(PointerFrame frame)
         {
+            bool legacyHand = !mouseDrag && !remoteDrag;
             // SwanPointer marks short gaps for the captured hand for up to 100 ms.
-            if (!mouseDrag && frame.owner==1 && frame.awaitingHand) return true;
+            if (legacyHand && frame.owner==1 && frame.awaitingHand) return true;
             // On Swan the aim pose can outlive both fingertip positions when opening the hand.
             // It may confirm the last visible preview, but must never move it or start a cast.
             bool aimFallback = frame.rightAimTracked && Time.unscaledTimeAsDouble-lastFingerTime < .10;
-            if (!frame.valid || frame.owner != (mouseDrag?2:1) ||
-                frame.mouse != mouseDrag || (!mouseDrag && !frame.rightPinchTracked && !aimFallback))
+            if (!frame.valid || frame.owner != (legacyHand?1:2) || frame.remote != remoteDrag ||
+                (remoteDrag && frame.handSide!=dragSide) || frame.mouse != mouseDrag ||
+                (legacyHand && !frame.rightPinchTracked && !aimFallback))
             {
                 Debug.Log($"BATTLEHEART_PALM cancel {(PlayerSpell)held} tracking");
                 Cancel();
@@ -386,18 +473,23 @@ namespace Battleheart
             }
             // Opening the fingers shifts their midpoint. Commit the last preview
             // seen while pinched, including its highlighted recipients.
-            if (!mouseDrag && !frame.down)
+            if ((legacyHand || DirectDrag) && !frame.down)
             {
                 if (area.enabled) Cast();
+                else if (DirectDrag) Notice?.Invoke("请把法术拖到战场上方","Move the spell over the board");
                 else Debug.Log($"BATTLEHEART_PALM cancel {(PlayerSpell)held} no ground preview");
-                Cancel();
+                ClearDrag();
+                if (remoteDrag) PaintMenu(-1);
+                else HideMenu();
                 return true;
             }
-            if (!mouseDrag && !frame.rightPinchTracked) return true;
+            if (legacyHand && !frame.rightPinchTracked) return true;
             lastFingerTime=Time.unscaledTimeAsDouble;
-            // Drop straight from the pinch onto the board, regardless of head pose.
-            Ray aim = mouseDrag ? frame.ray : new Ray(frame.rightHand, -orders.Board.up);
-            if (mouseDrag)
+            Ray aim = DirectDrag ? new Ray(frame.hand+orders.Board.up*.01f,-orders.Board.up) :
+                legacyHand ? new Ray(frame.rightHand,-orders.Board.up) : frame.ray;
+            // The bar is outside the battlefield. Releasing on a badge must never cast through it.
+            if (remoteDrag) moved = Pick(frame)<0;
+            else if (mouseDrag)
             {
                 Vector2 delta = eye.WorldToScreenPoint(aim.GetPoint(1f))-pressPoint;
                 moved |= delta.sqrMagnitude > 64f;
@@ -405,26 +497,39 @@ namespace Battleheart
             else moved |= (frame.rightHand-pressPoint).sqrMagnitude > .025f*.025f;
             Vector3 local = default;
             bool valid = moved && orders.SpellGround(aim,eye.farClipPlane,out local);
-            if (frame.palmMenu)
+            if (remoteDrag && !DirectDrag && valid)
+                RemoteHoverDepth=Vector3.Dot(orders.Board.TransformPoint(local)-aim.origin,aim.direction);
+            if (frame.palmMenu || remoteDrag)
             {
                 PositionMenu(frame);
                 PaintMenu(-1);
             }
             else HideMenu();
-            if (!mouseDrag || !valid) FollowPointer(frame);
+            if (legacyHand || DirectDrag || !valid) FollowPointer(frame);
             area.enabled = tether.enabled = valid;
             if (valid) ShowAim(local);
             else HideFootprintsFrom(0);
             if (!frame.down)
             {
                 if (valid) Cast();
-                Cancel();
+                else if (remoteDrag) Notice?.Invoke("请指向战场内的目标","Aim at a target on the board");
+                ClearDrag();
+                if (remoteDrag) PaintMenu(-1);
+                else HideMenu();
             }
             return true;
         }
 
         void Cast()
         {
+            if (remoteDrag && targets.Count==0)
+            {
+                Debug.Log($"ROKID_SPELL_EMPTY spell={(PlayerSpell)held}");
+                if ((PlayerSpell)held==PlayerSpell.Flame)
+                    Notice?.Invoke("请让火雨覆盖敌人","Aim the fire rain at enemies");
+                else Notice?.Invoke("请让法术覆盖英雄","Aim the spell at your heroes");
+                return;
+            }
             Debug.Log($"BATTLEHEART_PALM cast {(PlayerSpell)held} targets={targets.Count}");
             ready[held]=Time.timeAsDouble+orders.Cooldowns.Palm((PlayerSpell)held);
             pulse.transform.position=area.transform.position;
@@ -476,7 +581,7 @@ namespace Battleheart
             openSince=-1;
             menu.gameObject.SetActive(false);
         }
-        internal void Cancel()
+        void ClearDrag()
         {
             held=-1;
             waitForRelease=false;
@@ -485,6 +590,10 @@ namespace Battleheart
             if (carried) carried.enabled=false;
             HideFootprintsFrom(0);
             targets.Clear();
+        }
+        internal void Cancel()
+        {
+            ClearDrag();
             if (menu) HideMenu();
         }
         void OnDestroy()
